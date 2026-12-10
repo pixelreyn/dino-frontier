@@ -335,11 +335,12 @@ export class RanchShellGrass extends BehaviourComponent {
         mesh.setInstanceCapacity(count);
         mesh.setInstanceCount(count);
         for (let i: number = 0; i < count; i++) {
-            // Normalized shell height h in (0..1], slightly denser near base for rich ground coverage
-            const lin: number = (i + 1) / count;
+            // Draw shells top-down (highest -> lowest) so hardware Early-Z rejects lower shells behind upper blades.
+            const layer: number = count - 1 - i;
+            const lin: number = (layer + 1) / count;
             const h: number = Math.pow(lin, 1.08);
             mesh.setInstanceTransformRaw(i, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0);
-            mesh.setInstanceColor(i, h, i / count, 0.0, 1.0);
+            mesh.setInstanceColor(i, h, layer / count, 0.0, 1.0);
         }
         this.shellsConfigured = true;
     }

@@ -6,3 +6,4 @@ logs/
 raw_assets/
 node_modules/
 *.log
+dist-macos
