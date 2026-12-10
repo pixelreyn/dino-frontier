@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "entryNode": "assets/scenes/ranch.node",
+  "width": 1920,
+  "height": 1080,
+  "render": {
+    "msaaSamples": 4,
+    "viewportFit": "contain"
+  },
+  "shadows": {
+    "mapSize": 2048,
+    "bias": -0.0005,
+    "normalBias": 0.025,
+    "intensity": 1,
+    "distance": 350,
+    "fit": "camera",
+    "quality": "pcf-soft",
+    "cascades": 3
+  },
+  "uiLayers": [
+    "hud",
+    "modal"
+  ],
+  "lighting": {
+    "quality": "cinematic",
+    "toneMapping": "aces",
+    "antiAliasing": "taa",
+    "rayTracing": "auto"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.metadata.json",
+  "compilerOptions": {
+    "paths": {
+      "@engine/*": [
+        "../gate-engine/src/shared/*"
+      ],
+      "@shared/*": [
+        "../gate-engine/src/shared/*"
+      ]
+    }
+  }
+}

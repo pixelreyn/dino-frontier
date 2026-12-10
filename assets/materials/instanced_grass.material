@@ -1,0 +1,14 @@
+{
+  "type": "InstancedGrassMaterial",
+  "shader": "assets/shaders/instanced_grass.shaderasset",
+  "parameters": {
+    "windParams": { "x": 1.85, "y": 0.14, "z": 0.08, "w": 0.06 },
+    "tipTint": { "x": 1.24, "y": 1.22, "z": 1.04, "w": 1.0 }
+  },
+  "state": {
+    "blend": "opaque",
+    "cull": "back",
+    "depthTest": true,
+    "depthWrite": true
+  }
+}

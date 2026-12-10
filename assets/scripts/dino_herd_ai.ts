@@ -1,0 +1,1130 @@
+import { BehaviourComponent } from '@engine/component/behaviour_component';
+import { Time } from '@engine/game_loop/time';
+import { Quaternion } from '@engine/math/Quaternion';
+import { Vector3 } from '@engine/math/Vector3';
+import { property, serializable, skipSerialize } from '@engine/metadata/fields';
+import type { Node } from '@engine/node/node';
+import {
+    CreatureSnapshot,
+    type DinoBehaviorState,
+    type DinoSpeciesId,
+    getWorldPos,
+    ObstacleCircle,
+    SeededRng,
+} from './dino_snapshot';
+import { DinoVitals } from './dinos/dino_vitals';
+import type { PlayerController } from './player/player_controller';
+import type { ActiveLure } from './player/player_gadgets';
+import type { HitWeight } from './player/player_hurtbox';
+import { ProceduralDinoMesh } from './procedural_dino_mesh';
+
+const AXIS_Y: Vector3 = new Vector3(0.0, 1.0, 0.0);
+
+function clamp(v: number, lo: number, hi: number): number {
+    return v < lo ? lo : (v > hi ? hi : v);
+}
+
+function wrapAngle(a: number): number {
+    let r: number = a;
+    while (r > Math.PI) r -= Math.PI * 2.0;
+    while (r < -Math.PI) r += Math.PI * 2.0;
+    return r;
+}
+
+/**
+ * Layer 1 Encounter-First + Herd/Ambient Dinosaur AI.
+ *
+ * Strictly netcode-ready:
+ * - Uses deterministic SeededRng (zero Math.random()).
+ * - Supports 'authoritative' simulation and 'replicated' snapshot interpolation.
+ * - Feeds compact CreatureSnapshot into sibling ProceduralDinoMesh (zero bone sync).
+ *
+ * Distinct species behaviors:
+ * - Gallimimus (Herd Fleer): grazes in cohesive flock; spooks & stampedes away from approaching Safari Rig.
+ * - Triceratops (Defensive Charger): grazes calmly; turns to bellow warning when crowded; coils & charges!
+ * - Velociraptor (Pack Flanker): patrols in agile pack; circles & flanks the Safari Rig at mid-range!
+ */
+@serializable()
+export class DinoHerdAI extends BehaviourComponent {
+    @property({ group: 'Species', options: ['velociraptor', 'triceratops', 'gallimimus'] })
+    public species: string = 'gallimimus';
+    @property({ group: 'Network', options: ['authoritative', 'replicated'] })
+    public authorityMode: string = 'authoritative';
+    @property({ group: 'Network' }) public netId: number = 0;
+    @property({ group: 'Simulation' }) public rngSeed: number = 101;
+    @property({ group: 'Territory' }) public homeX: number = 0.0;
+    @property({ group: 'Territory' }) public homeZ: number = 0.0;
+    @property({ group: 'Territory' }) public territoryRadius: number = 28.0;
+    @property({ group: 'Collision', min: 0.4, max: 3.0, step: 0.1 }) public bodyRadius: number = 1.1;
+
+    @skipSerialize() public rigTarget: Node | null = null;
+    @skipSerialize() public playerTarget: PlayerController | null = null;
+    @skipSerialize() public activeLures: ActiveLure[] = [];
+    @skipSerialize() public herdMates: DinoHerdAI[] = [];
+    @skipSerialize() public obstacles: ObstacleCircle[] = [];
+    @skipSerialize() public readonly snapshot: CreatureSnapshot = new CreatureSnapshot();
+
+    private vitals: DinoVitals | null = null;
+    private rng: SeededRng = new SeededRng(101);
+    private goalX: number = 0.0;
+    private goalZ: number = 0.0;
+    private chargeDirX: number = 0.0;
+    private chargeDirZ: number = 1.0;
+    private flankSign: number = 1.0;
+    private speedScale: number = 1.0;
+    private replicatedTarget: CreatureSnapshot = new CreatureSnapshot();
+    private hasReplicated: boolean = false;
+    private prevPosX: number = 0.0;
+    private prevPosY: number = 0.0;
+    private prevPosZ: number = 0.0;
+    private prevYaw: number = 0.0;
+    private activeStateDuration: number = 1.0;
+    private boidX: number = 0.0;
+    private boidZ: number = 0.0;
+    private avoidX: number = 0.0;
+    private avoidZ: number = 0.0;
+    private avoidRigActive: boolean = false;
+    private avoidRigX: number = 0.0;
+    private avoidRigZ: number = 0.0;
+    private stuckTimer: number = 0.0;
+    private stuckAnchorX: number = 0.0;
+    private stuckAnchorZ: number = 0.0;
+    private unstickTimer: number = 0.0;
+    private unstickDirX: number = 0.0;
+    private unstickDirZ: number = 1.0;
+    private readonly qYaw: Quaternion = new Quaternion();
+
+    public override start(): void {
+        this.rng = new SeededRng(this.rngSeed + this.netId * 7919);
+        this.flankSign = this.rng.next() > 0.5 ? 1.0 : -1.0;
+        const node = this.node;
+        if (node !== null) {
+            this.vitals = node.getComponent(DinoVitals);
+            this.vitals?.ensureInit();
+            const wp = getWorldPos(node);
+            this.snapshot.posX = wp.x;
+            this.snapshot.posY = 0.0;
+            this.snapshot.posZ = wp.z;
+            if (this.homeX === 0.0 && this.homeZ === 0.0) {
+                this.homeX = wp.x;
+                this.homeZ = wp.z;
+            }
+            this.snapshot.yaw = this.rng.range(-Math.PI, Math.PI);
+            this.prevPosX = this.snapshot.posX;
+            this.prevPosZ = this.snapshot.posZ;
+            this.stuckAnchorX = this.snapshot.posX;
+            this.stuckAnchorZ = this.snapshot.posZ;
+            this.prevYaw = this.snapshot.yaw;
+        }
+        this.snapshot.netId = this.netId;
+        this.snapshot.species = this.parseSpecies(this.species);
+        this.snapshot.stamina = this.vitals?.stamina ?? 100.0;
+        this.snapshot.maxStamina = this.vitals?.maxStamina ?? 100.0;
+        this.snapshot.behaviorState = 'graze';
+        this.snapshot.stateTimer = this.rng.range(2.0, 5.5);
+        this.pickNewPatrolPoint();
+        this.pushToMeshAndTransform();
+    }
+
+    public onWrangleHit(sourceX: number, sourceZ: number, justFainted: boolean, snared: boolean): void {
+        this.snapshot.hitRecoil = 1.0;
+        if (justFainted) {
+            this.snapshot.behaviorState = 'fainted';
+            this.snapshot.snared = false;
+            this.snapshot.velX = 0.0;
+            this.snapshot.velZ = 0.0;
+            this.snapshot.speed = 0.0;
+            return;
+        }
+        // Snaring interrupts active charge / bite / claw / airborne jump attacks cleanly!
+        if (snared && (
+            this.snapshot.behaviorState === 'charge'
+            || this.snapshot.behaviorState === 'charge_windup'
+            || this.snapshot.behaviorState === 'bite'
+            || this.snapshot.behaviorState === 'bite_windup'
+            || this.snapshot.behaviorState === 'claw_swipe'
+            || this.snapshot.behaviorState === 'claw_windup'
+            || this.snapshot.behaviorState === 'jump_attack'
+            || this.snapshot.behaviorState === 'jump_windup'
+        )) {
+            this.snapshot.behaviorState = 'recover';
+            this.snapshot.stateTimer = 1.6;
+            this.snapshot.posY = 0.0;
+            this.snapshot.velX *= 0.2;
+            this.snapshot.velZ *= 0.2;
+        }
+        // Spook Gallimimus away or provoke Triceratops/Raptor when hit
+        const sp = this.parseSpecies(this.species);
+        if (sp === 'gallimimus') {
+            this.snapshot.behaviorState = 'stampede';
+            this.snapshot.stateTimer = 4.0;
+        } else if (sp === 'triceratops' && !snared && this.snapshot.behaviorState !== 'charge') {
+            this.snapshot.behaviorState = 'warn';
+            this.snapshot.stateTimer = 0.9;
+            this.snapshot.lookTargetX = sourceX;
+            this.snapshot.lookTargetZ = sourceZ;
+        }
+    }
+
+    public teleportAndSpook(x: number, z: number): void {
+        this.prevPosX = x;
+        this.prevPosZ = z;
+        this.snapshot.posX = x;
+        this.snapshot.posY = 0.0;
+        this.snapshot.posZ = z;
+        this.snapshot.behaviorState = 'stampede';
+        this.snapshot.stateTimer = 4.5;
+        this.pushToMeshAndTransform();
+    }
+
+    public getInterpolatedPos(alpha: number, out: Vector3): Vector3 {
+        const a: number = clamp(alpha, 0.0, 1.0);
+        out.set(
+            this.prevPosX + (this.snapshot.posX - this.prevPosX) * a,
+            this.prevPosY + (this.snapshot.posY - this.prevPosY) * a,
+            this.prevPosZ + (this.snapshot.posZ - this.prevPosZ) * a,
+        );
+        return out;
+    }
+
+    public getSnapshot(out?: CreatureSnapshot): CreatureSnapshot {
+        return (out ?? new CreatureSnapshot()).copy(this.snapshot);
+    }
+
+    public applySnapshot(next: CreatureSnapshot, snapNow: boolean = false): void {
+        this.replicatedTarget.copy(next);
+        this.hasReplicated = true;
+        if (snapNow) {
+            this.prevPosX = next.posX;
+            this.prevPosY = next.posY;
+            this.prevPosZ = next.posZ;
+            this.prevYaw = next.yaw;
+            this.snapshot.copy(next);
+            this.pushToMeshAndTransform();
+        }
+    }
+
+    public override update(_dt: number): void {
+        if (this.vitals !== null && (this.vitals.isDelivered || this.vitals.isLoadedOnRig)) return;
+        const time = this.services.find(Time);
+        const alpha: number = time !== null ? clamp(time.fixedAlpha, 0.0, 1.0) : 1.0;
+        const ix: number = this.prevPosX + (this.snapshot.posX - this.prevPosX) * alpha;
+        const iy: number = this.prevPosY + (this.snapshot.posY - this.prevPosY) * alpha;
+        const iz: number = this.prevPosZ + (this.snapshot.posZ - this.prevPosZ) * alpha;
+        const iyaw: number = wrapAngle(this.prevYaw + wrapAngle(this.snapshot.yaw - this.prevYaw) * alpha);
+        this.writeVisualTransform(ix, iy, iz, iyaw);
+    }
+
+    public override fixedUpdate(dt: number): void {
+        this.prevPosX = this.snapshot.posX;
+        this.prevPosY = this.snapshot.posY;
+        this.prevPosZ = this.snapshot.posZ;
+        this.prevYaw = this.snapshot.yaw;
+        if (this.authorityMode === 'replicated') {
+            if (this.hasReplicated) {
+                const a: number = 1.0 - Math.exp(-12.0 * dt);
+                this.snapshot.posX += (this.replicatedTarget.posX - this.snapshot.posX) * a;
+                this.snapshot.posZ += (this.replicatedTarget.posZ - this.snapshot.posZ) * a;
+                this.snapshot.yaw = wrapAngle(this.snapshot.yaw + wrapAngle(this.replicatedTarget.yaw - this.snapshot.yaw) * a);
+                this.snapshot.speed = this.replicatedTarget.speed;
+                this.snapshot.stamina = this.replicatedTarget.stamina;
+                this.snapshot.behaviorState = this.replicatedTarget.behaviorState;
+                this.snapshot.hasLookTarget = this.replicatedTarget.hasLookTarget;
+                this.snapshot.lookTargetX = this.replicatedTarget.lookTargetX;
+                this.snapshot.lookTargetY = this.replicatedTarget.lookTargetY;
+                this.snapshot.lookTargetZ = this.replicatedTarget.lookTargetZ;
+                this.pushToMeshAndTransform();
+            }
+            return;
+        }
+
+        const sp = this.parseSpecies(this.species);
+        this.snapshot.species = sp;
+        this.snapshot.stateTimer -= dt;
+        if (this.snapshot.hitRecoil > 0.0) {
+            this.snapshot.hitRecoil = Math.max(0.0, this.snapshot.hitRecoil - 4.2 * dt);
+        }
+
+        if (this.vitals === null && this.node !== null) {
+            this.vitals = this.node.getComponent(DinoVitals);
+        }
+        if (this.vitals !== null) {
+            const wokeUp: boolean = this.vitals.step(dt);
+            this.snapshot.stamina = this.vitals.stamina;
+            this.snapshot.maxStamina = this.vitals.maxStamina;
+            this.snapshot.snared = this.vitals.snareTimer > 0.0;
+            this.snapshot.faintWakeProgress = this.vitals.groundWakeProgress;
+            if (this.vitals.isDelivered || this.vitals.isLoadedOnRig) return;
+            if (this.vitals.isFainted) {
+                this.snapshot.behaviorState = 'fainted';
+                this.snapshot.snared = false;
+                this.snapshot.velX *= 0.8;
+                this.snapshot.velZ *= 0.8;
+                this.snapshot.speed = 0.0;
+                this.snapshot.hasLookTarget = false;
+                this.pushToMeshAndTransform();
+                return;
+            }
+            if (wokeUp) {
+                this.snapshot.faintWakeProgress = 0.0;
+                this.snapshot.behaviorState = 'stampede';
+                this.snapshot.stateTimer = 3.5;
+            }
+            this.speedScale = this.vitals.snareTimer > 0.0 ? 0.30 : 1.0;
+            if (this.vitals.staggerTimer > 0.0) {
+                this.integrateSteering(dt, 0.0, 0.0, 10.0, 3.0);
+                this.pushToMeshAndTransform();
+                return;
+            }
+        } else {
+            this.speedScale = 1.0;
+            this.snapshot.snared = false;
+        }
+
+        // Target selection:
+        // - When the Wrangler is ON FOOT, dinos ALWAYS aggro on the Wrangler (never an empty parked truck!),
+        //   and smoothly steer around the parked Safari Rig as an obstacle.
+        // - When the Wrangler is SEATED inside the Rig, dinos react to the occupied Safari Rig.
+        let hasThreat: boolean = false;
+        let threatX: number = 0.0;
+        let threatZ: number = 0.0;
+        let distToThreat: number = 999.0;
+        let rigX: number = 0.0;
+        let rigZ: number = 0.0;
+        let hasRig: boolean = false;
+
+        if (this.rigTarget !== null && !this.rigTarget.destroyed) {
+            hasRig = true;
+            const rwp = getWorldPos(this.rigTarget);
+            rigX = rwp.x;
+            rigZ = rwp.z;
+        }
+
+        const playerOnFoot: boolean =
+            this.playerTarget !== null
+            && !this.playerTarget.isSeated
+            && this.playerTarget.node !== null
+            && !this.playerTarget.node.destroyed;
+
+        this.avoidRigActive = hasRig && playerOnFoot;
+        this.avoidRigX = rigX;
+        this.avoidRigZ = rigZ;
+
+        if (playerOnFoot && this.playerTarget !== null && this.playerTarget.node !== null) {
+            const pwp = getWorldPos(this.playerTarget.node);
+            const dpx: number = pwp.x - this.snapshot.posX;
+            const dpz: number = pwp.z - this.snapshot.posZ;
+            hasThreat = true;
+            threatX = pwp.x;
+            threatZ = pwp.z;
+            distToThreat = Math.sqrt(dpx * dpx + dpz * dpz);
+        } else if (hasRig) {
+            const dtx: number = rigX - this.snapshot.posX;
+            const dtz: number = rigZ - this.snapshot.posZ;
+            hasThreat = true;
+            threatX = rigX;
+            threatZ = rigZ;
+            distToThreat = Math.sqrt(dtx * dtx + dtz * dtz);
+        }
+
+        // Check if an active Sonic Lure Beacon is calling this dinosaur!
+        let lured: boolean = false;
+        if (this.activeLures.length > 0 && this.snapshot.behaviorState !== 'charge' && this.snapshot.behaviorState !== 'charge_windup') {
+            for (let i: number = 0; i < this.activeLures.length; i++) {
+                const lure = this.activeLures[i]!;
+                const lx: number = lure.x - this.snapshot.posX;
+                const lz: number = lure.z - this.snapshot.posZ;
+                const ld: number = Math.sqrt(lx * lx + lz * lz);
+                if (ld <= lure.radius) {
+                    lured = true;
+                    this.snapshot.hasLookTarget = true;
+                    this.snapshot.lookTargetX = lure.x;
+                    this.snapshot.lookTargetY = 0.6;
+                    this.snapshot.lookTargetZ = lure.z;
+                    if (ld > 2.2) {
+                        this.snapshot.behaviorState = 'patrol';
+                        const lureSpd: number = (sp === 'triceratops' ? 4.2 : 5.4) * this.speedScale;
+                        this.integrateSteering(dt, (lx / ld) * lureSpd, (lz / ld) * lureSpd, 4.5, 4.2);
+                    } else {
+                        this.snapshot.behaviorState = 'graze';
+                        this.integrateSteering(dt, 0.0, 0.0, 5.5, 3.0);
+                    }
+                    break;
+                }
+            }
+        }
+
+        if (!lured) {
+            this.snapshot.hasLookTarget = hasThreat && distToThreat < 34.0;
+            if (this.snapshot.hasLookTarget) {
+                this.snapshot.lookTargetX = threatX;
+                this.snapshot.lookTargetY = 1.1;
+                this.snapshot.lookTargetZ = threatZ;
+            }
+
+            if (sp === 'gallimimus') {
+                this.stepGallimimus(dt, hasThreat, threatX, threatZ, distToThreat);
+            } else if (sp === 'triceratops') {
+                this.stepTriceratops(dt, hasThreat, threatX, threatZ, distToThreat);
+            } else {
+                this.stepVelociraptor(dt, hasThreat, threatX, threatZ, distToThreat);
+            }
+        }
+
+        // Playful knockback & composure damage if an attacking Triceratops or Velociraptor lands a hit!
+        if (this.playerTarget !== null && !this.playerTarget.isSeated && this.playerTarget.node !== null) {
+            const pPos = getWorldPos(this.playerTarget.node);
+            const dx: number = pPos.x - this.snapshot.posX;
+            const dz: number = pPos.z - this.snapshot.posZ;
+            const st = this.snapshot.behaviorState;
+            const ap: number = this.snapshot.attackProgress;
+            const extraReach: number = st === 'claw_swipe' ? 0.32 : (st === 'bite' ? 0.25 : 0.15);
+            const bumpR: number = this.bodyRadius + (sp === 'triceratops' ? 0.78 : 0.50) + extraReach;
+            const dSq: number = dx * dx + dz * dz;
+            if (dSq < bumpR * bumpR && dSq > 1e-4) {
+                const isTrikeCharge: boolean = sp === 'triceratops' && st === 'charge';
+                const isRaptorJump: boolean = sp === 'velociraptor' && st === 'jump_attack' && ap >= 0.12 && ap <= 0.85;
+                const isRaptorClaw: boolean = sp === 'velociraptor' && st === 'claw_swipe' && ap >= 0.08 && ap <= 0.82;
+                const isRaptorBite: boolean = sp === 'velociraptor' && st === 'bite' && ap >= 0.08 && ap <= 0.82;
+                if ((isTrikeCharge || isRaptorJump || isRaptorClaw || isRaptorBite)
+                    && this.playerTarget.combat?.hurtbox !== null
+                    && this.playerTarget.combat?.hurtbox !== undefined) {
+                    const d: number = Math.sqrt(dSq);
+                    const force: number = isTrikeCharge ? 13.0 : (isRaptorJump ? 11.0 : (isRaptorClaw ? 8.2 : 5.5));
+                    const dmg: number = isTrikeCharge ? 34.0 : (isRaptorJump ? 32.0 : (isRaptorClaw ? 26.0 : 20.0));
+                    const hitWeight: HitWeight = (isTrikeCharge || isRaptorJump) ? 'heavy' : (isRaptorClaw ? 'medium' : 'light');
+                    const dodging: boolean = this.playerTarget.movement !== null && this.playerTarget.movement.isDodging;
+                    this.playerTarget.combat.hurtbox.applyHit(
+                        dmg,
+                        (dx / d) * force,
+                        (dz / d) * force,
+                        this.playerTarget.movement,
+                        dodging,
+                        hitWeight,
+                    );
+                }
+            }
+        }
+
+        // Hard push-out against static boulders, archway pillars, ramp, tree trunks & Safari Rig
+        this.resolveObstacleCollisions(hasRig, rigX, rigZ);
+
+        // Keep smoothly inside the sunlit meadow perimeter ([-112..112], [-92..120])
+        this.snapshot.posX = clamp(this.snapshot.posX, -112.0, 112.0);
+        this.snapshot.posZ = clamp(this.snapshot.posZ, -92.0, 120.0);
+        if (this.snapshot.behaviorState !== 'jump_attack') {
+            this.snapshot.posY = 0.0;
+        }
+        this.pushToMeshAndTransform();
+    }
+
+    private stepGallimimus(dt: number, hasThreat: boolean, tx: number, tz: number, dist: number): void {
+        // Herd panic propagation: if a herd mate is stampeding nearby, join the stampede!
+        let herdPanicking: boolean = false;
+        for (let i: number = 0; i < this.herdMates.length; i++) {
+            const mate = this.herdMates[i]!;
+            if (mate !== this && mate.snapshot.behaviorState === 'stampede') {
+                const dx: number = mate.snapshot.posX - this.snapshot.posX;
+                const dz: number = mate.snapshot.posZ - this.snapshot.posZ;
+                if (dx * dx + dz * dz < 26.0 * 26.0) {
+                    herdPanicking = true;
+                    break;
+                }
+            }
+        }
+
+        if ((hasThreat && dist < 24.0) || herdPanicking) {
+            this.snapshot.behaviorState = 'stampede';
+            this.snapshot.stateTimer = 3.2;
+        } else if (this.snapshot.behaviorState === 'stampede' && this.snapshot.stateTimer <= 0.0 && dist > 32.0) {
+            this.snapshot.behaviorState = 'graze';
+            this.snapshot.stateTimer = this.rng.range(3.0, 6.0);
+        }
+
+        let desiredVx: number = 0.0;
+        let desiredVz: number = 0.0;
+        const maxSpeed: number = this.snapshot.behaviorState === 'stampede' ? 13.5 : 3.6;
+
+        if (this.snapshot.behaviorState === 'stampede') {
+            // Flee away from Rig + boids cohesion/alignment/separation + meadow boundary steering!
+            let fleeX: number = this.snapshot.posX - tx;
+            let fleeZ: number = this.snapshot.posZ - tz;
+            const fl: number = Math.sqrt(fleeX * fleeX + fleeZ * fleeZ);
+            if (fl > 0.1) { fleeX /= fl; fleeZ /= fl; }
+            this.computeHerdBoids(4.2, 22.0);
+            let dirX: number = fleeX * 1.45 + this.boidX * 0.95 + this.boundarySteerX();
+            let dirZ: number = fleeZ * 1.45 + this.boidZ * 0.95 + this.boundarySteerZ();
+            const dl: number = Math.sqrt(dirX * dirX + dirZ * dirZ);
+            if (dl > 0.05) {
+                desiredVx = (dirX / dl) * maxSpeed;
+                desiredVz = (dirZ / dl) * maxSpeed;
+            }
+        } else if (this.snapshot.behaviorState === 'patrol') {
+            const gx: number = this.goalX - this.snapshot.posX;
+            const gz: number = this.goalZ - this.snapshot.posZ;
+            const gd: number = Math.sqrt(gx * gx + gz * gz);
+            if (gd < 2.2 || this.snapshot.stateTimer <= 0.0) {
+                this.snapshot.behaviorState = 'graze';
+                this.snapshot.stateTimer = this.rng.range(3.5, 7.5);
+            } else {
+                this.computeHerdBoids(3.4, 18.0);
+                let dirX: number = (gx / gd) + this.boidX * 0.55;
+                let dirZ: number = (gz / gd) + this.boidZ * 0.55;
+                const dl: number = Math.sqrt(dirX * dirX + dirZ * dirZ);
+                if (dl > 0.05) {
+                    desiredVx = (dirX / dl) * maxSpeed;
+                    desiredVz = (dirZ / dl) * maxSpeed;
+                }
+            }
+        } else {
+            if (this.snapshot.stateTimer <= 0.0) {
+                this.pickNewPatrolPoint();
+                this.snapshot.behaviorState = 'patrol';
+                this.snapshot.stateTimer = this.rng.range(4.0, 8.0);
+            }
+        }
+
+        this.integrateSteering(dt, desiredVx, desiredVz, 4.8, 5.2);
+    }
+
+    private stepTriceratops(dt: number, hasThreat: boolean, tx: number, tz: number, dist: number): void {
+        const st = this.snapshot.behaviorState;
+        let desiredVx: number = 0.0;
+        let desiredVz: number = 0.0;
+
+        if (st === 'charge_windup') {
+            // Face the threat menacingly and paw-scrape; lock charge line in final 0.14s so timely dodges work!
+            const playerOnFoot: boolean = this.playerTarget !== null && !this.playerTarget.isSeated;
+            const leadVx: number = (playerOnFoot && this.playerTarget?.movement !== null && this.playerTarget?.movement !== undefined)
+                ? this.playerTarget.movement.velX
+                : 0.0;
+            const leadVz: number = (playerOnFoot && this.playerTarget?.movement !== null && this.playerTarget?.movement !== undefined)
+                ? this.playerTarget.movement.velZ
+                : 0.0;
+            const aimX: number = tx + leadVx * 0.42;
+            const aimZ: number = tz + leadVz * 0.42;
+            if (this.snapshot.stateTimer > 0.14) {
+                this.turnTowardPoint(dt, aimX, aimZ, 5.2);
+                const dx: number = aimX - this.snapshot.posX;
+                const dz: number = aimZ - this.snapshot.posZ;
+                const dl: number = Math.sqrt(dx * dx + dz * dz);
+                if (dl > 0.1) { this.chargeDirX = dx / dl; this.chargeDirZ = dz / dl; }
+            }
+            if (this.snapshot.stateTimer <= 0.0) {
+                this.snapshot.behaviorState = 'charge';
+                this.snapshot.stateTimer = 1.65;
+            }
+            this.integrateSteering(dt, 0.0, 0.0, 6.0, 3.0);
+            return;
+        }
+
+        if (st === 'recover') {
+            // Post-charge panting turnaround window — golden MH punish opening!
+            this.integrateSteering(dt, 0.0, 0.0, 5.5, 2.0);
+            if (this.snapshot.stateTimer <= 0.0) {
+                this.snapshot.behaviorState = hasThreat && dist < 24.0 ? 'warn' : 'graze';
+                this.snapshot.stateTimer = 1.8;
+            }
+            return;
+        }
+
+        if (st === 'charge') {
+            // Fast freight-train charge with assertive early homing so casually walking sideways gets you clipped!
+            if (this.snapshot.stateTimer > 0.55 && hasThreat) {
+                const dx: number = tx - this.snapshot.posX;
+                const dz: number = tz - this.snapshot.posZ;
+                const dl: number = Math.sqrt(dx * dx + dz * dz);
+                if (dl > 2.2) {
+                    const steerBlend: number = 1.0 - Math.exp(-1.55 * dt);
+                    this.chargeDirX += ((dx / dl) - this.chargeDirX) * steerBlend;
+                    this.chargeDirZ += ((dz / dl) - this.chargeDirZ) * steerBlend;
+                    const cl: number = Math.sqrt(this.chargeDirX * this.chargeDirX + this.chargeDirZ * this.chargeDirZ) || 1.0;
+                    this.chargeDirX /= cl;
+                    this.chargeDirZ /= cl;
+                }
+            }
+            desiredVx = this.chargeDirX * 14.5;
+            desiredVz = this.chargeDirZ * 14.5;
+            if (this.snapshot.stateTimer <= 0.0) {
+                this.snapshot.behaviorState = 'recover';
+                this.snapshot.stateTimer = 1.55;
+            }
+            this.integrateSteering(dt, desiredVx, desiredVz, 10.5, 3.8);
+            return;
+        }
+
+        if (hasThreat && dist < 13.0 && st === 'warn' && this.snapshot.stateTimer <= 0.0) {
+            this.snapshot.behaviorState = 'charge_windup';
+            this.snapshot.stateTimer = 1.15;
+            this.integrateSteering(dt, 0.0, 0.0, 6.0, 3.0);
+            return;
+        }
+
+        if (hasThreat && dist < 21.0) {
+            if (st !== 'warn') {
+                this.snapshot.behaviorState = 'warn';
+                this.snapshot.stateTimer = 1.8;
+            }
+            this.turnTowardPoint(dt, tx, tz, 3.2);
+            this.integrateSteering(dt, 0.0, 0.0, 5.0, 2.5);
+            return;
+        }
+
+        if (st === 'warn' && dist > 26.0) {
+            this.snapshot.behaviorState = 'graze';
+            this.snapshot.stateTimer = this.rng.range(4.0, 8.0);
+        }
+
+        if (this.snapshot.behaviorState === 'patrol') {
+            const gx: number = this.goalX - this.snapshot.posX;
+            const gz: number = this.goalZ - this.snapshot.posZ;
+            const gd: number = Math.sqrt(gx * gx + gz * gz);
+            if (gd < 2.6 || this.snapshot.stateTimer <= 0.0) {
+                this.snapshot.behaviorState = 'graze';
+                this.snapshot.stateTimer = this.rng.range(4.5, 9.0);
+            } else {
+                this.computeHerdBoids(5.5, 22.0);
+                let dirX: number = (gx / gd) + this.boidX * 0.45;
+                let dirZ: number = (gz / gd) + this.boidZ * 0.45;
+                const dl: number = Math.sqrt(dirX * dirX + dirZ * dirZ);
+                if (dl > 0.05) {
+                    desiredVx = (dirX / dl) * 2.6;
+                    desiredVz = (dirZ / dl) * 2.6;
+                }
+            }
+        } else if (this.snapshot.stateTimer <= 0.0) {
+            this.pickNewPatrolPoint();
+            this.snapshot.behaviorState = 'patrol';
+            this.snapshot.stateTimer = this.rng.range(5.0, 9.0);
+        }
+
+        this.integrateSteering(dt, desiredVx, desiredVz, 3.2, 2.6);
+    }
+
+    private stepVelociraptor(dt: number, hasThreat: boolean, tx: number, tz: number, dist: number): void {
+        const st = this.snapshot.behaviorState;
+        let desiredVx: number = 0.0;
+        let desiredVz: number = 0.0;
+        const playerOnFoot: boolean = this.playerTarget !== null && !this.playerTarget.isSeated;
+        const leadVx: number = (playerOnFoot && this.playerTarget?.movement !== null && this.playerTarget?.movement !== undefined)
+            ? this.playerTarget.movement.velX
+            : 0.0;
+        const leadVz: number = (playerOnFoot && this.playerTarget?.movement !== null && this.playerTarget?.movement !== undefined)
+            ? this.playerTarget.movement.velZ
+            : 0.0;
+
+        this.snapshot.attackProgress = this.activeStateDuration > 0.01
+            ? clamp(1.0 - this.snapshot.stateTimer / this.activeStateDuration, 0.0, 1.0)
+            : 0.0;
+
+        // 1A. Close-range BITE SNAP (coiled neck telegraph -> locks aim final 0.12s -> quick snap lunge!)
+        if (st === 'bite_windup') {
+            if (this.snapshot.stateTimer > 0.12) {
+                this.turnTowardPoint(dt, tx, tz, 12.0);
+                const dx: number = tx - this.snapshot.posX;
+                const dz: number = tz - this.snapshot.posZ;
+                const dl: number = Math.sqrt(dx * dx + dz * dz) || 1.0;
+                this.chargeDirX = dx / dl; this.chargeDirZ = dz / dl;
+            }
+            if (this.snapshot.stateTimer <= 0.0) {
+                this.snapshot.behaviorState = 'bite';
+                this.activeStateDuration = 0.24;
+                this.snapshot.stateTimer = 0.24;
+            }
+            this.integrateSteering(dt, 0.0, 0.0, 10.0, 6.0);
+            return;
+        }
+        if (st === 'bite') {
+            desiredVx = this.chargeDirX * 10.2;
+            desiredVz = this.chargeDirZ * 10.2;
+            if (this.snapshot.stateTimer <= 0.0) {
+                this.snapshot.behaviorState = 'recover';
+                this.activeStateDuration = 1.00;
+                this.snapshot.stateTimer = 1.00;
+            }
+            this.integrateSteering(dt, desiredVx, desiredVz, 14.0, 5.0);
+            return;
+        }
+
+        // 1B. Mid-close SICKLE CLAW SWIPE (rears up -> locks aim final 0.14s -> sweeping talon slash!)
+        if (st === 'claw_windup') {
+            if (this.snapshot.stateTimer > 0.14) {
+                const aimX: number = tx + leadVx * 0.14;
+                const aimZ: number = tz + leadVz * 0.14;
+                this.turnTowardPoint(dt, aimX, aimZ, 11.0);
+                const dx: number = aimX - this.snapshot.posX;
+                const dz: number = aimZ - this.snapshot.posZ;
+                const dl: number = Math.sqrt(dx * dx + dz * dz) || 1.0;
+                this.chargeDirX = dx / dl; this.chargeDirZ = dz / dl;
+            }
+            if (this.snapshot.stateTimer <= 0.0) {
+                this.snapshot.behaviorState = 'claw_swipe';
+                this.activeStateDuration = 0.26;
+                this.snapshot.stateTimer = 0.26;
+            }
+            this.integrateSteering(dt, 0.0, 0.0, 9.0, 5.5);
+            return;
+        }
+        if (st === 'claw_swipe') {
+            // Sweeping arc slash toward committed direction
+            desiredVx = (this.chargeDirX - this.chargeDirZ * 0.22 * this.flankSign) * 12.2;
+            desiredVz = (this.chargeDirZ + this.chargeDirX * 0.22 * this.flankSign) * 12.2;
+            if (this.snapshot.stateTimer <= 0.0) {
+                this.snapshot.behaviorState = 'recover';
+                this.activeStateDuration = 1.25;
+                this.snapshot.stateTimer = 1.25;
+            }
+            this.integrateSteering(dt, desiredVx, desiredVz, 14.0, 6.0);
+            return;
+        }
+
+        // 1C. Mid-range AIRBORNE JUMP ATTACK (deep spring crouch -> locks aim final 0.16s -> 1.65m leaping talon pounce!)
+        if (st === 'jump_windup') {
+            if (this.snapshot.stateTimer > 0.16) {
+                const aimX: number = tx + leadVx * 0.26;
+                const aimZ: number = tz + leadVz * 0.26;
+                this.turnTowardPoint(dt, aimX, aimZ, 10.5);
+                const dx: number = aimX - this.snapshot.posX;
+                const dz: number = aimZ - this.snapshot.posZ;
+                const dl: number = Math.sqrt(dx * dx + dz * dz) || 1.0;
+                this.chargeDirX = dx / dl; this.chargeDirZ = dz / dl;
+            }
+            if (this.snapshot.stateTimer <= 0.0) {
+                this.snapshot.behaviorState = 'jump_attack';
+                this.activeStateDuration = 0.52;
+                this.snapshot.stateTimer = 0.52;
+            }
+            this.integrateSteering(dt, 0.0, 0.0, 8.5, 5.0);
+            return;
+        }
+        if (st === 'jump_attack') {
+            const arcP: number = clamp(1.0 - this.snapshot.stateTimer / 0.52, 0.0, 1.0);
+            this.snapshot.posY = Math.sin(arcP * Math.PI) * 1.65;
+            desiredVx = this.chargeDirX * 16.0;
+            desiredVz = this.chargeDirZ * 16.0;
+            if (this.snapshot.stateTimer <= 0.0) {
+                this.snapshot.posY = 0.0;
+                this.snapshot.behaviorState = 'recover';
+                this.activeStateDuration = 1.45;
+                this.snapshot.stateTimer = 1.45;
+            }
+            this.integrateSteering(dt, desiredVx, desiredVz, 16.0, 4.5);
+            return;
+        }
+
+        // 2. Post-attack Recovery Opening (golden window to counter-combo or slam!)
+        if (st === 'recover') {
+            this.snapshot.posY = 0.0;
+            this.integrateSteering(dt, 0.0, 0.0, 7.5, 3.0);
+            if (this.snapshot.stateTimer <= 0.0) {
+                this.snapshot.behaviorState = hasThreat && dist < 30.0 ? 'flank' : 'patrol';
+                this.snapshot.stateTimer = this.rng.range(1.6, 2.9);
+            }
+            return;
+        }
+
+        if (hasThreat && dist < 30.0) {
+            if (st !== 'flank') {
+                this.snapshot.behaviorState = 'flank';
+                this.snapshot.stateTimer = this.rng.range(1.4, 2.6);
+            }
+            // Crowding a Raptor in melee range accelerates its counter-attack cadence!
+            if (playerOnFoot && dist < 4.0 && !this.snapshot.snared) {
+                this.snapshot.stateTimer -= dt * 1.15;
+            }
+
+            // Pick a readable distance-appropriate Raptor attack (Bite / Claw Swipe / Airborne Jump Attack!)
+            if (playerOnFoot && this.snapshot.stateTimer <= 0.0 && !this.snapshot.snared) {
+                const roll: number = this.rng.next();
+                if (dist < 4.0) {
+                    // Punish greedy players hugging its face with quick Bite Snap or Claw Swipe!
+                    if (roll < 0.65) {
+                        this.snapshot.behaviorState = 'bite_windup';
+                        this.activeStateDuration = 0.42;
+                        this.snapshot.stateTimer = 0.42;
+                    } else {
+                        this.snapshot.behaviorState = 'claw_windup';
+                        this.activeStateDuration = 0.50;
+                        this.snapshot.stateTimer = 0.50;
+                    }
+                    this.integrateSteering(dt, 0.0, 0.0, 9.0, 5.0);
+                    return;
+                } else if (dist < 6.4) {
+                    if (roll < 0.52) {
+                        this.snapshot.behaviorState = 'claw_windup';
+                        this.activeStateDuration = 0.50;
+                        this.snapshot.stateTimer = 0.50;
+                    } else {
+                        this.snapshot.behaviorState = 'jump_windup';
+                        this.activeStateDuration = 0.64;
+                        this.snapshot.stateTimer = 0.64;
+                    }
+                    this.integrateSteering(dt, 0.0, 0.0, 8.5, 5.0);
+                    return;
+                } else if (dist < 13.5) {
+                    this.snapshot.behaviorState = 'jump_windup';
+                    this.activeStateDuration = 0.64;
+                    this.snapshot.stateTimer = 0.64;
+                    this.integrateSteering(dt, 0.0, 0.0, 8.5, 5.0);
+                    return;
+                }
+            }
+
+            // Circle-strafe / stalk around target!
+            const toX: number = tx - this.snapshot.posX;
+            const toZ: number = tz - this.snapshot.posZ;
+            const dl: number = Math.sqrt(toX * toX + toZ * toZ);
+            if (dl > 0.1) {
+                const rx: number = toX / dl;
+                const rz: number = toZ / dl;
+                const tanX: number = -rz * this.flankSign;
+                const tanZ: number = rx * this.flankSign;
+                const orbitDist: number = playerOnFoot ? 5.2 : 11.5;
+                const radialBias: number = clamp((dist - orbitDist) * 0.24, -0.75, 0.85);
+                this.computeHerdBoids(3.6, 18.0);
+                let dirX: number = tanX + rx * radialBias + this.boidX * 0.7;
+                let dirZ: number = tanZ + rz * radialBias + this.boidZ * 0.7;
+                const norm: number = Math.sqrt(dirX * dirX + dirZ * dirZ);
+                const runSpd: number = dist > 14.0 ? 11.2 : (playerOnFoot ? 6.0 : 7.8);
+                if (norm > 0.05) {
+                    desiredVx = (dirX / norm) * runSpd;
+                    desiredVz = (dirZ / norm) * runSpd;
+                }
+            }
+        } else {
+            if (this.snapshot.behaviorState === 'flank') {
+                this.snapshot.behaviorState = 'patrol';
+                this.pickNewPatrolPoint();
+                this.snapshot.stateTimer = this.rng.range(4.0, 7.0);
+            }
+            if (this.snapshot.behaviorState === 'patrol') {
+                const gx: number = this.goalX - this.snapshot.posX;
+                const gz: number = this.goalZ - this.snapshot.posZ;
+                const gd: number = Math.sqrt(gx * gx + gz * gz);
+                if (gd < 2.2 || this.snapshot.stateTimer <= 0.0) {
+                    this.snapshot.behaviorState = 'graze';
+                    this.snapshot.stateTimer = this.rng.range(2.0, 4.5);
+                } else {
+                    desiredVx = (gx / gd) * 4.4;
+                    desiredVz = (gz / gd) * 4.4;
+                }
+            } else if (this.snapshot.stateTimer <= 0.0) {
+                this.pickNewPatrolPoint();
+                this.snapshot.behaviorState = 'patrol';
+                this.snapshot.stateTimer = this.rng.range(4.0, 7.0);
+            }
+        }
+
+        this.integrateSteering(dt, desiredVx, desiredVz, 5.5, 6.2);
+    }
+
+    private computeHerdBoids(sepDist: number, cohDist: number): void {
+        let sepX: number = 0.0;
+        let sepZ: number = 0.0;
+        let cohX: number = 0.0;
+        let cohZ: number = 0.0;
+        let alignX: number = 0.0;
+        let alignZ: number = 0.0;
+        let count: number = 0;
+
+        for (let i: number = 0; i < this.herdMates.length; i++) {
+            const m = this.herdMates[i]!;
+            if (m === this) continue;
+            const dx: number = this.snapshot.posX - m.snapshot.posX;
+            const dz: number = this.snapshot.posZ - m.snapshot.posZ;
+            const dSq: number = dx * dx + dz * dz;
+            if (dSq > 1e-4 && dSq < cohDist * cohDist) {
+                const d: number = Math.sqrt(dSq);
+                cohX += m.snapshot.posX;
+                cohZ += m.snapshot.posZ;
+                alignX += m.snapshot.velX;
+                alignZ += m.snapshot.velZ;
+                count++;
+                if (d < sepDist) {
+                    const push: number = (sepDist - d) / sepDist;
+                    sepX += (dx / d) * push * 2.2;
+                    sepZ += (dz / d) * push * 2.2;
+                }
+            }
+        }
+
+        let outX: number = sepX;
+        let outZ: number = sepZ;
+        if (count > 0) {
+            const cx: number = (cohX / count) - this.snapshot.posX;
+            const cz: number = (cohZ / count) - this.snapshot.posZ;
+            const cl: number = Math.sqrt(cx * cx + cz * cz);
+            if (cl > 0.5) {
+                outX += (cx / cl) * 0.45;
+                outZ += (cz / cl) * 0.45;
+            }
+            const al: number = Math.sqrt(alignX * alignX + alignZ * alignZ);
+            if (al > 0.5) {
+                outX += (alignX / al) * 0.55;
+                outZ += (alignZ / al) * 0.55;
+            }
+        }
+        this.boidX = outX;
+        this.boidZ = outZ;
+    }
+
+    private boundarySteerX(): number {
+        if (this.snapshot.posX > 92.0) return -1.8;
+        if (this.snapshot.posX < -92.0) return 1.8;
+        return 0.0;
+    }
+
+    private boundarySteerZ(): number {
+        if (this.snapshot.posZ > 102.0) return -1.8;
+        if (this.snapshot.posZ < -74.0) return 1.8;
+        return 0.0;
+    }
+
+    private turnTowardPoint(dt: number, tx: number, tz: number, turnRate: number): void {
+        const dx: number = tx - this.snapshot.posX;
+        const dz: number = tz - this.snapshot.posZ;
+        if (dx * dx + dz * dz < 0.04) return;
+        const desiredYaw: number = Math.atan2(dx, dz);
+        const diff: number = wrapAngle(desiredYaw - this.snapshot.yaw);
+        const step: number = clamp(diff, -turnRate * dt, turnRate * dt);
+        this.snapshot.yawRate = step / dt;
+        this.snapshot.yaw = wrapAngle(this.snapshot.yaw + step);
+    }
+
+    private integrateSteering(dt: number, desiredVx: number, desiredVz: number, accel: number, turnRate: number): void {
+        // Apply snare slowdown cleanly when tangled by Bolas or Net Trap
+        const scaledVx: number = desiredVx * this.speedScale;
+        const scaledVz: number = desiredVz * this.speedScale;
+        // Blend smooth tangential obstacle avoidance so dinos curve around boulders/trees/Safari Rig at full speed!
+        const desiredSpd: number = Math.sqrt(scaledVx * scaledVx + scaledVz * scaledVz);
+        let steerVx: number = scaledVx;
+        let steerVz: number = scaledVz;
+
+        // Anti-wedge stuck-escape guard: if trying to move yet wedged on a car/pole/boulder for >0.55s, sidestep cleanly!
+        if (this.unstickTimer > 0.0) {
+            this.unstickTimer = Math.max(0.0, this.unstickTimer - dt);
+            const escSpd: number = Math.max(desiredSpd, 4.8);
+            steerVx = this.unstickDirX * escSpd;
+            steerVz = this.unstickDirZ * escSpd;
+        } else if (desiredSpd > 1.5) {
+            const moveDistSq: number =
+                (this.snapshot.posX - this.stuckAnchorX) * (this.snapshot.posX - this.stuckAnchorX) +
+                (this.snapshot.posZ - this.stuckAnchorZ) * (this.snapshot.posZ - this.stuckAnchorZ);
+            if (moveDistSq > 0.45 * 0.45) {
+                this.stuckAnchorX = this.snapshot.posX;
+                this.stuckAnchorZ = this.snapshot.posZ;
+                this.stuckTimer = 0.0;
+            } else {
+                this.stuckTimer += dt;
+                if (this.stuckTimer >= 0.55) {
+                    this.stuckTimer = 0.0;
+                    this.flankSign = -this.flankSign;
+                    const dirX: number = scaledVx / desiredSpd;
+                    const dirZ: number = scaledVz / desiredSpd;
+                    // Perpendicular + slight back-off sidestep breaks any corner/car/pole deadlock cleanly
+                    const ex: number = -dirZ * this.flankSign * 0.92 - dirX * 0.39;
+                    const ez: number = dirX * this.flankSign * 0.92 - dirZ * 0.39;
+                    const el: number = Math.sqrt(ex * ex + ez * ez) || 1.0;
+                    this.unstickDirX = ex / el;
+                    this.unstickDirZ = ez / el;
+                    this.unstickTimer = 0.65;
+                }
+            }
+        } else {
+            this.stuckAnchorX = this.snapshot.posX;
+            this.stuckAnchorZ = this.snapshot.posZ;
+            this.stuckTimer = 0.0;
+        }
+
+        if (desiredSpd > 0.25 && (this.obstacles.length > 0 || this.avoidRigActive)) {
+            const steerSpd: number = Math.sqrt(steerVx * steerVx + steerVz * steerVz) || desiredSpd;
+            const dirX: number = steerVx / steerSpd;
+            const dirZ: number = steerVz / steerSpd;
+            this.computeObstacleAvoidance(dirX, dirZ);
+            if (Math.abs(this.avoidX) > 1e-3 || Math.abs(this.avoidZ) > 1e-3) {
+                let bx: number = dirX + this.avoidX;
+                let bz: number = dirZ + this.avoidZ;
+                const bLen: number = Math.sqrt(bx * bx + bz * bz);
+                if (bLen > 1e-4) {
+                    // Maintain desired speed while curving cleanly around the obstacle (no head-on cancellation stall!)
+                    steerVx = (bx / bLen) * steerSpd;
+                    steerVz = (bz / bLen) * steerSpd;
+                }
+            }
+        }
+
+        const blend: number = 1.0 - Math.exp(-accel * dt);
+        this.snapshot.velX += (steerVx - this.snapshot.velX) * blend;
+        this.snapshot.velZ += (steerVz - this.snapshot.velZ) * blend;
+        this.snapshot.posX += this.snapshot.velX * dt;
+        this.snapshot.posZ += this.snapshot.velZ * dt;
+
+        const spd: number = Math.sqrt(this.snapshot.velX * this.snapshot.velX + this.snapshot.velZ * this.snapshot.velZ);
+        this.snapshot.speed = spd;
+        if (spd > 0.35) {
+            const desiredYaw: number = Math.atan2(this.snapshot.velX, this.snapshot.velZ);
+            const diff: number = wrapAngle(desiredYaw - this.snapshot.yaw);
+            const step: number = clamp(diff, -turnRate * dt, turnRate * dt);
+            this.snapshot.yawRate = step / dt;
+            this.snapshot.yaw = wrapAngle(this.snapshot.yaw + step);
+        } else {
+            this.snapshot.yawRate *= 0.85;
+        }
+    }
+
+    private computeObstacleAvoidance(dirX: number, dirZ: number): void {
+        let ax: number = 0.0;
+        let az: number = 0.0;
+        const px: number = this.snapshot.posX;
+        const pz: number = this.snapshot.posZ;
+        const pad: number = this.bodyRadius + 1.45;
+
+        for (let i: number = 0; i < this.obstacles.length; i++) {
+            const obs = this.obstacles[i]!;
+            const rx: number = px - obs.x;
+            const rz: number = pz - obs.z;
+            const avoidR: number = obs.r + pad;
+            const dSq: number = rx * rx + rz * rz;
+            if (dSq < avoidR * avoidR && dSq > 1e-4) {
+                const d: number = Math.sqrt(dSq);
+                const nx: number = rx / d;
+                const nz: number = rz / d;
+                // Only steer around obstacles we are actually approaching (not ones behind us!)
+                const approach: number = -(dirX * nx + dirZ * nz);
+                if (approach < -0.15) continue;
+
+                const urgency: number = (avoidR - d) / avoidR;
+                const weight: number = urgency * (0.45 + Math.max(0.0, approach) * 1.15);
+                // Project dir onto CCW tangent (-nz, nx): dot(dir, t) = -dirX*nz + dirZ*nx!
+                // Steer WITH the dino's chosen pass side (never back across the obstacle center!), committing to flankSign when dead-center.
+                const tanDot: number = -dirX * nz + dirZ * nx;
+                const side: number = Math.abs(tanDot) < 0.30 ? this.flankSign : (tanDot > 0.0 ? 1.0 : -1.0);
+                const tx: number = -nz * side;
+                const tz: number = nx * side;
+                // Dominant tangential curve + gentle radial cushion keeps dino gliding around the obstacle
+                ax += (tx * 1.85 + nx * 0.55) * weight;
+                az += (tz * 1.85 + nz * 0.55) * weight;
+            }
+        }
+        // Smoothly steer around the empty parked Safari Rig when chasing an on-foot Wrangler!
+        if (this.avoidRigActive) {
+            const rx: number = px - this.avoidRigX;
+            const rz: number = pz - this.avoidRigZ;
+            const avoidR: number = 2.6 + pad;
+            const dSq: number = rx * rx + rz * rz;
+            if (dSq < avoidR * avoidR && dSq > 1e-4) {
+                const d: number = Math.sqrt(dSq);
+                const nx: number = rx / d;
+                const nz: number = rz / d;
+                const approach: number = -(dirX * nx + dirZ * nz);
+                if (approach >= -0.15) {
+                    const urgency: number = (avoidR - d) / avoidR;
+                    const weight: number = urgency * (0.60 + Math.max(0.0, approach) * 1.35);
+                    const tanDot: number = -dirX * nz + dirZ * nx;
+                    const side: number = Math.abs(tanDot) < 0.30 ? this.flankSign : (tanDot > 0.0 ? 1.0 : -1.0);
+                    ax += (-nz * side * 2.1 + nx * 0.65) * weight;
+                    az += (nx * side * 2.1 + nz * 0.65) * weight;
+                }
+            }
+        }
+        this.avoidX = ax;
+        this.avoidZ = az;
+    }
+
+    private resolveObstacleCollisions(hasThreat: boolean, tx: number, tz: number): void {
+        // Hard circle push-out against every static obstacle (boulders, archway pillars, ramp, trees)
+        for (let i: number = 0; i < this.obstacles.length; i++) {
+            const obs = this.obstacles[i]!;
+            const dx: number = this.snapshot.posX - obs.x;
+            const dz: number = this.snapshot.posZ - obs.z;
+            const minD: number = obs.r + this.bodyRadius;
+            const dSq: number = dx * dx + dz * dz;
+            if (dSq < minD * minD) {
+                const d: number = dSq > 1e-6 ? Math.sqrt(dSq) : 0.001;
+                const nx: number = dx / d;
+                const nz: number = dz / d;
+                this.snapshot.posX = obs.x + nx * minD;
+                this.snapshot.posZ = obs.z + nz * minD;
+                // Remove inward velocity component so dino slides cleanly along obstacle surface
+                const vn: number = this.snapshot.velX * nx + this.snapshot.velZ * nz;
+                if (vn < 0.0) {
+                    this.snapshot.velX -= nx * vn;
+                    this.snapshot.velZ -= nz * vn;
+                }
+            }
+        }
+
+        // Also prevent clipping straight through the Safari Rig chassis!
+        if (hasThreat) {
+            const dx: number = this.snapshot.posX - tx;
+            const dz: number = this.snapshot.posZ - tz;
+            const minRigD: number = 2.4 + this.bodyRadius;
+            const dSq: number = dx * dx + dz * dz;
+            if (dSq < minRigD * minRigD) {
+                const d: number = dSq > 1e-6 ? Math.sqrt(dSq) : 0.001;
+                const nx: number = dx / d;
+                const nz: number = dz / d;
+                this.snapshot.posX = tx + nx * minRigD;
+                this.snapshot.posZ = tz + nz * minRigD;
+                const vn: number = this.snapshot.velX * nx + this.snapshot.velZ * nz;
+                if (vn < 0.0) {
+                    this.snapshot.velX -= nx * vn;
+                    this.snapshot.velZ -= nz * vn;
+                }
+            }
+        }
+    }
+
+    private pickNewPatrolPoint(): void {
+        for (let attempt: number = 0; attempt < 6; attempt++) {
+            const ang: number = this.rng.range(0.0, Math.PI * 2.0);
+            const r: number = this.rng.range(4.0, this.territoryRadius);
+            const gx: number = clamp(this.homeX + Math.cos(ang) * r, -104.0, 104.0);
+            const gz: number = clamp(this.homeZ + Math.sin(ang) * r, -84.0, 112.0);
+            let blocked: boolean = false;
+            for (let i: number = 0; i < this.obstacles.length; i++) {
+                const obs = this.obstacles[i]!;
+                const dx: number = gx - obs.x;
+                const dz: number = gz - obs.z;
+                const minR: number = obs.r + this.bodyRadius + 1.5;
+                if (dx * dx + dz * dz < minR * minR) {
+                    blocked = true;
+                    break;
+                }
+            }
+            this.goalX = gx;
+            this.goalZ = gz;
+            if (!blocked) return;
+        }
+    }
+
+    private pushToMeshAndTransform(): void {
+        this.writeVisualTransform(this.snapshot.posX, this.snapshot.posY, this.snapshot.posZ, this.snapshot.yaw);
+        const node = this.node;
+        if (node === null) return;
+        const mesh = node.getComponent(ProceduralDinoMesh);
+        if (mesh !== null) {
+            mesh.snapshot.copy(this.snapshot);
+        }
+    }
+
+    private writeVisualTransform(wx: number, wy: number, wz: number, yaw: number): void {
+        const node = this.node;
+        if (node === null) return;
+        const parent = node.parent;
+        if (parent !== null) {
+            const pwp = getWorldPos(parent);
+            node.transform.position.set(wx - pwp.x, wy - pwp.y, wz - pwp.z);
+        } else {
+            node.transform.position.set(wx, wy, wz);
+        }
+        this.qYaw.setFromAxisAngle(AXIS_Y, yaw);
+        node.transform.rotation.copy(this.qYaw);
+    }
+
+    private parseSpecies(raw: string): DinoSpeciesId {
+        if (raw === 'triceratops') return 'triceratops';
+        if (raw === 'gallimimus') return 'gallimimus';
+        return 'velociraptor';
+    }
+}

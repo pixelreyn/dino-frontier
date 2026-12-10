@@ -1,0 +1,7099 @@
+{
+  "version": 1,
+  "roots": [
+    {
+      "name": "GameManager",
+      "active": true,
+      "visible": true,
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "components": [
+        {
+          "id": "c2",
+          "type": "GameManager",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "playerManager": "c5",
+            "vehicleManager": "c7",
+            "dinoManager": "c9",
+            "worldManager": "c11",
+            "hud": "c15",
+            "actionRecorder": "c3"
+          }
+        },
+        {
+          "id": "c3",
+          "type": "ActionRecorder",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "autoRecord": true,
+            "sampleHz": 10,
+            "maxFrames": 2400,
+            "maxEvents": 600
+          }
+        }
+      ],
+      "children": [
+        {
+          "name": "PlayerManager",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c5",
+              "type": "PlayerManager",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "playerPrefab": "assets/prefabs/player/player.node",
+                "playerInstance": "n21",
+                "mainCamera": "c19",
+                "startInVehicle": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n4"
+        },
+        {
+          "name": "VehicleManager",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c7",
+              "type": "VehicleManager",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "safariRigPrefab": "assets/prefabs/vehicles/safari_rig.node",
+                "safariRigInstance": "n23"
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n6"
+        },
+        {
+          "name": "DinoManager",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c9",
+              "type": "DinoManager",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "velociraptorPrefab": "assets/prefabs/dinos/velociraptor.node",
+                "triceratopsPrefab": "assets/prefabs/dinos/triceratops.node",
+                "gallimimusPrefab": "assets/prefabs/dinos/gallimimus.node"
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n8"
+        },
+        {
+          "name": "WorldManager",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c11",
+              "type": "WorldManager",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "dropoffPadNode": "n25",
+                "dropoffRadius": 8.5,
+                "defaultHaulMode": "lively"
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n10"
+        },
+        {
+          "name": "SceneSettings",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c13",
+              "type": "SceneSettings3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "lightingQuality": "inherit",
+                "ambientColor": {
+                  "x": 1,
+                  "y": 1,
+                  "z": 1,
+                  "w": 1
+                },
+                "ambientIntensity": 0.18,
+                "skyLightMode": "inherit",
+                "skyLightIntensity": 1,
+                "specularIblIntensity": 1,
+                "skyLightSource": "skybox",
+                "skyZenithColor": {
+                  "x": 0.28,
+                  "y": 0.52,
+                  "z": 0.92,
+                  "w": 1
+                },
+                "skyHorizonColor": {
+                  "x": 0.72,
+                  "y": 0.82,
+                  "z": 0.94,
+                  "w": 1
+                },
+                "skyGroundColor": {
+                  "x": 0.24,
+                  "y": 0.21,
+                  "z": 0.17,
+                  "w": 1
+                },
+                "multiBounceAo": 1,
+                "backgroundMode": "default",
+                "backgroundColor": {
+                  "x": 0,
+                  "y": 0,
+                  "z": 0,
+                  "w": 1
+                },
+                "fogMode": "height",
+                "fogColor": {
+                  "x": 0.7,
+                  "y": 0.75,
+                  "z": 0.8,
+                  "w": 1
+                },
+                "fogNear": 1,
+                "fogFar": 1000,
+                "fogDensity": 0.0018,
+                "fogHeight": 0,
+                "fogHeightFalloff": 0.08,
+                "fogMaxOpacity": 0.42,
+                "fogStartDistance": 80,
+                "fogInscatteringColor": {
+                  "x": 1,
+                  "y": 0.86,
+                  "z": 0.65,
+                  "w": 1
+                },
+                "fogInscatteringExponent": 8,
+                "fogInscatteringIntensity": 0.55,
+                "toneMapping": "aces",
+                "toneMappingExposure": 1,
+                "postProcessMode": "inherit",
+                "antiAliasing": "inherit",
+                "autoExposure": "inherit",
+                "autoExposureMinEv": -1.5,
+                "autoExposureMaxEv": 2,
+                "autoExposureSpeed": 2.5,
+                "saturation": 1,
+                "contrast": 1,
+                "vignetteIntensity": 0,
+                "ssrQuality": "inherit",
+                "ssrIntensity": 0.75,
+                "ssrMaxDistance": 40,
+                "ssgiQuality": "inherit",
+                "ssgiIntensity": 0.7,
+                "ssgiRadius": 8,
+                "bloomEnabled": "inherit",
+                "bloomThreshold": 0.8,
+                "bloomSoftKnee": 0.5,
+                "bloomIntensity": 0.25,
+                "bloomRadius": 1,
+                "aoQuality": "inherit",
+                "aoRadius": 1.6,
+                "aoIntensity": 1,
+                "aoBias": 0.03,
+                "shadowMapSize": null,
+                "shadowBias": null,
+                "shadowNormalBias": null,
+                "shadowIntensity": 1,
+                "shadowRadius": 1,
+                "shadowDistance": null,
+                "shadowFit": "inherit",
+                "shadowQuality": "inherit",
+                "shadowCascades": null,
+                "contactShadows": "inherit",
+                "contactShadowLength": 0.45,
+                "contactShadowIntensity": 0.65
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n12"
+        }
+      ],
+      "renderSpace": "world",
+      "id": "n1"
+    },
+    {
+      "name": "HudController",
+      "active": true,
+      "visible": true,
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "components": [
+        {
+          "id": "c15",
+          "type": "GameHud",
+          "active": true,
+          "visible": true,
+          "fields": {}
+        }
+      ],
+      "children": [],
+      "renderSpace": "screen",
+      "id": "n14"
+    },
+    {
+      "name": "RanchSkybox",
+      "active": true,
+      "visible": true,
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "components": [
+        {
+          "id": "c17",
+          "type": "Skybox3D",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "drawOrder": 0,
+            "mode": "procedural",
+            "exposure": 1.05,
+            "rotation": 0,
+            "positiveX": "",
+            "negativeX": "",
+            "positiveY": "",
+            "negativeY": "",
+            "positiveZ": "",
+            "negativeZ": "",
+            "sunSync": "auto",
+            "cloudCoverage": 1,
+            "sunDirection": {
+              "x": 0.3594,
+              "y": 0.7938,
+              "z": -0.4906
+            },
+            "sunColor": {
+              "x": 1,
+              "y": 0.94,
+              "z": 0.8,
+              "w": 1
+            },
+            "sunIntensity": 1.25,
+            "skyTint": {
+              "x": 0.44,
+              "y": 0.74,
+              "z": 0.98,
+              "w": 1
+            },
+            "groundColor": {
+              "x": 0.42,
+              "y": 0.52,
+              "z": 0.36,
+              "w": 1
+            },
+            "horizonSharpness": 1.4,
+            "atmosphereThickness": 1.15,
+            "mieCoefficient": 0.005,
+            "mieDirectionalG": 0.8,
+            "rayleighCoefficient": 1.8,
+            "topColor": {
+              "x": 0.5,
+              "y": 0.7,
+              "z": 1,
+              "w": 1
+            },
+            "bottomColor": {
+              "x": 1,
+              "y": 1,
+              "z": 1,
+              "w": 1
+            },
+            "gradientExponent": 1,
+            "backgroundColor": {
+              "x": 0.5,
+              "y": 0.5,
+              "z": 0.5,
+              "w": 1
+            }
+          }
+        }
+      ],
+      "children": [],
+      "renderSpace": "world",
+      "id": "n16"
+    },
+    {
+      "name": "MainCamera",
+      "active": true,
+      "visible": true,
+      "position": {
+        "x": 0,
+        "y": 12.5,
+        "z": -302
+      },
+      "rotation": {
+        "x": 0.08,
+        "y": 0,
+        "z": 0,
+        "w": 0.9968
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "components": [
+        {
+          "id": "c19",
+          "type": "Camera",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "isMain": true,
+            "orthographic": false,
+            "orthographicHeight": 0,
+            "verticalFov": 0.96,
+            "near": 0.15,
+            "far": 3400,
+            "aspect": 0,
+            "resizeMode": "hor-plus",
+            "targetSize": {
+              "x": 0,
+              "y": 0
+            },
+            "autoFitTarget": false
+          }
+        },
+        {
+          "id": "c20",
+          "type": "VehicleChaseCamera",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "target": null,
+            "followDistance": 7.8,
+            "followHeight": 3,
+            "lookAheadDistance": 4.6,
+            "lookTargetHeight": 1.1,
+            "positionStiffness": 9,
+            "yawStiffness": 5.5,
+            "velocityYawWeight": 0.55,
+            "baseFov": 0.96,
+            "maxSpeedFov": 1.22,
+            "fovReferenceSpeedMps": 34,
+            "orbitYawOffset": 0,
+            "orbitPitchOffset": 0,
+            "wallPadding": 0.45,
+            "collisionMask": -1
+          }
+        }
+      ],
+      "children": [],
+      "renderSpace": "world",
+      "id": "n18"
+    },
+    {
+      "name": "Player",
+      "active": true,
+      "visible": true,
+      "position": {
+        "x": -4.5,
+        "y": 8.5,
+        "z": -290
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "components": [
+        {
+          "id": "c22",
+          "type": "PrefabInstance",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "prefabPath": "assets/prefabs/player/player.node"
+          }
+        }
+      ],
+      "children": [],
+      "renderSpace": "world",
+      "id": "n21"
+    },
+    {
+      "name": "SafariRig",
+      "active": true,
+      "visible": true,
+      "position": {
+        "x": 0,
+        "y": 8.55,
+        "z": -290
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "components": [
+        {
+          "id": "c24",
+          "type": "PrefabInstance",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "prefabPath": "assets/prefabs/vehicles/safari_rig.node"
+          }
+        }
+      ],
+      "children": [],
+      "renderSpace": "world",
+      "id": "n23"
+    },
+    {
+      "name": "HoldingPad_Tier1",
+      "active": true,
+      "visible": true,
+      "position": {
+        "x": 54,
+        "y": 7.5,
+        "z": -298
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "components": [
+        {
+          "id": "c26",
+          "type": "Mesh3D",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "drawOrder": 0,
+            "asset": "assets/models/ranch/props/holding_pad_t1.glb",
+            "doubleSided": false,
+            "castShadows": true,
+            "receiveShadows": true
+          }
+        }
+      ],
+      "children": [],
+      "renderSpace": "world",
+      "id": "n25"
+    },
+    {
+      "name": "RanchTerrainRoot",
+      "active": true,
+      "visible": true,
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "components": [
+        {
+          "id": "c28",
+          "type": "HeightfieldCollider3D",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "isTrigger": false,
+            "layer": 1,
+            "mask": -1,
+            "friction": 0.76,
+            "restitution": 0,
+            "surfaceTag": "grass",
+            "dataAsset": "assets/models/ranch/terrain/ranch_heightfield.bin",
+            "rows": 289,
+            "cols": 289,
+            "cellSizeX": 5.55555534362793,
+            "cellSizeZ": 5.55555534362793,
+            "centered": true,
+            "thickness": 4
+          }
+        },
+        {
+          "id": "c29",
+          "type": "RanchTerrainPhysics",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "heightfield": "c28"
+          }
+        }
+      ],
+      "children": [
+        {
+          "name": "TerrainChunk_0_0",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -666.67,
+            "y": 0,
+            "z": -666.67
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c31",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/terrain/chunk_0_0.glb",
+                "doubleSided": false,
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n30"
+        },
+        {
+          "name": "TerrainChunk_1_0",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -400,
+            "y": 0,
+            "z": -666.67
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c33",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/terrain/chunk_1_0.glb",
+                "doubleSided": false,
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n32"
+        },
+        {
+          "name": "TerrainChunk_2_0",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -133.33,
+            "y": 0,
+            "z": -666.67
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c35",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/terrain/chunk_2_0.glb",
+                "doubleSided": false,
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n34"
+        },
+        {
+          "name": "TerrainChunk_3_0",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 133.33,
+            "y": 0,
+            "z": -666.67
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c37",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/terrain/chunk_3_0.glb",
+                "doubleSided": false,
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n36"
+        },
+        {
+          "name": "TerrainChunk_4_0",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 400,
+            "y": 0,
+            "z": -666.67
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c39",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/terrain/chunk_4_0.glb",
+                "doubleSided": false,
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n38"
+        },
+        {
+          "name": "TerrainChunk_5_0",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 666.67,
+            "y": 0,
+            "z": -666.67
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c41",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/terrain/chunk_5_0.glb",
+                "doubleSided": false,
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n40"
+        },
+        {
+          "name": "TerrainChunk_0_1",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -666.67,
+            "y": 0,
+            "z": -400
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c43",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/terrain/chunk_0_1.glb",
+                "doubleSided": false,
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n42"
+        },
+        {
+          "name": "TerrainChunk_1_1",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -400,
+            "y": 0,
+            "z": -400
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c45",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/terrain/chunk_1_1.glb",
+                "doubleSided": false,
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n44"
+        },
+        {
+          "name": "TerrainChunk_2_1",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -133.33,
+            "y": 0,
+            "z": -400
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c47",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/terrain/chunk_2_1.glb",
+                "doubleSided": false,
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n46"
+        },
+        {
+          "name": "TerrainChunk_3_1",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 133.33,
+            "y": 0,
+            "z": -400
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c49",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/terrain/chunk_3_1.glb",
+                "doubleSided": false,
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n48"
+        },
+        {
+          "name": "TerrainChunk_4_1",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 400,
+            "y": 0,
+            "z": -400
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c51",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/terrain/chunk_4_1.glb",
+                "doubleSided": false,
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n50"
+        },
+        {
+          "name": "TerrainChunk_5_1",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 666.67,
+            "y": 0,
+            "z": -400
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c53",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/terrain/chunk_5_1.glb",
+                "doubleSided": false,
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n52"
+        },
+        {
+          "name": "TerrainChunk_0_2",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -666.67,
+            "y": 0,
+            "z": -133.33
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c55",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/terrain/chunk_0_2.glb",
+                "doubleSided": false,
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n54"
+        },
+        {
+          "name": "TerrainChunk_1_2",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -400,
+            "y": 0,
+            "z": -133.33
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c57",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/terrain/chunk_1_2.glb",
+                "doubleSided": false,
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n56"
+        },
+        {
+          "name": "TerrainChunk_2_2",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -133.33,
+            "y": 0,
+            "z": -133.33
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c59",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/terrain/chunk_2_2.glb",
+                "doubleSided": false,
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n58"
+        },
+        {
+          "name": "TerrainChunk_3_2",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 133.33,
+            "y": 0,
+            "z": -133.33
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c61",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/terrain/chunk_3_2.glb",
+                "doubleSided": false,
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n60"
+        },
+        {
+          "name": "TerrainChunk_4_2",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 400,
+            "y": 0,
+            "z": -133.33
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c63",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/terrain/chunk_4_2.glb",
+                "doubleSided": false,
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n62"
+        },
+        {
+          "name": "TerrainChunk_5_2",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 666.67,
+            "y": 0,
+            "z": -133.33
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c65",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/terrain/chunk_5_2.glb",
+                "doubleSided": false,
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n64"
+        },
+        {
+          "name": "TerrainChunk_0_3",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -666.67,
+            "y": 0,
+            "z": 133.33
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c67",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/terrain/chunk_0_3.glb",
+                "doubleSided": false,
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n66"
+        },
+        {
+          "name": "TerrainChunk_1_3",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -400,
+            "y": 0,
+            "z": 133.33
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c69",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/terrain/chunk_1_3.glb",
+                "doubleSided": false,
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n68"
+        },
+        {
+          "name": "TerrainChunk_2_3",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -133.33,
+            "y": 0,
+            "z": 133.33
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c71",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/terrain/chunk_2_3.glb",
+                "doubleSided": false,
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n70"
+        },
+        {
+          "name": "TerrainChunk_3_3",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 133.33,
+            "y": 0,
+            "z": 133.33
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c73",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/terrain/chunk_3_3.glb",
+                "doubleSided": false,
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n72"
+        },
+        {
+          "name": "TerrainChunk_4_3",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 400,
+            "y": 0,
+            "z": 133.33
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c75",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/terrain/chunk_4_3.glb",
+                "doubleSided": false,
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n74"
+        },
+        {
+          "name": "TerrainChunk_5_3",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 666.67,
+            "y": 0,
+            "z": 133.33
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c77",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/terrain/chunk_5_3.glb",
+                "doubleSided": false,
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n76"
+        },
+        {
+          "name": "TerrainChunk_0_4",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -666.67,
+            "y": 0,
+            "z": 400
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c79",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/terrain/chunk_0_4.glb",
+                "doubleSided": false,
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n78"
+        },
+        {
+          "name": "TerrainChunk_1_4",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -400,
+            "y": 0,
+            "z": 400
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c81",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/terrain/chunk_1_4.glb",
+                "doubleSided": false,
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n80"
+        },
+        {
+          "name": "TerrainChunk_2_4",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -133.33,
+            "y": 0,
+            "z": 400
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c83",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/terrain/chunk_2_4.glb",
+                "doubleSided": false,
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n82"
+        },
+        {
+          "name": "TerrainChunk_3_4",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 133.33,
+            "y": 0,
+            "z": 400
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c85",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/terrain/chunk_3_4.glb",
+                "doubleSided": false,
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n84"
+        },
+        {
+          "name": "TerrainChunk_4_4",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 400,
+            "y": 0,
+            "z": 400
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c87",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/terrain/chunk_4_4.glb",
+                "doubleSided": false,
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n86"
+        },
+        {
+          "name": "TerrainChunk_5_4",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 666.67,
+            "y": 0,
+            "z": 400
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c89",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/terrain/chunk_5_4.glb",
+                "doubleSided": false,
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n88"
+        },
+        {
+          "name": "TerrainChunk_0_5",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -666.67,
+            "y": 0,
+            "z": 666.67
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c91",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/terrain/chunk_0_5.glb",
+                "doubleSided": false,
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n90"
+        },
+        {
+          "name": "TerrainChunk_1_5",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -400,
+            "y": 0,
+            "z": 666.67
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c93",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/terrain/chunk_1_5.glb",
+                "doubleSided": false,
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n92"
+        },
+        {
+          "name": "TerrainChunk_2_5",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -133.33,
+            "y": 0,
+            "z": 666.67
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c95",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/terrain/chunk_2_5.glb",
+                "doubleSided": false,
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n94"
+        },
+        {
+          "name": "TerrainChunk_3_5",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 133.33,
+            "y": 0,
+            "z": 666.67
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c97",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/terrain/chunk_3_5.glb",
+                "doubleSided": false,
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n96"
+        },
+        {
+          "name": "TerrainChunk_4_5",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 400,
+            "y": 0,
+            "z": 666.67
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c99",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/terrain/chunk_4_5.glb",
+                "doubleSided": false,
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n98"
+        },
+        {
+          "name": "TerrainChunk_5_5",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 666.67,
+            "y": 0,
+            "z": 666.67
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c101",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/terrain/chunk_5_5.glb",
+                "doubleSided": false,
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n100"
+        }
+      ],
+      "renderSpace": "world",
+      "id": "n27"
+    },
+    {
+      "name": "RanchHorizonSkirt",
+      "active": true,
+      "visible": true,
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "components": [
+        {
+          "id": "c103",
+          "type": "Mesh3D",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "drawOrder": 0,
+            "asset": "assets/models/ranch/terrain/horizon_skirt.glb",
+            "doubleSided": false,
+            "castShadows": false,
+            "receiveShadows": false
+          }
+        }
+      ],
+      "children": [],
+      "renderSpace": "world",
+      "id": "n102"
+    },
+    {
+      "name": "RanchWaterPlanes",
+      "active": true,
+      "visible": true,
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "components": [],
+      "children": [
+        {
+          "name": "Water_sunlit_creek",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -62.02,
+            "y": 0,
+            "z": 73.21
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c106",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/terrain/water/water_sunlit_creek.glb",
+                "doubleSided": false,
+                "castShadows": false,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/stylized_water.material"
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n105"
+        },
+        {
+          "name": "Water_meadow_pond",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -35,
+            "y": 0,
+            "z": 55
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c108",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/terrain/water/water_meadow_pond.glb",
+                "doubleSided": false,
+                "castShadows": false,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/stylized_water.material"
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n107"
+        },
+        {
+          "name": "Water_cypress_lagoon",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -480,
+            "y": 0,
+            "z": 270
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c110",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/terrain/water/water_cypress_lagoon.glb",
+                "doubleSided": false,
+                "castShadows": false,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/stylized_water.material"
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n109"
+        },
+        {
+          "name": "Water_caldera_oasis",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 245,
+            "y": 0,
+            "z": 515
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c112",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/terrain/water/water_caldera_oasis.glb",
+                "doubleSided": false,
+                "castShadows": false,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/stylized_water.material"
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n111"
+        }
+      ],
+      "renderSpace": "world",
+      "id": "n104"
+    },
+    {
+      "name": "RanchLandmarks",
+      "active": true,
+      "visible": true,
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "components": [],
+      "children": [
+        {
+          "name": "RoadGateArchway",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 0,
+            "y": 7.48564679561674,
+            "z": -490
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c115",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/props/road_gate_arch.glb",
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n114"
+        },
+        {
+          "name": "SafariLodge",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -26,
+            "y": 7.5,
+            "z": -328
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.059964006479444595,
+            "z": 0,
+            "w": 0.9982005399352042
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c117",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/props/safari_lodge.glb",
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c118",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 0.2,
+                  "z": 1.3
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.5,
+                "restitution": 0,
+                "surfaceTag": "tarmac",
+                "size": {
+                  "x": 18,
+                  "y": 0.4,
+                  "z": 14.6
+                }
+              }
+            },
+            {
+              "id": "c119",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 0.1,
+                  "z": -6.8
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.5,
+                "restitution": 0,
+                "surfaceTag": "tarmac",
+                "size": {
+                  "x": 5.2,
+                  "y": 0.2,
+                  "z": 1.8
+                }
+              }
+            },
+            {
+              "id": "c120",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 0.1,
+                  "z": 9.1
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.5,
+                "restitution": 0,
+                "surfaceTag": "tarmac",
+                "size": {
+                  "x": 5.6,
+                  "y": 0.2,
+                  "z": 1.6
+                }
+              }
+            },
+            {
+              "id": "c121",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": -8.4,
+                  "y": 2.7,
+                  "z": -0.2
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.5,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 0.5,
+                  "y": 4.6,
+                  "z": 10.8
+                }
+              }
+            },
+            {
+              "id": "c122",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 8.4,
+                  "y": 2.7,
+                  "z": -0.2
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.5,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 0.5,
+                  "y": 4.6,
+                  "z": 10.8
+                }
+              }
+            },
+            {
+              "id": "c123",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": -5.4,
+                  "y": 2.7,
+                  "z": -5.6
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.5,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 5.8,
+                  "y": 4.6,
+                  "z": 0.5
+                }
+              }
+            },
+            {
+              "id": "c124",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 5.4,
+                  "y": 2.7,
+                  "z": -5.6
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.5,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 5.8,
+                  "y": 4.6,
+                  "z": 0.5
+                }
+              }
+            },
+            {
+              "id": "c125",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": -5.4,
+                  "y": 2.7,
+                  "z": 5.2
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.5,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 5.8,
+                  "y": 4.6,
+                  "z": 0.5
+                }
+              }
+            },
+            {
+              "id": "c126",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 5.4,
+                  "y": 2.7,
+                  "z": 5.2
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.5,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 5.8,
+                  "y": 4.6,
+                  "z": 0.5
+                }
+              }
+            }
+          ],
+          "children": [
+            {
+              "name": "Decor_PottedCycad_L",
+              "active": true,
+              "visible": true,
+              "position": {
+                "x": -3.2,
+                "y": 0.4,
+                "z": -4.6
+              },
+              "rotation": {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1
+              },
+              "scale": {
+                "x": 1,
+                "y": 1,
+                "z": 1
+              },
+              "components": [
+                {
+                  "id": "c128",
+                  "type": "Mesh3D",
+                  "active": true,
+                  "visible": true,
+                  "fields": {
+                    "drawOrder": 0,
+                    "asset": "assets/models/ranch/decor/decor_potted_cycad.glb",
+                    "doubleSided": false,
+                    "castShadows": true,
+                    "receiveShadows": true
+                  }
+                }
+              ],
+              "children": [],
+              "renderSpace": "world",
+              "id": "n127"
+            },
+            {
+              "name": "Decor_PottedCycad_R",
+              "active": true,
+              "visible": true,
+              "position": {
+                "x": 3.2,
+                "y": 0.4,
+                "z": -4.6
+              },
+              "rotation": {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1
+              },
+              "scale": {
+                "x": 1,
+                "y": 1,
+                "z": 1
+              },
+              "components": [
+                {
+                  "id": "c130",
+                  "type": "Mesh3D",
+                  "active": true,
+                  "visible": true,
+                  "fields": {
+                    "drawOrder": 0,
+                    "asset": "assets/models/ranch/decor/decor_potted_cycad.glb",
+                    "doubleSided": false,
+                    "castShadows": true,
+                    "receiveShadows": true
+                  }
+                }
+              ],
+              "children": [],
+              "renderSpace": "world",
+              "id": "n129"
+            },
+            {
+              "name": "Decor_FossilPedestal",
+              "active": true,
+              "visible": true,
+              "position": {
+                "x": -7.2,
+                "y": 0.4,
+                "z": -3.9
+              },
+              "rotation": {
+                "x": 0,
+                "y": 0.31930878585700095,
+                "z": 0,
+                "w": 0.9476507264148157
+              },
+              "scale": {
+                "x": 1,
+                "y": 1,
+                "z": 1
+              },
+              "components": [
+                {
+                  "id": "c132",
+                  "type": "Mesh3D",
+                  "active": true,
+                  "visible": true,
+                  "fields": {
+                    "drawOrder": 0,
+                    "asset": "assets/models/ranch/decor/decor_fossil_display.glb",
+                    "doubleSided": false,
+                    "castShadows": true,
+                    "receiveShadows": true
+                  }
+                }
+              ],
+              "children": [],
+              "renderSpace": "world",
+              "id": "n131"
+            },
+            {
+              "name": "Decor_CampLantern",
+              "active": true,
+              "visible": true,
+              "position": {
+                "x": 6.45,
+                "y": 1.24,
+                "z": 2.95
+              },
+              "rotation": {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1
+              },
+              "scale": {
+                "x": 1,
+                "y": 1,
+                "z": 1
+              },
+              "components": [
+                {
+                  "id": "c134",
+                  "type": "Mesh3D",
+                  "active": true,
+                  "visible": true,
+                  "fields": {
+                    "drawOrder": 0,
+                    "asset": "assets/models/ranch/decor/decor_camp_lantern.glb",
+                    "doubleSided": false,
+                    "castShadows": true,
+                    "receiveShadows": true
+                  }
+                }
+              ],
+              "children": [],
+              "renderSpace": "world",
+              "id": "n133"
+            },
+            {
+              "name": "Decor_TrikePlush",
+              "active": true,
+              "visible": true,
+              "position": {
+                "x": -6.2,
+                "y": 1.19,
+                "z": 3.35
+              },
+              "rotation": {
+                "x": 0,
+                "y": 0.9565703150409859,
+                "z": 0,
+                "w": 0.29150168504210905
+              },
+              "scale": {
+                "x": 1,
+                "y": 1,
+                "z": 1
+              },
+              "components": [
+                {
+                  "id": "c136",
+                  "type": "Mesh3D",
+                  "active": true,
+                  "visible": true,
+                  "fields": {
+                    "drawOrder": 0,
+                    "asset": "assets/models/ranch/decor/decor_dino_plush_trike.glb",
+                    "doubleSided": false,
+                    "castShadows": true,
+                    "receiveShadows": true
+                  }
+                }
+              ],
+              "children": [],
+              "renderSpace": "world",
+              "id": "n135"
+            }
+          ],
+          "renderSpace": "world",
+          "id": "n116"
+        },
+        {
+          "name": "SafariGarageBay",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 28,
+            "y": 7.5,
+            "z": -326
+          },
+          "rotation": {
+            "x": 0,
+            "y": -0.06994284733753277,
+            "z": 0,
+            "w": 0.9975510002532796
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c138",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/props/garage_bay.glb",
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c139",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 0.12,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.5,
+                "restitution": 0,
+                "surfaceTag": "tarmac",
+                "size": {
+                  "x": 14,
+                  "y": 0.24,
+                  "z": 16
+                }
+              }
+            },
+            {
+              "id": "c140",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 6.6,
+                  "y": 3.2,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.5,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 0.6,
+                  "y": 6,
+                  "z": 15.2
+                }
+              }
+            },
+            {
+              "id": "c141",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 3.2,
+                  "z": -7.6
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.5,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 13.6,
+                  "y": 6,
+                  "z": 0.6
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n137"
+        },
+        {
+          "name": "Barrier_RedRockMesa",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 245,
+            "y": 11.244353128604782,
+            "z": -276
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.6518337710215366,
+            "z": 0,
+            "w": 0.7583618759905082
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c143",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/props/barrier_rockslide.glb",
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c144",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 2.5,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.5,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 12.5,
+                  "y": 5,
+                  "z": 5.5
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n142"
+        },
+        {
+          "name": "Barrier_CypressBridge",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -325,
+            "y": -1.3450580421004599,
+            "z": 118
+          },
+          "rotation": {
+            "x": 0,
+            "y": -0.4439481069655198,
+            "z": 0,
+            "w": 0.8960524975255253
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c146",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/props/barrier_broken_bridge.glb",
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c147",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 1.5,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.5,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 12.5,
+                  "y": 3,
+                  "z": 1.5
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n145"
+        },
+        {
+          "name": "Barrier_CalderaGate",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 112,
+            "y": -2.58249343164538,
+            "z": 290
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.16918234906699603,
+            "z": 0,
+            "w": 0.9855847669095608
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c149",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/props/barrier_basalt_gate.glb",
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c150",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 4.25,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.5,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 16,
+                  "y": 8.5,
+                  "z": 3.2
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n148"
+        }
+      ],
+      "renderSpace": "world",
+      "id": "n113"
+    },
+    {
+      "name": "StarterPaddock_01",
+      "active": true,
+      "visible": true,
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "components": [],
+      "children": [
+        {
+          "name": "StarterPost",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -68,
+            "y": 7.499999999999999,
+            "z": -286
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c153",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/build/fence_post_t1.glb",
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n152"
+        },
+        {
+          "name": "StarterPost",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -40,
+            "y": 7.5,
+            "z": -286
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c155",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/build/fence_post_t1.glb",
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n154"
+        },
+        {
+          "name": "StarterPost",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -40,
+            "y": 7.500000000000001,
+            "z": -262
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c157",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/build/fence_post_t1.glb",
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n156"
+        },
+        {
+          "name": "StarterPost",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -68,
+            "y": 7.5,
+            "z": -262
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c159",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/build/fence_post_t1.glb",
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n158"
+        },
+        {
+          "name": "StarterWallS_0",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -66,
+            "y": 7.499999999999999,
+            "z": -286
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c161",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/build/fence_wall_t1.glb",
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c162",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 1.1,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.5,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 4,
+                  "y": 2.2,
+                  "z": 0.3
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n160"
+        },
+        {
+          "name": "StarterWallN_0",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -66,
+            "y": 7.500000000000001,
+            "z": -262
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c164",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/build/fence_wall_t1.glb",
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c165",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 1.1,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.5,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 4,
+                  "y": 2.2,
+                  "z": 0.3
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n163"
+        },
+        {
+          "name": "StarterWallS_1",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -62,
+            "y": 7.5,
+            "z": -286
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c167",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/build/fence_wall_t1.glb",
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c168",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 1.1,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.5,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 4,
+                  "y": 2.2,
+                  "z": 0.3
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n166"
+        },
+        {
+          "name": "StarterWallN_1",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -62,
+            "y": 7.499999999999999,
+            "z": -262
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c170",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/build/fence_wall_t1.glb",
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c171",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 1.1,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.5,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 4,
+                  "y": 2.2,
+                  "z": 0.3
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n169"
+        },
+        {
+          "name": "StarterWallS_2",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -58,
+            "y": 7.5,
+            "z": -286
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c173",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/build/fence_wall_t1.glb",
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c174",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 1.1,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.5,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 4,
+                  "y": 2.2,
+                  "z": 0.3
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n172"
+        },
+        {
+          "name": "StarterWallN_2",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -58,
+            "y": 7.5,
+            "z": -262
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c176",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/build/fence_wall_t1.glb",
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c177",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 1.1,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.5,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 4,
+                  "y": 2.2,
+                  "z": 0.3
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n175"
+        },
+        {
+          "name": "StarterWallS_3",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -54,
+            "y": 7.5,
+            "z": -286
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c179",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/build/fence_wall_t1.glb",
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c180",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 1.1,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.5,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 4,
+                  "y": 2.2,
+                  "z": 0.3
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n178"
+        },
+        {
+          "name": "StarterWallN_3",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -54,
+            "y": 7.499999999999999,
+            "z": -262
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c182",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/build/fence_wall_t1.glb",
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c183",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 1.1,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.5,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 4,
+                  "y": 2.2,
+                  "z": 0.3
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n181"
+        },
+        {
+          "name": "StarterWallS_4",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -50,
+            "y": 7.5,
+            "z": -286
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c185",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/build/fence_wall_t1.glb",
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c186",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 1.1,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.5,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 4,
+                  "y": 2.2,
+                  "z": 0.3
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n184"
+        },
+        {
+          "name": "StarterWallN_4",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -50,
+            "y": 7.500000000000001,
+            "z": -262
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c188",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/build/fence_wall_t1.glb",
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c189",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 1.1,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.5,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 4,
+                  "y": 2.2,
+                  "z": 0.3
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n187"
+        },
+        {
+          "name": "StarterWallS_5",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -46,
+            "y": 7.500000000000001,
+            "z": -286
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c191",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/build/fence_wall_t1.glb",
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c192",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 1.1,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.5,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 4,
+                  "y": 2.2,
+                  "z": 0.3
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n190"
+        },
+        {
+          "name": "StarterWallN_5",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -46,
+            "y": 7.500000000000001,
+            "z": -262
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c194",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/build/fence_wall_t1.glb",
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c195",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 1.1,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.5,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 4,
+                  "y": 2.2,
+                  "z": 0.3
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n193"
+        },
+        {
+          "name": "StarterWallS_6",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -42,
+            "y": 7.5,
+            "z": -286
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c197",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/build/fence_wall_t1.glb",
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c198",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 1.1,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.5,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 4,
+                  "y": 2.2,
+                  "z": 0.3
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n196"
+        },
+        {
+          "name": "StarterWallN_6",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -42,
+            "y": 7.5,
+            "z": -262
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c200",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/build/fence_wall_t1.glb",
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c201",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 1.1,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.5,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 4,
+                  "y": 2.2,
+                  "z": 0.3
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n199"
+        },
+        {
+          "name": "StarterWallW_0",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -68,
+            "y": 7.500000000000001,
+            "z": -284
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.7071067811865475,
+            "z": 0,
+            "w": 0.7071067811865476
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c203",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/build/fence_wall_t1.glb",
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c204",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 1.1,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.5,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 4,
+                  "y": 2.2,
+                  "z": 0.3
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n202"
+        },
+        {
+          "name": "StarterWallW_1",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -68,
+            "y": 7.5,
+            "z": -280
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.7071067811865475,
+            "z": 0,
+            "w": 0.7071067811865476
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c206",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/build/fence_wall_t1.glb",
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c207",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 1.1,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.5,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 4,
+                  "y": 2.2,
+                  "z": 0.3
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n205"
+        },
+        {
+          "name": "StarterWallW_2",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -68,
+            "y": 7.5,
+            "z": -276
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.7071067811865475,
+            "z": 0,
+            "w": 0.7071067811865476
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c209",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/build/fence_wall_t1.glb",
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c210",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 1.1,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.5,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 4,
+                  "y": 2.2,
+                  "z": 0.3
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n208"
+        },
+        {
+          "name": "StarterWallW_3",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -68,
+            "y": 7.5,
+            "z": -272
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.7071067811865475,
+            "z": 0,
+            "w": 0.7071067811865476
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c212",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/build/fence_wall_t1.glb",
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c213",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 1.1,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.5,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 4,
+                  "y": 2.2,
+                  "z": 0.3
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n211"
+        },
+        {
+          "name": "StarterWallW_4",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -68,
+            "y": 7.499999999999999,
+            "z": -268
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.7071067811865475,
+            "z": 0,
+            "w": 0.7071067811865476
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c215",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/build/fence_wall_t1.glb",
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c216",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 1.1,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.5,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 4,
+                  "y": 2.2,
+                  "z": 0.3
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n214"
+        },
+        {
+          "name": "StarterWallW_5",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -68,
+            "y": 7.499999999999999,
+            "z": -264
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.7071067811865475,
+            "z": 0,
+            "w": 0.7071067811865476
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c218",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/build/fence_wall_t1.glb",
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c219",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 1.1,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.5,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 4,
+                  "y": 2.2,
+                  "z": 0.3
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n217"
+        },
+        {
+          "name": "StarterWallE_0",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -40,
+            "y": 7.499999999999999,
+            "z": -284
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.7071067811865475,
+            "z": 0,
+            "w": 0.7071067811865476
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c221",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/build/fence_wall_t1.glb",
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c222",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 1.1,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.5,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 4,
+                  "y": 2.2,
+                  "z": 0.3
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n220"
+        },
+        {
+          "name": "StarterWallE_1",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -40,
+            "y": 7.5,
+            "z": -280.5
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.7071067811865475,
+            "z": 0,
+            "w": 0.7071067811865476
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c224",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/build/fence_wall_t1.glb",
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c225",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 1.1,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.5,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 3,
+                  "y": 2.2,
+                  "z": 0.3
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n223"
+        },
+        {
+          "name": "StarterGate_E",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -40,
+            "y": 7.499999999999999,
+            "z": -274
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.7071067811865475,
+            "z": 0,
+            "w": 0.7071067811865476
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c227",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/build/fence_gate_t1.glb",
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n226"
+        },
+        {
+          "name": "StarterWallE_2",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -40,
+            "y": 7.5,
+            "z": -267.5
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.7071067811865475,
+            "z": 0,
+            "w": 0.7071067811865476
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c229",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/build/fence_wall_t1.glb",
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c230",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 1.1,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.5,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 3,
+                  "y": 2.2,
+                  "z": 0.3
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n228"
+        },
+        {
+          "name": "StarterWallE_3",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -40,
+            "y": 7.5,
+            "z": -264
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.7071067811865475,
+            "z": 0,
+            "w": 0.7071067811865476
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c232",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/build/fence_wall_t1.glb",
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c233",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 1.1,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.5,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 4,
+                  "y": 2.2,
+                  "z": 0.3
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n231"
+        },
+        {
+          "name": "StarterWateringHole",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -58,
+            "y": 7.5,
+            "z": -271
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.14943813247359922,
+            "z": 0,
+            "w": 0.9887710779360422
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c235",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/build/watering_hole_s.glb",
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n234"
+        },
+        {
+          "name": "StarterFeeder",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -48,
+            "y": 7.5,
+            "z": -278
+          },
+          "rotation": {
+            "x": 0,
+            "y": -0.19866933079506122,
+            "z": 0,
+            "w": 0.9800665778412416
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c237",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/build/feeder_herbivore.glb",
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c238",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 1.2,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.5,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 3.2,
+                  "y": 2.4,
+                  "z": 1.7
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n236"
+        },
+        {
+          "name": "StarterScratchPost",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -60,
+            "y": 7.5,
+            "z": -280
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.09983341664682815,
+            "z": 0,
+            "w": 0.9950041652780257
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c240",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/build/enrichment_scratch_post.glb",
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c241",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 1.9,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.5,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 1.2,
+                  "y": 3.8,
+                  "z": 1.2
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n239"
+        }
+      ],
+      "renderSpace": "world",
+      "id": "n151"
+    },
+    {
+      "name": "RanchBuildSystem",
+      "active": true,
+      "visible": true,
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "components": [
+        {
+          "id": "c243",
+          "type": "RanchBuildSystem",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "gridSnapMeters": 2,
+            "postSnapRadius": 3.6,
+            "walkAimDistance": 6.5,
+            "dronePanSpeed": 42,
+            "droneDefaultHeight": 34
+          }
+        }
+      ],
+      "children": [],
+      "renderSpace": "world",
+      "id": "n242"
+    },
+    {
+      "name": "RanchInstancedFoliage",
+      "active": true,
+      "visible": true,
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "components": [
+        {
+          "id": "c245",
+          "type": "RanchInstancedFoliage",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "grassCount": 12000,
+            "wildflowerCount": 1400,
+            "reedCount": 800,
+            "macroPropAttempts": 3600,
+            "seed": 9123,
+            "grassMesh": "c247",
+            "wildflowerMesh": "c249",
+            "reedMesh": "c251",
+            "shrubMesh": "c253",
+            "acaciaMesh": "c255",
+            "cypressMesh": "c257",
+            "redwoodMesh": "c259",
+            "hoodooMesh": "c261",
+            "basaltMesh": "c263"
+          }
+        }
+      ],
+      "children": [
+        {
+          "name": "Inst_SwayingGrass",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c247",
+              "type": "InstancedMesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/instanced/grass_tuft.glb",
+                "dataAsset": "",
+                "tint": {
+                  "x": 1,
+                  "y": 1,
+                  "z": 1,
+                  "w": 1
+                },
+                "doubleSided": false,
+                "castShadows": false,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/instanced_grass.material"
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n246"
+        },
+        {
+          "name": "Inst_Wildflowers",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c249",
+              "type": "InstancedMesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/instanced/wildflower_clump.glb",
+                "dataAsset": "",
+                "tint": {
+                  "x": 1,
+                  "y": 1,
+                  "z": 1,
+                  "w": 1
+                },
+                "doubleSided": false,
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n248"
+        },
+        {
+          "name": "Inst_ShorelineReeds",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c251",
+              "type": "InstancedMesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/instanced/river_reed.glb",
+                "dataAsset": "",
+                "tint": {
+                  "x": 1,
+                  "y": 1,
+                  "z": 1,
+                  "w": 1
+                },
+                "doubleSided": false,
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n250"
+        },
+        {
+          "name": "Inst_Shrubs",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c253",
+              "type": "InstancedMesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/instanced/shrub_cluster.glb",
+                "dataAsset": "",
+                "tint": {
+                  "x": 1,
+                  "y": 1,
+                  "z": 1,
+                  "w": 1
+                },
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n252"
+        },
+        {
+          "name": "Inst_SafariAcacias",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c255",
+              "type": "InstancedMesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/instanced/safari_acacia.glb",
+                "dataAsset": "",
+                "tint": {
+                  "x": 1,
+                  "y": 1,
+                  "z": 1,
+                  "w": 1
+                },
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n254"
+        },
+        {
+          "name": "Inst_SwampCypress",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c257",
+              "type": "InstancedMesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/instanced/swamp_cypress.glb",
+                "dataAsset": "",
+                "tint": {
+                  "x": 1,
+                  "y": 1,
+                  "z": 1,
+                  "w": 1
+                },
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n256"
+        },
+        {
+          "name": "Inst_GiantRedwoods",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c259",
+              "type": "InstancedMesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/instanced/giant_redwood.glb",
+                "dataAsset": "",
+                "tint": {
+                  "x": 1,
+                  "y": 1,
+                  "z": 1,
+                  "w": 1
+                },
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n258"
+        },
+        {
+          "name": "Inst_RedRockHoodoos",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c261",
+              "type": "InstancedMesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/instanced/redrock_hoodoo.glb",
+                "dataAsset": "",
+                "tint": {
+                  "x": 1,
+                  "y": 1,
+                  "z": 1,
+                  "w": 1
+                },
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n260"
+        },
+        {
+          "name": "Inst_BasaltColumns",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c263",
+              "type": "InstancedMesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/ranch/instanced/basalt_column.glb",
+                "dataAsset": "",
+                "tint": {
+                  "x": 1,
+                  "y": 1,
+                  "z": 1,
+                  "w": 1
+                },
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n262"
+        }
+      ],
+      "renderSpace": "world",
+      "id": "n244"
+    },
+    {
+      "name": "RanchShellGrassCarpet",
+      "active": true,
+      "visible": true,
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "components": [
+        {
+          "id": "c265",
+          "type": "InstancedMesh3D",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "drawOrder": 0,
+            "asset": "",
+            "dataAsset": "",
+            "tint": {
+              "x": 1,
+              "y": 1,
+              "z": 1,
+              "w": 1
+            },
+            "doubleSided": false,
+            "castShadows": false,
+            "receiveShadows": true,
+            "material": {
+              "path": "assets/materials/shell_grass.material"
+            }
+          }
+        },
+        {
+          "id": "c266",
+          "type": "RanchShellGrass",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "shellCount": 16,
+            "maxGrassHeight": 0.54,
+            "bladeScale": 0.24,
+            "fadeStart": 46,
+            "fadeEnd": 86,
+            "trampleRecoverySeconds": 4.5,
+            "shellMesh": "c265"
+          }
+        }
+      ],
+      "children": [],
+      "renderSpace": "world",
+      "id": "n264"
+    },
+    {
+      "name": "RanchHeroFoliage",
+      "active": true,
+      "visible": true,
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "components": [],
+      "children": [
+        {
+          "name": "HeroPalmCol_1",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 110.85,
+            "y": 7.32,
+            "z": -312.44
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.9986722388686762,
+            "z": 0,
+            "w": -0.05151465144039996
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c269",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 3.278,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.8,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 1.2665,
+                  "y": 6.556,
+                  "z": 1.2665
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n268"
+        },
+        {
+          "name": "HeroPalmCol_2",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -280.63,
+            "y": -2.11,
+            "z": 159.85
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.7381423915440616,
+            "z": 0,
+            "w": 0.6746449509227896
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c271",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 3.3880000000000003,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.8,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 1.309,
+                  "y": 6.776000000000001,
+                  "z": 1.309
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n270"
+        },
+        {
+          "name": "HeroPalmCol_4",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 173.39,
+            "y": -1.43,
+            "z": -18.96
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.9999997682206875,
+            "z": 0,
+            "w": 0.0006808513577756281
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c273",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 2.7940000000000005,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.8,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 1.0795,
+                  "y": 5.588000000000001,
+                  "z": 1.0795
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n272"
+        },
+        {
+          "name": "HeroPalmCol_6",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -285.91,
+            "y": 11.72,
+            "z": -357.06
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.22218082689021787,
+            "z": 0,
+            "w": 0.975005476990965
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c275",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 2.9700000000000006,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.8,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 1.1475,
+                  "y": 5.940000000000001,
+                  "z": 1.1475
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n274"
+        },
+        {
+          "name": "HeroPalmCol_7",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 128.57,
+            "y": 7.18,
+            "z": -272.49
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.4368157359783599,
+            "z": 0,
+            "w": -0.899551006225708
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c277",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 2.64,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.8,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 1.02,
+                  "y": 5.28,
+                  "z": 1.02
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n276"
+        },
+        {
+          "name": "HeroPalmCol_8",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -221.43,
+            "y": -7.57,
+            "z": -280.29
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.5421681480617682,
+            "z": 0,
+            "w": 0.84027001566596
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c279",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 3.234,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.8,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 1.2495,
+                  "y": 6.468,
+                  "z": 1.2495
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n278"
+        },
+        {
+          "name": "HeroPalmCol_9",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 228.87,
+            "y": -0.8,
+            "z": -394.45
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.7884826208586594,
+            "z": 0,
+            "w": -0.6150570352445857
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c281",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 2.9700000000000006,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.8,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 1.1475,
+                  "y": 5.940000000000001,
+                  "z": 1.1475
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n280"
+        },
+        {
+          "name": "HeroPalmCol_10",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -225.66,
+            "y": -1.1,
+            "z": -118.23
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.9985272533021514,
+            "z": 0,
+            "w": 0.054252413889715814
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c283",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 2.7940000000000005,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.8,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 1.0795,
+                  "y": 5.588000000000001,
+                  "z": 1.0795
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n282"
+        },
+        {
+          "name": "HeroPalmCol_12",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 204.25,
+            "y": -2.1,
+            "z": -381.12
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.8391022167788033,
+            "z": 0,
+            "w": 0.5439737767548158
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c285",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 2.618,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.8,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 1.0114999999999998,
+                  "y": 5.236,
+                  "z": 1.0114999999999998
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n284"
+        },
+        {
+          "name": "HeroPalmCol_13",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -106.7,
+            "y": -1.86,
+            "z": -59.71
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.9990360340416398,
+            "z": 0,
+            "w": 0.043897638733210745
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c287",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 2.4640000000000004,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.8,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 0.9520000000000001,
+                  "y": 4.928000000000001,
+                  "z": 0.9520000000000001
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n286"
+        },
+        {
+          "name": "HeroPalmCol_14",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -256.33,
+            "y": -3.15,
+            "z": 191.15
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.42585849932201064,
+            "z": 0,
+            "w": -0.904789775890071
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c289",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 2.9700000000000006,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.8,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 1.1475,
+                  "y": 5.940000000000001,
+                  "z": 1.1475
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n288"
+        },
+        {
+          "name": "HeroPalmCol_16",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -10.88,
+            "y": -0.67,
+            "z": 12.83
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.9747062566106697,
+            "z": 0,
+            "w": 0.22348985060627563
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c291",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 2.4420000000000006,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.8,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 0.9435,
+                  "y": 4.884000000000001,
+                  "z": 0.9435
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n290"
+        },
+        {
+          "name": "HeroPalmCol_17",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -301.49,
+            "y": -1.76,
+            "z": -308.55
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.08433611966459523,
+            "z": 0,
+            "w": 0.9964373632697235
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c293",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 2.9920000000000004,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.8,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 1.1560000000000001,
+                  "y": 5.984000000000001,
+                  "z": 1.1560000000000001
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n292"
+        },
+        {
+          "name": "HeroPalmCol_21",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -41.74,
+            "y": -7.63,
+            "z": -145.35
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.18763924903298118,
+            "z": 0,
+            "w": -0.9822380120023552
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c295",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 2.552,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.8,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 0.9859999999999999,
+                  "y": 5.104,
+                  "z": 0.9859999999999999
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n294"
+        },
+        {
+          "name": "HeroPalmCol_23",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 125.72,
+            "y": -1.96,
+            "z": -69.76
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.7930485362412697,
+            "z": 0,
+            "w": -0.6091584516081012
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c297",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 2.4420000000000006,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.8,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 0.9435,
+                  "y": 4.884000000000001,
+                  "z": 0.9435
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n296"
+        },
+        {
+          "name": "HeroPalmCol_24",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -232.28,
+            "y": -0.59,
+            "z": 130.76
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.9677071321766824,
+            "z": 0,
+            "w": -0.25207718328793843
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c299",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 3.3220000000000005,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.8,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 1.2834999999999999,
+                  "y": 6.644000000000001,
+                  "z": 1.2834999999999999
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n298"
+        },
+        {
+          "name": "HeroPalmCol_25",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -249.47,
+            "y": 0.48,
+            "z": -86.29
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.7457485306177506,
+            "z": 0,
+            "w": 0.666227535517308
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c301",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 2.706,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.8,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 1.0454999999999999,
+                  "y": 5.412,
+                  "z": 1.0454999999999999
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n300"
+        },
+        {
+          "name": "HeroPalmCol_26",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 266.45,
+            "y": 22.34,
+            "z": 47.99
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.9517720336897763,
+            "z": 0,
+            "w": 0.3068061210048253
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c303",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 3.3660000000000005,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.8,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 1.3005,
+                  "y": 6.732000000000001,
+                  "z": 1.3005
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n302"
+        },
+        {
+          "name": "HeroPalmCol_27",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 182.82,
+            "y": 0.68,
+            "z": 38.91
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.6230695617836759,
+            "z": 0,
+            "w": 0.7821664280565218
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c305",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 3.146,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.8,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 1.2155,
+                  "y": 6.292,
+                  "z": 1.2155
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n304"
+        },
+        {
+          "name": "HeroPalmCol_28",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -187.86,
+            "y": -4.3,
+            "z": -358.16
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.6257522570043258,
+            "z": 0,
+            "w": -0.7800218669075837
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c307",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 3.058,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.8,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 1.1815,
+                  "y": 6.116,
+                  "z": 1.1815
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n306"
+        },
+        {
+          "name": "HeroPalmCol_29",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 242.97,
+            "y": -3.68,
+            "z": -82.46
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.6358547641701419,
+            "z": 0,
+            "w": 0.7718087320587487
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c309",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 3.3660000000000005,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.8,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 1.3005,
+                  "y": 6.732000000000001,
+                  "z": 1.3005
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n308"
+        },
+        {
+          "name": "HeroPalmCol_30",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 176.2,
+            "y": -4.03,
+            "z": -63.81
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.6375894204258049,
+            "z": 0,
+            "w": 0.7703763566991696
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c311",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 3.3660000000000005,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.8,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 1.3005,
+                  "y": 6.732000000000001,
+                  "z": 1.3005
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n310"
+        },
+        {
+          "name": "HeroPalmCol_33",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 290.77,
+            "y": -6.4,
+            "z": 165.95
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.3020196196876425,
+            "z": 0,
+            "w": -0.9533017094937635
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c313",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 3.3660000000000005,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.8,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 1.3005,
+                  "y": 6.732000000000001,
+                  "z": 1.3005
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n312"
+        },
+        {
+          "name": "HeroPalmCol_34",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 48.41,
+            "y": 0.67,
+            "z": -15.89
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.997572047189029,
+            "z": 0,
+            "w": -0.06964201797111862
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c315",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 3.102,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.8,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 1.1985,
+                  "y": 6.204,
+                  "z": 1.1985
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n314"
+        },
+        {
+          "name": "HeroPalmCol_35",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -155.9,
+            "y": -5.91,
+            "z": -265.26
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.6789861478798789,
+            "z": 0,
+            "w": 0.7341510818538942
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c317",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 2.4200000000000004,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.8,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 0.935,
+                  "y": 4.840000000000001,
+                  "z": 0.935
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n316"
+        },
+        {
+          "name": "HeroPalmCol_36",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": -131.47,
+            "y": 7.38,
+            "z": -268.55
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.2995404012469287,
+            "z": 0,
+            "w": 0.9540836168915328
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c319",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 3.168,
+                  "z": 0
+                },
+                "isTrigger": false,
+                "layer": 1,
+                "mask": -1,
+                "friction": 0.8,
+                "restitution": 0,
+                "surfaceTag": "default",
+                "size": {
+                  "x": 1.224,
+                  "y": 6.336,
+                  "z": 1.224
+                }
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n318"
+        },
+        {
+          "name": "HeroPalmsInstanced",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c321",
+              "type": "InstancedMesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/foliage/palm_tree.glb",
+                "dataAsset": "assets/models/ranch/instanced/hero_palms.bin",
+                "tint": {
+                  "x": 1,
+                  "y": 1,
+                  "z": 1,
+                  "w": 1
+                },
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n320"
+        },
+        {
+          "name": "HeroCycadsInstanced",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c323",
+              "type": "InstancedMesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/foliage/cycad_bush.glb",
+                "dataAsset": "assets/models/ranch/instanced/hero_cycads.bin",
+                "tint": {
+                  "x": 1,
+                  "y": 1,
+                  "z": 1,
+                  "w": 1
+                },
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [],
+          "renderSpace": "world",
+          "id": "n322"
+        }
+      ],
+      "renderSpace": "world",
+      "id": "n267"
+    },
+    {
+      "name": "SunKeyLight",
+      "active": true,
+      "visible": true,
+      "position": {
+        "x": -40,
+        "y": 80,
+        "z": -40
+      },
+      "rotation": {
+        "x": 0.42,
+        "y": -0.28,
+        "z": 0.14,
+        "w": 0.852
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "components": [
+        {
+          "id": "c325",
+          "type": "Light3D",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "lightType": "directional",
+            "color": {
+              "x": 1,
+              "y": 0.95,
+              "z": 0.85,
+              "w": 1
+            },
+            "intensity": 2.85,
+            "range": 10,
+            "angle": 45,
+            "affectsAllLayers": true,
+            "castShadows": true,
+            "shadowMapSize": null,
+            "shadowBias": -0.0005,
+            "shadowNormalBias": 0.025,
+            "shadowIntensity": 1,
+            "shadowRadius": null,
+            "shadowDistance": null,
+            "shadowFit": "camera",
+            "shadowQuality": "pcf-soft",
+            "shadowCascades": null
+          }
+        }
+      ],
+      "children": [],
+      "renderSpace": "world",
+      "id": "n324"
+    }
+  ]
+}

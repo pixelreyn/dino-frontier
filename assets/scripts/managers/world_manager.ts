@@ -1,0 +1,190 @@
+import { Component } from '@engine/component/component';
+import type { VehicleController3D } from '@engine/component/vehicle_controller_3d';
+import { InputSystem } from '@engine/input/input_system';
+import { property, serializable, skipSerialize } from '@engine/metadata/fields';
+import type { Node } from '@engine/node/node';
+import type { SceneContext } from '@engine/scene/scene_context';
+import { SceneManager } from '@engine/scene/scene_manager';
+import { StorageService } from '@engine/storage/storage_service';
+import { getWorldPos } from '../dino_snapshot';
+import type { CoopNetworkManager } from '../net/coop_network_manager';
+import type { PlayerController } from '../player/player_controller';
+import { dinoCreditsPerMin } from '../ranch/ranch_build_types';
+import { applyRigConfigToVehicle } from '../ranch/ranch_sanctuary_manager';
+import { cloneRanchSave, loadRanchSaveFromStorage, saveRanchToStorage } from '../ranch/ranch_save_service';
+import type { RigFlatbedController } from '../vehicle/rig_flatbed_controller';
+
+/**
+ * Inspector-editable WorldManager tracking the Sanctuary Drop-off Pad,
+ * Haul Mode default, Sanctuary Credits, secured dinosaur roster, and
+ * seamless Expedition <-> Ranch Valley (`ranch.node`) scene transitions.
+ */
+@serializable()
+export class WorldManager extends Component {
+    @property({ group: 'Sanctuary', excludeSelf: true, tooltip: 'Scene node marking the glowing Sanctuary Drop-off Pad.' })
+    public dropoffPadNode: Node | null = null;
+
+    @property({ group: 'Sanctuary', min: 3.0, max: 16.0, step: 0.5, tooltip: 'Radius around the Drop-off Pad that automatically secures loaded dinos (m).' })
+    public dropoffRadius: number = 7.0;
+
+    @property({ group: 'Gameplay', options: ['lively', 'cozy'], tooltip: 'Default Safari Rig haul-back mode (toggle anytime with H).' })
+    public defaultHaulMode: string = 'lively';
+
+    @skipSerialize() public credits: number = 0;
+    @skipSerialize() public deliveredCount: number = 0;
+    @skipSerialize() public lastDeliveryMessage: string = '';
+    @skipSerialize() public returnPrompt: string = '';
+    @skipSerialize() public coopNet: CoopNetworkManager | null = null;
+    @skipSerialize() private pendingReturnSpecies: string = '';
+    @skipSerialize() private returningToRanch: boolean = false;
+    @skipSerialize() private expeditionSaveSynced: boolean = false;
+
+    /** Loads persistent Ranch Hub credits & Safari Rig paint/upgrades when arriving in `main.node`. */
+    public hydrateExpeditionFromRanchSave(
+        scene: SceneContext,
+        rigNode: Node | null,
+        vehicle: VehicleController3D | null,
+        flatbed: RigFlatbedController | null,
+    ): void {
+        if (this.expeditionSaveSynced) return;
+        this.expeditionSaveSynced = true;
+        const storage = scene.services.find(StorageService);
+        if (storage === null) return;
+        void loadRanchSaveFromStorage(storage, null).then((save) => {
+            if (this.node === null || this.node.destroyed) return;
+            this.credits = Math.round(save.credits);
+            applyRigConfigToVehicle(rigNode, vehicle, flatbed, save.rig);
+        });
+    }
+
+    public checkSanctuaryDropoff(rigNode: Node | null, flatbed: RigFlatbedController | null): string {
+        if (rigNode === null || flatbed === null || !flatbed.hasCargo) return '';
+        const pad = this.dropoffPadNode;
+        const padPos = pad !== null ? getWorldPos(pad) : null;
+        const padX: number = padPos !== null ? padPos.x : 0.0;
+        const padZ: number = padPos !== null ? padPos.z : -30.0;
+
+        const rwp = getWorldPos(rigNode);
+        const dx: number = rwp.x - padX;
+        const dz: number = rwp.z - padZ;
+        if (dx * dx + dz * dz <= this.dropoffRadius * this.dropoffRadius) {
+            const res = flatbed.deliverAtSanctuary();
+            if (res !== null) {
+                this.credits += res.reward;
+                this.deliveredCount++;
+                this.pendingReturnSpecies = res.species;
+                this.persistExpeditionCapture(res.species, res.reward);
+                this.lastDeliveryMessage = `Secured ${res.name}! (+${res.reward} Cr) — Press [U] at Pad to return to Ranch Valley!`;
+                return this.lastDeliveryMessage;
+            }
+        }
+        return '';
+    }
+
+    /** Handles `[U]` Return-to-Ranch prompt when near the Drop-off Pad in `main.node`. */
+    public stepExpeditionReturnPad(
+        rigNode: Node | null,
+        player: PlayerController | null,
+        flatbed: RigFlatbedController | null,
+    ): void {
+        if (this.returningToRanch) return;
+        const scene = this.node?.scene ?? null;
+        if (scene === null) return;
+
+        const pad = this.dropoffPadNode;
+        const padPos = pad !== null ? getWorldPos(pad) : null;
+        const padX: number = padPos !== null ? padPos.x : 0.0;
+        const padZ: number = padPos !== null ? padPos.z : -30.0;
+
+        let ax: number = 0.0;
+        let az: number = 0.0;
+        if (player !== null && !player.isSeated && player.node !== null) {
+            const wp = getWorldPos(player.node);
+            ax = wp.x;
+            az = wp.z;
+        } else if (rigNode !== null) {
+            const wp = getWorldPos(rigNode);
+            ax = wp.x;
+            az = wp.z;
+        } else {
+            this.returnPrompt = '';
+            return;
+        }
+
+        const dx: number = ax - padX;
+        const dz: number = az - padZ;
+        const triggerR: number = this.dropoffRadius + 5.0;
+        if (dx * dx + dz * dz <= triggerR * triggerR) {
+            const carrySpecies: string = flatbed !== null && flatbed.hasCargo
+                ? flatbed.loadedSpecies
+                : this.pendingReturnSpecies;
+            this.returnPrompt = carrySpecies !== ''
+                ? `[U] Return to Ranch Valley with captured ${carrySpecies.toUpperCase()}!`
+                : '[U] Return to Ranch Valley (Sanctuary Hub)';
+
+            const input = scene.services.find(InputSystem);
+            if (input !== null && input.isKeyPressed('KeyU')) {
+                this.returnToRanchHub(scene, carrySpecies);
+            }
+        } else {
+            this.returnPrompt = '';
+        }
+    }
+
+    private persistExpeditionCapture(species: string, reward: number): void {
+        const scene = this.node?.scene ?? null;
+        if (scene === null) return;
+        const storage = scene.services.find(StorageService);
+        if (storage === null) return;
+        void loadRanchSaveFromStorage(storage, null).then((save) => {
+            const updated = cloneRanchSave(save);
+            updated.credits += reward;
+            updated.pendingCargoSpecies = species;
+            // Bank an expedition-return Sanctuary bonus from happy ranch dinos back home!
+            let ranchBonus: number = 0;
+            for (let i: number = 0; i < updated.dinos.length; i++) {
+                const d = updated.dinos[i]!;
+                ranchBonus += Math.round(dinoCreditsPerMin(d.species) * (d.happiness / 100.0) * 1.25);
+            }
+            updated.pendingExpeditionBonus += ranchBonus;
+            void saveRanchToStorage(storage, updated);
+        });
+    }
+
+    private returnToRanchHub(scene: SceneContext, carrySpecies: string): void {
+        const sceneMgr = scene.services.find(SceneManager);
+        if (sceneMgr === null) return;
+        this.returningToRanch = true;
+        this.coopNet?.notifySceneTransition('assets/scenes/ranch.node');
+        this.returnPrompt = 'Returning to Ranch Valley...';
+
+        const launchReturn = (): void => {
+            void sceneMgr.transitionTo('assets/scenes/ranch.node', {
+                from: scene,
+                type: 'fade',
+                duration: 0.45,
+                unloadFrom: true,
+            });
+        };
+        const storage = scene.services.find(StorageService);
+        if (storage !== null) {
+            void loadRanchSaveFromStorage(storage, null).then((save) => {
+                const updated = cloneRanchSave(save);
+                if (carrySpecies !== '') {
+                    updated.pendingCargoSpecies = carrySpecies;
+                }
+                let ranchBonus: number = 0;
+                for (let i: number = 0; i < updated.dinos.length; i++) {
+                    const d = updated.dinos[i]!;
+                    ranchBonus += Math.round(dinoCreditsPerMin(d.species) * (d.happiness / 100.0));
+                }
+                if (ranchBonus > 0) {
+                    updated.pendingExpeditionBonus += ranchBonus;
+                }
+                void saveRanchToStorage(storage, updated).then(launchReturn);
+            });
+        } else {
+            launchReturn();
+        }
+    }
+}

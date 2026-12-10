@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "roots": [
+    {
+      "id": "n_triceratops",
+      "name": "Triceratops",
+      "active": true,
+      "visible": true,
+      "renderSpace": "world",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "components": [
+        {
+          "id": "c_triceratops_mesh",
+          "type": "ProceduralDinoMesh",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "asset": "assets/models/dinos/triceratops.glb",
+            "castShadows": true,
+            "receiveShadows": true,
+            "playOnAwake": false,
+            "isQuadruped": true,
+            "strideFrequency": 1.65,
+            "legSwingMax": 0.72,
+            "bobAmplitude": 0.085
+          }
+        },
+        {
+          "id": "c_triceratops_vitals",
+          "type": "DinoVitals",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "displayName": "Triceratops",
+            "maxStamina": 340,
+            "staminaRegenPerSec": 3.5,
+            "regenDelay": 8,
+            "groundFaintDuration": 30,
+            "heavyPoise": true,
+            "cargoMassKg": 600,
+            "creditReward": 360
+          }
+        },
+        {
+          "id": "c_triceratops_ai",
+          "type": "DinoHerdAI",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "species": "triceratops",
+            "authorityMode": "authoritative",
+            "netId": 0,
+            "rngSeed": 922,
+            "homeX": 0,
+            "homeZ": 0,
+            "territoryRadius": 22,
+            "bodyRadius": 1.85
+          }
+        },
+        {
+          "id": "c_triceratops_hb",
+          "type": "DinoHurtbox",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "hitRadius": 2.1,
+            "lockAcquireRange": 23,
+            "lockBreakRange": 29,
+            "lockCameraPullback": 1.8,
+            "vitals": "c_triceratops_vitals",
+            "ai": "c_triceratops_ai"
+          }
+        }
+      ],
+      "children": []
+    }
+  ]
+}

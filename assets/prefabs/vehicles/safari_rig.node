@@ -1,0 +1,290 @@
+{
+  "version": 1,
+  "roots": [
+    {
+      "id": "n_rig",
+      "name": "SafariRig",
+      "active": true,
+      "visible": true,
+      "renderSpace": "world",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "components": [
+        {
+          "id": "c_rig_rb",
+          "type": "RigidBody3D",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "bodyType": "dynamic",
+            "mass": 1650,
+            "linearDamping": 0.02,
+            "angularDamping": 0.08,
+            "canSleep": false,
+            "interpolate": true
+          }
+        },
+        {
+          "id": "c_rig_col",
+          "type": "BoxCollider3D",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "offset": {
+              "x": 0,
+              "y": 0.62,
+              "z": 0
+            },
+            "size": {
+              "x": 1.86,
+              "y": 0.85,
+              "z": 4.15
+            },
+            "friction": 0.4,
+            "surfaceTag": "default"
+          }
+        },
+        {
+          "id": "c_rig_mesh",
+          "type": "Mesh3D",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "asset": "assets/models/safari_rig_chassis.glb",
+            "castShadows": true,
+            "receiveShadows": true
+          }
+        },
+        {
+          "id": "c_rig_veh",
+          "type": "VehicleController3D",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "preset": "safari-tier-1",
+            "authorityMode": "authoritative",
+            "wheelNodes": [
+              "n_w_fl",
+              "n_w_fr",
+              "n_w_rl",
+              "n_w_rr"
+            ]
+          }
+        },
+        {
+          "id": "c_rig_bed",
+          "type": "RigFlatbedController",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "haulMode": "lively",
+            "livelyWakeSeconds": 48,
+            "cargoCrateNode": "n_rig_cargo",
+            "vehicle": "c_rig_veh"
+          }
+        }
+      ],
+      "children": [
+        {
+          "id": "n_w_fl",
+          "name": "Wheel_FL",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_w_fl",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/safari_wheel.glb",
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_w_fr",
+          "name": "Wheel_FR",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_w_fr",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/safari_wheel.glb",
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_w_rl",
+          "name": "Wheel_RL",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_w_rl",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/safari_wheel.glb",
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_w_rr",
+          "name": "Wheel_RR",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_w_rr",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/safari_wheel.glb",
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_rig_cargo",
+          "name": "CargoCrateVisual",
+          "active": true,
+          "visible": false,
+          "renderSpace": "world",
+          "position": {
+            "x": 0,
+            "y": 0.56,
+            "z": -1.32
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_cargo_mesh",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/cargo_crate.glb",
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        }
+      ]
+    }
+  ]
+}

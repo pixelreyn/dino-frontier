@@ -1,0 +1,206 @@
+{
+  "version": 1,
+  "roots": [
+    {
+      "id": "n1",
+      "name": "Studio",
+      "active": true,
+      "visible": true,
+      "renderSpace": "world",
+      "position": { "x": 0, "y": 0, "z": 0 },
+      "rotation": { "x": 0, "y": 0, "z": 0, "w": 1 },
+      "scale": { "x": 1, "y": 1, "z": 1 },
+      "components": [],
+      "children": [
+        {
+          "id": "n2",
+          "name": "StudioCamera",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": { "x": 0, "y": 1.65, "z": -5.6 },
+          "rotation": { "x": 0.08, "y": 0, "z": 0, "w": 0.9968 },
+          "scale": { "x": 1, "y": 1, "z": 1 },
+          "components": [
+            {
+              "id": "c3",
+              "type": "Camera",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "isMain": true,
+                "orthographic": false,
+                "verticalFov": 0.65,
+                "near": 0.05,
+                "far": 200,
+                "resizeMode": "hor-plus"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n4",
+          "name": "StudioSky",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": { "x": 0, "y": 0, "z": 0 },
+          "rotation": { "x": 0, "y": 0, "z": 0, "w": 1 },
+          "scale": { "x": 1, "y": 1, "z": 1 },
+          "components": [
+            {
+              "id": "c5",
+              "type": "Skybox3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "mode": "gradient",
+                "topColor": { "x": 0.14, "y": 0.16, "z": 0.20, "w": 1 },
+                "bottomColor": { "x": 0.24, "y": 0.27, "z": 0.32, "w": 1 },
+                "gradientExponent": 1.2
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n6",
+          "name": "StudioAmbient",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": { "x": 0, "y": 4, "z": 0 },
+          "rotation": { "x": 0, "y": 0, "z": 0, "w": 1 },
+          "scale": { "x": 1, "y": 1, "z": 1 },
+          "components": [
+            {
+              "id": "c7",
+              "type": "Light3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "lightType": "ambient",
+                "color": { "x": 0.55, "y": 0.58, "z": 0.65, "w": 1 },
+                "intensity": 0.85,
+                "castShadows": false
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n8",
+          "name": "KeyLight",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": { "x": -3, "y": 5, "z": -4 },
+          "rotation": { "x": 0.2935779, "y": 0.2064221, "z": 0.0650846, "w": 0.9311101 },
+          "scale": { "x": 1, "y": 1, "z": 1 },
+          "components": [
+            {
+              "id": "c9",
+              "type": "Light3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "lightType": "directional",
+                "color": { "x": 1.0, "y": 0.96, "z": 0.90, "w": 1 },
+                "intensity": 2.0,
+                "castShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n10",
+          "name": "RimLight",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": { "x": 3.5, "y": 4.0, "z": 4.5 },
+          "rotation": { "x": 0.092296, "y": 0.9622502, "z": -0.2241439, "w": 0.1294095 },
+          "scale": { "x": 1, "y": 1, "z": 1 },
+          "components": [
+            {
+              "id": "c11",
+              "type": "Light3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "lightType": "directional",
+                "color": { "x": 0.62, "y": 0.82, "z": 1.0, "w": 1 },
+                "intensity": 1.15,
+                "castShadows": false
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n12",
+          "name": "StudioFloor",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": { "x": 0, "y": -0.04, "z": 0 },
+          "rotation": { "x": 0, "y": 0, "z": 0, "w": 1 },
+          "scale": { "x": 18, "y": 0.08, "z": 18 },
+          "components": [
+            {
+              "id": "c13",
+              "type": "Primitive3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "tint": { "x": 0.22, "y": 0.25, "z": 0.29, "w": 1 },
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n18",
+          "name": "PreviewTurntable",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": { "x": 0, "y": 0, "z": 0 },
+          "rotation": { "x": 0, "y": 0.342, "z": 0, "w": 0.9397 },
+          "scale": { "x": 1, "y": 1, "z": 1 },
+          "components": [],
+          "children": [
+            {
+              "id": "n19",
+              "name": "PreviewModel",
+              "active": true,
+              "visible": true,
+              "renderSpace": "world",
+              "position": { "x": 0, "y": 0.42, "z": 0 },
+              "rotation": { "x": 0, "y": 0, "z": 0, "w": 1 },
+              "scale": { "x": 1, "y": 1, "z": 1 },
+              "components": [
+                {
+                  "id": "c20",
+                  "type": "Mesh3D",
+                  "active": true,
+                  "visible": true,
+                  "fields": {
+                    "asset": "assets/models/safari_rig_chassis.glb",
+                    "castShadows": true,
+                    "receiveShadows": true
+                  }
+                }
+              ],
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

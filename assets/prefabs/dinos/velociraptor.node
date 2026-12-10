@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "roots": [
+    {
+      "id": "n_velociraptor",
+      "name": "Velociraptor",
+      "active": true,
+      "visible": true,
+      "renderSpace": "world",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "components": [
+        {
+          "id": "c_velociraptor_mesh",
+          "type": "ProceduralDinoMesh",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "asset": "assets/models/dinos/velociraptor.glb",
+            "castShadows": true,
+            "receiveShadows": true,
+            "playOnAwake": false,
+            "isQuadruped": false,
+            "strideFrequency": 1.55,
+            "legSwingMax": 0.78,
+            "bobAmplitude": 0.095
+          }
+        },
+        {
+          "id": "c_velociraptor_vitals",
+          "type": "DinoVitals",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "displayName": "Velociraptor",
+            "maxStamina": 180,
+            "staminaRegenPerSec": 4.5,
+            "regenDelay": 8,
+            "groundFaintDuration": 30,
+            "heavyPoise": false,
+            "cargoMassKg": 280,
+            "creditReward": 180
+          }
+        },
+        {
+          "id": "c_velociraptor_ai",
+          "type": "DinoHerdAI",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "species": "velociraptor",
+            "authorityMode": "authoritative",
+            "netId": 0,
+            "rngSeed": 911,
+            "homeX": 0,
+            "homeZ": 0,
+            "territoryRadius": 24,
+            "bodyRadius": 0.95
+          }
+        },
+        {
+          "id": "c_velociraptor_hb",
+          "type": "DinoHurtbox",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "hitRadius": 1.25,
+            "lockAcquireRange": 15,
+            "lockBreakRange": 20,
+            "lockCameraPullback": 0,
+            "vitals": "c_velociraptor_vitals",
+            "ai": "c_velociraptor_ai"
+          }
+        }
+      ],
+      "children": []
+    }
+  ]
+}

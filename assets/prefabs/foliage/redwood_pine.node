@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "roots": [
+    {
+      "id": "n_redwood_pine",
+      "name": "Redwood_Pine",
+      "active": true,
+      "visible": true,
+      "renderSpace": "world",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "components": [
+        {
+          "id": "c_redwood_pine_mesh",
+          "type": "Mesh3D",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "asset": "assets/models/foliage/redwood_pine.glb",
+            "castShadows": true,
+            "receiveShadows": true
+          }
+        },
+        {
+          "id": "c_redwood_pine_col",
+          "type": "BoxCollider3D",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "offset": {
+              "x": 0,
+              "y": 2.2,
+              "z": 0
+            },
+            "size": {
+              "x": 0.95,
+              "y": 4.4,
+              "z": 0.95
+            },
+            "friction": 0.8,
+            "surfaceTag": "default"
+          }
+        }
+      ],
+      "children": []
+    }
+  ]
+}

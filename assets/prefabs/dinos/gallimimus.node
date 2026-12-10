@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "roots": [
+    {
+      "id": "n_gallimimus",
+      "name": "Gallimimus",
+      "active": true,
+      "visible": true,
+      "renderSpace": "world",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "components": [
+        {
+          "id": "c_gallimimus_mesh",
+          "type": "ProceduralDinoMesh",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "asset": "assets/models/dinos/gallimimus.glb",
+            "castShadows": true,
+            "receiveShadows": true,
+            "playOnAwake": false,
+            "isQuadruped": false,
+            "strideFrequency": 1.35,
+            "legSwingMax": 0.8,
+            "bobAmplitude": 0.11
+          }
+        },
+        {
+          "id": "c_gallimimus_vitals",
+          "type": "DinoVitals",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "displayName": "Gallimimus",
+            "maxStamina": 140,
+            "staminaRegenPerSec": 5,
+            "regenDelay": 8,
+            "groundFaintDuration": 30,
+            "heavyPoise": false,
+            "cargoMassKg": 340,
+            "creditReward": 220
+          }
+        },
+        {
+          "id": "c_gallimimus_ai",
+          "type": "DinoHerdAI",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "species": "gallimimus",
+            "authorityMode": "authoritative",
+            "netId": 0,
+            "rngSeed": 933,
+            "homeX": 0,
+            "homeZ": 0,
+            "territoryRadius": 28,
+            "bodyRadius": 0.95
+          }
+        },
+        {
+          "id": "c_gallimimus_hb",
+          "type": "DinoHurtbox",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "hitRadius": 1.3,
+            "lockAcquireRange": 17,
+            "lockBreakRange": 22,
+            "lockCameraPullback": 0.4,
+            "vitals": "c_gallimimus_vitals",
+            "ai": "c_gallimimus_ai"
+          }
+        }
+      ],
+      "children": []
+    }
+  ]
+}

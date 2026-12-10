@@ -1,0 +1,16 @@
+{
+  "type": "StylizedWaterMaterial",
+  "shader": "assets/shaders/stylized_water.shaderasset",
+  "parameters": {
+    "shallowColor": { "x": 0.09, "y": 0.40, "z": 0.46, "w": 0.78 },
+    "deepColor": { "x": 0.04, "y": 0.22, "z": 0.34, "w": 0.72 },
+    "foamColor": { "x": 0.70, "y": 0.88, "z": 0.92, "w": 1.0 },
+    "waveParams": { "x": 0.95, "y": 0.020, "z": 1.25, "w": 0.22 }
+  },
+  "state": {
+    "blend": "alpha",
+    "cull": "none",
+    "depthTest": true,
+    "depthWrite": false
+  }
+}

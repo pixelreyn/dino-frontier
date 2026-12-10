@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "roots": [
+    {
+      "id": "n_boulder_mossy",
+      "name": "Mossy_Boulder",
+      "active": true,
+      "visible": true,
+      "renderSpace": "world",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "components": [
+        {
+          "id": "c_boulder_mossy_mesh",
+          "type": "Mesh3D",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "asset": "assets/models/foliage/boulder_mossy.glb",
+            "castShadows": true,
+            "receiveShadows": true
+          }
+        },
+        {
+          "id": "c_boulder_mossy_col",
+          "type": "BoxCollider3D",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "offset": {
+              "x": 0,
+              "y": 1,
+              "z": 0
+            },
+            "size": {
+              "x": 2.8,
+              "y": 2,
+              "z": 2.6
+            },
+            "friction": 0.8,
+            "surfaceTag": "default"
+          }
+        }
+      ],
+      "children": []
+    }
+  ]
+}

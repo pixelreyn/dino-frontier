@@ -1,0 +1,7 @@
+{
+  "extends": "../gate-engine/tsconfig.base.json",
+  "include": [
+    "editor_setup.ts",
+    "assets/**/*.ts"
+  ]
+}

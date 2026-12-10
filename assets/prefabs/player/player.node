@@ -1,0 +1,358 @@
+{
+  "version": 1,
+  "roots": [
+    {
+      "name": "Player",
+      "active": true,
+      "visible": true,
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "components": [
+        {
+          "id": "c2",
+          "type": "CharacterController3D",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "radius": 0.42,
+            "height": 1.8,
+            "stepOffset": 0.35,
+            "maxSlopeAngle": 26,
+            "skinWidth": 0.025,
+            "stickToFloor": true,
+            "enableStepUp": true,
+            "pushForce": 2,
+            "autoStep": false,
+            "layer": 1,
+            "mask": -1,
+            "collisionMask": -1
+          }
+        },
+        {
+          "id": "c3",
+          "type": "PlayerMovement",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "walkSpeed": 5,
+            "sprintSpeed": 7.4,
+            "dodgeSpeed": 8.6,
+            "dodgeDuration": 0.3,
+            "dodgeCooldown": 0.72,
+            "maxEnergy": 100,
+            "energyRegenPerSec": 20,
+            "energyRegenDelay": 0.95,
+            "sprintEnergyPerSec": 16,
+            "dodgeEnergyCost": 26,
+            "jumpSpeed": 8,
+            "gravity": 22,
+            "coyoteTime": 0.12,
+            "groundAccel": 12,
+            "turnRate": 7.2
+          }
+        },
+        {
+          "id": "c4",
+          "type": "PlayerInteraction",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "loadDinoRange": 4.6,
+            "maxRigWinchDistance": 14
+          }
+        },
+        {
+          "id": "c5",
+          "type": "PlayerVehicle",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "boardRange": 4.2,
+            "exitSideOffset": 2.75,
+            "resetPosition": {
+              "x": 0,
+              "y": 1.05,
+              "z": -14
+            }
+          }
+        },
+        {
+          "id": "c6",
+          "type": "PlayerMelee",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "burstFxModel": "assets/models/props/stun_burst.glb",
+            "swingRange": 3.7,
+            "swingConeCos": 0.18,
+            "baseStaminaDrain": 18,
+            "finisherMultiplier": 1.88,
+            "lightDuration": 0.64,
+            "lightEnergyCost": 20,
+            "comboWindow": 1.35,
+            "heavyRadius": 4.2,
+            "heavyStaminaDrain": 44,
+            "heavyDuration": 1.08,
+            "heavyEnergyCost": 38
+          }
+        },
+        {
+          "id": "c7",
+          "type": "PlayerGadgets",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "bolaModel": "assets/models/props/tranq_bolas.glb",
+            "lureModel": "assets/models/props/sonic_lure.glb",
+            "trapModel": "assets/models/props/net_trap.glb",
+            "bolaCooldown": 4.2,
+            "bolaSpeed": 24,
+            "bolaStaminaDrain": 20,
+            "bolaSnareSeconds": 2.8,
+            "lureCooldown": 5.5,
+            "lureRadius": 26,
+            "lureDuration": 8,
+            "trapCooldown": 6.5,
+            "trapTriggerRadius": 2.6,
+            "trapStaminaDrain": 46,
+            "trapSnareSeconds": 3
+          }
+        },
+        {
+          "id": "c8",
+          "type": "PlayerHurtbox",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "maxComposure": 100,
+            "regenPerSecond": 5.5,
+            "regenDelay": 9,
+            "invulnSeconds": 0.85
+          }
+        },
+        {
+          "id": "c9",
+          "type": "PlayerCombatSystem",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "melee": "c6",
+            "gadgets": "c7",
+            "hurtbox": "c8",
+            "lockReticleModel": "assets/models/props/lock_reticle.glb"
+          }
+        },
+        {
+          "id": "c10",
+          "type": "PlayerController",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "authorityMode": "authoritative",
+            "movement": "c3",
+            "interaction": "c4",
+            "vehicle": "c5",
+            "combat": "c9",
+            "avatarRoot": "n11",
+            "batonNode": null,
+            "followDistance": 6.2,
+            "followHeight": 2.65,
+            "lookAtHeight": 1.35,
+            "mouseOrbitSensitivity": 0.0032,
+            "invertY": false
+          }
+        }
+      ],
+      "children": [
+        {
+          "name": "WranglerVisual",
+          "active": true,
+          "visible": true,
+          "position": {
+            "x": 0,
+            "y": -0.9,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c12",
+              "type": "WranglerMotionController",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "drawOrder": 0,
+                "asset": "assets/models/character/wrangler_rig.glb",
+                "doubleSided": false,
+                "castShadows": true,
+                "receiveShadows": true,
+                "defaultClip": "Idle_Loop",
+                "loop": true,
+                "speed": 1,
+                "defaultBlendSeconds": 0,
+                "playOnAwake": true,
+                "playInEditor": true,
+                "searchInterval": 0.08,
+                "matchBlendSeconds": 0.07,
+                "minSwitchCooldown": 0.14,
+                "postureSlouch": 0.06,
+                "turnBankStrength": 0.75,
+                "lookAtWeight": 0.85,
+                "hatNode": "n13",
+                "backpackNode": "n15",
+                "batonNode": "n17"
+              }
+            }
+          ],
+          "children": [
+            {
+              "name": "Costume_SafariHat",
+              "active": true,
+              "visible": true,
+              "position": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "rotation": {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1
+              },
+              "scale": {
+                "x": 1,
+                "y": 1,
+                "z": 1
+              },
+              "components": [
+                {
+                  "id": "c14",
+                  "type": "Mesh3D",
+                  "active": true,
+                  "visible": true,
+                  "fields": {
+                    "drawOrder": 0,
+                    "asset": "assets/models/props/safari_hat.glb",
+                    "doubleSided": false,
+                    "castShadows": true,
+                    "receiveShadows": true
+                  }
+                }
+              ],
+              "children": [],
+              "renderSpace": "world",
+              "id": "n13"
+            },
+            {
+              "name": "Costume_Backpack",
+              "active": true,
+              "visible": true,
+              "position": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "rotation": {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1
+              },
+              "scale": {
+                "x": 1,
+                "y": 1,
+                "z": 1
+              },
+              "components": [
+                {
+                  "id": "c16",
+                  "type": "Mesh3D",
+                  "active": true,
+                  "visible": true,
+                  "fields": {
+                    "drawOrder": 0,
+                    "asset": "assets/models/props/wrangler_backpack.glb",
+                    "doubleSided": false,
+                    "castShadows": true,
+                    "receiveShadows": true
+                  }
+                }
+              ],
+              "children": [],
+              "renderSpace": "world",
+              "id": "n15"
+            },
+            {
+              "name": "Costume_ShockBaton",
+              "active": true,
+              "visible": true,
+              "position": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "rotation": {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1
+              },
+              "scale": {
+                "x": 1,
+                "y": 1,
+                "z": 1
+              },
+              "components": [
+                {
+                  "id": "c18",
+                  "type": "Mesh3D",
+                  "active": true,
+                  "visible": true,
+                  "fields": {
+                    "drawOrder": 0,
+                    "asset": "assets/models/props/wrangler_baton.glb",
+                    "doubleSided": false,
+                    "castShadows": true,
+                    "receiveShadows": true
+                  }
+                }
+              ],
+              "children": [],
+              "renderSpace": "world",
+              "id": "n17"
+            }
+          ],
+          "renderSpace": "world",
+          "id": "n11"
+        }
+      ],
+      "renderSpace": "world",
+      "id": "n1"
+    }
+  ]
+}
