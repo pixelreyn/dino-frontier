@@ -19,7 +19,9 @@ import { RanchTerrainPhysics } from '../world/ranch_terrain_physics';
 import { EnclosureInfo, EnclosureSolver } from './enclosure_solver';
 import {
     BuildItemDef,
+    BuildToolDef,
     RANCH_BUILD_CATEGORIES,
+    RANCH_BUILD_TOOLS,
     RanchSaveData,
     SavedFencePost,
     SavedFenceSegment,
@@ -31,6 +33,7 @@ import {
     fenceWallAssetForTier,
     findBuildItem,
     getItemsInCategory,
+    getToolVariantItems,
     wingLabel,
 } from './ranch_build_types';
 import {
@@ -128,6 +131,18 @@ export class RanchBuildSystem extends BehaviourComponent {
     @skipSerialize() public isBuildMode: boolean = false;
     @skipSerialize() public isDroneMode: boolean = false;
     @skipSerialize() public isDemolishMode: boolean = false;
+    @skipSerialize() public activeToolIndex: number = 0;
+    @skipSerialize() public toolVariantIndices: number[] = [0, 0, 0, 0, 0, 0, 0];
+    @skipSerialize() public activeWheel: 'none' | 'tools' | 'variants' = 'none';
+    @skipSerialize() public wheelHighlightIndex: number = 0;
+    @skipSerialize() public wheelInitialIndex: number = 0;
+    @skipSerialize() public wheelInDeadzone: boolean = true;
+    @skipSerialize() public wheelCursorX: number = 0.0;
+    @skipSerialize() public wheelCursorY: number = 0.0;
+    @skipSerialize() public wheelSensitivity: number = 0.55;
+    @skipSerialize() private lastSnapTag: string = '';
+    @skipSerialize() private lastPlaceToolIndex: number = 0;
+    @skipSerialize() private suppressClickFrames: number = 0;
     @skipSerialize() public snapEnabled: boolean = true;
     @skipSerialize() public activeCategoryIndex: number = 0;
     @skipSerialize() public activeItemIndex: number = 0;
@@ -197,14 +212,77 @@ export class RanchBuildSystem extends BehaviourComponent {
     @skipSerialize() private readonly scratchQuat: Quaternion = new Quaternion();
     @skipSerialize() private readonly scratchTiltQuat: Quaternion = new Quaternion();
 
+    public get activeTool(): BuildToolDef {
+        const idx: number = clamp(this.activeToolIndex, 0, RANCH_BUILD_TOOLS.length - 1);
+        return RANCH_BUILD_TOOLS[idx]!;
+    }
+
     public get activeCategory(): string {
         return RANCH_BUILD_CATEGORIES[this.activeCategoryIndex] ?? 'fences';
     }
 
     public get selectedItem(): BuildItemDef {
+        const tool = this.activeTool;
+        if (!tool.isDemolish && tool.itemIds.length > 0) {
+            const vIdx: number = clamp(this.toolVariantIndices[this.activeToolIndex] ?? 0, 0, tool.itemIds.length - 1);
+            const found = findBuildItem(tool.itemIds[vIdx]!);
+            if (found !== null) return found;
+        }
+        const fallbackTool = RANCH_BUILD_TOOLS[this.lastPlaceToolIndex] ?? RANCH_BUILD_TOOLS[0]!;
+        if (fallbackTool.itemIds.length > 0) {
+            const vIdx: number = clamp(this.toolVariantIndices[this.lastPlaceToolIndex] ?? 0, 0, fallbackTool.itemIds.length - 1);
+            const found = findBuildItem(fallbackTool.itemIds[vIdx]!);
+            if (found !== null) return found;
+        }
         const items = getItemsInCategory(this.activeCategory);
         const idx: number = clamp(this.activeItemIndex, 0, Math.max(0, items.length - 1));
         return items[idx]!;
+    }
+
+    public getWheelLabels(): string[] {
+        const out: string[] = [];
+        if (this.activeWheel === 'tools') {
+            for (let i: number = 0; i < RANCH_BUILD_TOOLS.length; i++) {
+                const t = RANCH_BUILD_TOOLS[i]!;
+                out.push(t.label);
+            }
+        } else if (this.activeWheel === 'variants') {
+            const variants = getToolVariantItems(this.activeTool);
+            for (let i: number = 0; i < variants.length; i++) {
+                const it = variants[i]!;
+                out.push(`${it.label} (${it.cost} Cr)`);
+            }
+        }
+        return out;
+    }
+
+    public selectBuildTool(toolIndex: number): void {
+        const idx: number = clamp(toolIndex, 0, RANCH_BUILD_TOOLS.length - 1);
+        const tool = RANCH_BUILD_TOOLS[idx]!;
+        this.activeToolIndex = idx;
+        this.pendingStartPostId = -1;
+        if (tool.isDemolish) {
+            this.setDemolishMode(true);
+            return;
+        }
+        this.lastPlaceToolIndex = idx;
+        this.isDemolishMode = false;
+        this.clearDemolishTarget();
+        if (this.demolishMarkerNode !== null) this.demolishMarkerNode.visible = false;
+        if (this.demolishRingNode !== null) this.demolishRingNode.visible = false;
+        const item = this.selectedItem;
+        this.pushAction(`Tool: ${tool.label} — ${item.label} (${item.cost} Cr)`, 2.0);
+    }
+
+    public selectToolVariant(variantIndex: number): void {
+        const tool = this.activeTool;
+        if (tool.isDemolish || tool.itemIds.length === 0) return;
+        const vIdx: number = clamp(variantIndex, 0, tool.itemIds.length - 1);
+        this.toolVariantIndices[this.activeToolIndex] = vIdx;
+        this.isDemolishMode = false;
+        this.pendingStartPostId = -1;
+        const item = this.selectedItem;
+        this.pushAction(`Variant: ${item.label} (${item.cost} Cr)`, 2.0);
     }
 
     public get credits(): number {
@@ -364,8 +442,8 @@ export class RanchBuildSystem extends BehaviourComponent {
         const input = this.node?.scene?.services.find(InputSystem) ?? null;
         if (input === null) return;
 
-        // Toggle Build Mode with [B] (requires being on foot!)
-        if (input.isKeyPressed('KeyB')) {
+        // Toggle Build Mode with [B] (requires being on foot and no UI modal open!)
+        if (input.isKeyPressed('KeyB') && !(this.player !== null && this.player.uiOverlayOpen)) {
             if (this.player !== null && this.player.isSeated) {
                 this.pushAction('Dismount Safari Rig [E] first to open Build Tablet [B]!', 3.2);
                 this.player.pushBanner('Dismount Safari Rig [E] to open Build Tablet [B]!', 3.2);
@@ -383,49 +461,127 @@ export class RanchBuildSystem extends BehaviourComponent {
             return;
         }
 
-        // Exit Build Mode cleanly on Escape or if player boards Safari Rig
-        if (input.isKeyPressed('Escape') || (this.player !== null && this.player.isSeated)) {
+        // Exit active wheel first on Escape, or close Build Mode / if player boards Safari Rig
+        if (this.player !== null && this.player.isSeated) {
+            this.setBuildMode(false);
+            return;
+        }
+        if (input.isKeyPressed('Escape')) {
+            if (this.activeWheel !== 'none') {
+                this.closeWheel();
+                return;
+            }
             this.setBuildMode(false);
             return;
         }
 
-        // Toggle Drone Overview Cam <-> Walk-Around Build Cam with [Tab]
-        if (input.isKeyPressed('Tab')) {
+        if (this.suppressClickFrames > 0) this.suppressClickFrames--;
+
+        // === DUAL ROTARY WHEELS: Hold [Q] = Tools Wheel, Hold [R] = Variants Wheel ===
+        const qDown: boolean = !this.isDroneMode && input.isKeyDown('KeyQ');
+        const rDown: boolean = !this.isDroneMode && input.isKeyDown('KeyR');
+        if (input.isKeyPressed('KeyQ') && !this.isDroneMode) {
+            this.openWheel('tools', this.activeToolIndex);
+        } else if (input.isKeyPressed('KeyR') && !this.isDroneMode) {
+            if (this.activeTool.isDemolish) {
+                this.pushAction('Demolish Tool has no variants — hold [Q] to pick a build tool!', 2.0);
+            } else {
+                this.openWheel('variants', this.toolVariantIndices[this.activeToolIndex] ?? 0);
+            }
+        }
+
+        if (this.activeWheel !== 'none') {
+            const count: number = this.activeWheel === 'tools'
+                ? RANCH_BUILD_TOOLS.length
+                : this.activeTool.itemIds.length;
+            if (count <= 0) {
+                this.closeWheel();
+            } else {
+                const delta = input.getPointerDelta();
+                if (delta !== null && (Math.abs(delta.x) > 0.01 || Math.abs(delta.y) > 0.01)) {
+                    this.wheelCursorX += delta.x * this.wheelSensitivity;
+                    this.wheelCursorY += delta.y * this.wheelSensitivity;
+                    const mag: number = Math.sqrt(this.wheelCursorX * this.wheelCursorX + this.wheelCursorY * this.wheelCursorY);
+                    if (mag > 135.0) {
+                        this.wheelCursorX = (this.wheelCursorX / mag) * 135.0;
+                        this.wheelCursorY = (this.wheelCursorY / mag) * 135.0;
+                    }
+                    // Center deadzone (radius 42): keep current selection unchanged when cursor is inside center!
+                    if (mag < 42.0) {
+                        this.wheelInDeadzone = true;
+                        this.wheelHighlightIndex = this.wheelInitialIndex;
+                    } else {
+                        this.wheelInDeadzone = false;
+                        // 0 at 12 o'clock (+Y in Gate Y-up pointer delta), sweeping clockwise!
+                        let ang: number = Math.atan2(this.wheelCursorX, this.wheelCursorY);
+                        if (ang < 0.0) ang += Math.PI * 2.0;
+                        const slice: number = (Math.PI * 2.0) / count;
+                        this.wheelHighlightIndex = Math.floor(((ang + slice * 0.5) % (Math.PI * 2.0)) / slice) % count;
+                    }
+                }
+                const wheelScroll = input.getMouseWheelDelta();
+                if (Math.abs(wheelScroll.y) > 0.01) {
+                    const step: number = wheelScroll.y > 0.0 ? 1 : -1;
+                    this.wheelHighlightIndex = (this.wheelHighlightIndex + step + count) % count;
+                    this.wheelInDeadzone = false;
+                }
+                if (input.isKeyPressed('ArrowRight') || input.isKeyPressed('KeyD')) {
+                    this.wheelHighlightIndex = (this.wheelHighlightIndex + 1) % count;
+                    this.wheelInDeadzone = false;
+                } else if (input.isKeyPressed('ArrowLeft') || input.isKeyPressed('KeyA')) {
+                    this.wheelHighlightIndex = (this.wheelHighlightIndex - 1 + count) % count;
+                    this.wheelInDeadzone = false;
+                }
+                for (let slot: number = 0; slot < 7 && slot < count; slot++) {
+                    if (input.isKeyPressed(`Digit${slot + 1}`)) {
+                        this.wheelHighlightIndex = slot;
+                        this.commitWheelSelection();
+                        return;
+                    }
+                }
+                if (input.isMouseButtonPressed(2)) {
+                    this.closeWheel();
+                    return;
+                }
+                const releasedKey: boolean = (this.activeWheel === 'tools' && !qDown)
+                    || (this.activeWheel === 'variants' && !rDown);
+                if (releasedKey || input.isMouseButtonPressed(0) || input.isKeyPressed('Enter')) {
+                    this.commitWheelSelection();
+                    return;
+                }
+            }
+            if (this.isDroneMode) this.stepDroneCamera(dt, input);
+            else this.updateWalkAroundAim(dt);
+            return;
+        }
+
+        // Toggle Drone Overview Cam <-> Walk-Around Build Cam with [V] (frees [Tab] for Stats Popover!)
+        if (input.isKeyPressed('KeyV')) {
             this.setDroneMode(!this.isDroneMode);
         }
 
-        // Toggle dedicated Demolish / Destroy Mode [X] (hides placement ghost so you can NEVER place by accident!)
+        // Quick toggle Demolish Mode [X] / [Delete]
         if (input.isKeyPressed('KeyX') || input.isKeyPressed('Delete') || input.isKeyPressed('Backspace')) {
-            this.setDemolishMode(!this.isDemolishMode);
-        }
-
-        // Category cycle [C] (returns cleanly to Place Mode!)
-        if (input.isKeyPressed('KeyC')) {
-            this.isDemolishMode = false;
-            this.activeCategoryIndex = (this.activeCategoryIndex + 1) % RANCH_BUILD_CATEGORIES.length;
-            this.activeItemIndex = 0;
-            this.pendingStartPostId = -1;
-            this.pushAction(`Category: ${this.activeCategory.toUpperCase()} — ${this.selectedItem.label}`, 2.0);
-        }
-
-        // Direct item slots [1..7] or bracket cycling (returns cleanly to Place Mode!)
-        const catItems = getItemsInCategory(this.activeCategory);
-        for (let slot: number = 0; slot < 7 && slot < catItems.length; slot++) {
-            if (input.isKeyPressed(`Digit${slot + 1}`)) {
-                this.isDemolishMode = false;
-                this.activeItemIndex = slot;
-                this.pendingStartPostId = -1;
-                this.pushAction(`Selected: ${this.selectedItem.label} (${this.selectedItem.cost} Cr)`, 1.8);
+            if (this.isDemolishMode) {
+                this.selectBuildTool(this.lastPlaceToolIndex);
+            } else {
+                this.selectBuildTool(RANCH_BUILD_TOOLS.length - 1);
             }
         }
-        if (input.isKeyPressed('BracketLeft')) {
-            this.isDemolishMode = false;
-            this.activeItemIndex = (this.activeItemIndex - 1 + catItems.length) % catItems.length;
-            this.pendingStartPostId = -1;
-        } else if (input.isKeyPressed('BracketRight')) {
-            this.isDemolishMode = false;
-            this.activeItemIndex = (this.activeItemIndex + 1) % catItems.length;
-            this.pendingStartPostId = -1;
+
+        // Quick variant hotkeys [1..5] for the active tool (plus '[' / ']' cycle)
+        const activeVariants = getToolVariantItems(this.activeTool);
+        for (let slot: number = 0; slot < 7 && slot < activeVariants.length; slot++) {
+            if (input.isKeyPressed(`Digit${slot + 1}`)) {
+                this.selectToolVariant(slot);
+            }
+        }
+        if (input.isKeyPressed('BracketLeft') && activeVariants.length > 0) {
+            const cur: number = this.toolVariantIndices[this.activeToolIndex] ?? 0;
+            this.selectToolVariant((cur - 1 + activeVariants.length) % activeVariants.length);
+        } else if (input.isKeyPressed('BracketRight') && activeVariants.length > 0) {
+            const cur: number = this.toolVariantIndices[this.activeToolIndex] ?? 0;
+            this.selectToolVariant((cur + 1) % activeVariants.length);
         }
 
         // Toggle Grid & Angle Snap [G]
@@ -434,8 +590,14 @@ export class RanchBuildSystem extends BehaviourComponent {
             this.pushAction(this.snapEnabled ? 'Grid & Angle Snap: ON' : 'Free-Angle Placement: ON', 2.0);
         }
 
-        // Rotate prop [R]
-        if (input.isKeyPressed('KeyR')) {
+        // Rotate prop via Mouse Scroll Wheel or [F]!
+        const scroll = input.getMouseWheelDelta();
+        if (Math.abs(scroll.y) > 0.01) {
+            const stepRad: number = this.snapEnabled ? (Math.PI * 0.25) : (Math.PI / 12.0);
+            this.aimYaw += (scroll.y < 0.0 ? stepRad : -stepRad);
+            while (this.aimYaw > Math.PI * 2.0) this.aimYaw -= Math.PI * 2.0;
+            while (this.aimYaw < 0.0) this.aimYaw += Math.PI * 2.0;
+        } else if (input.isKeyPressed('KeyF')) {
             const stepRad: number = this.snapEnabled ? (Math.PI * 0.25) : (Math.PI / 12.0);
             this.aimYaw += stepRad;
             if (this.aimYaw > Math.PI * 2.0) this.aimYaw -= Math.PI * 2.0;
@@ -454,6 +616,7 @@ export class RanchBuildSystem extends BehaviourComponent {
         }
 
         this.demolishPulse += dt * 5.0;
+        const canClick: boolean = this.suppressClickFrames <= 0;
 
         if (this.isDemolishMode) {
             // DEMOLISH MODE: strictly target & delete — NEVER places anything!
@@ -464,11 +627,11 @@ export class RanchBuildSystem extends BehaviourComponent {
             this.updateDemolishPreview();
             this.hoveredEnclosure = EnclosureSolver.findEnclosureAt(this.enclosures, this.aimX, this.aimZ);
 
-            if (input.isMouseButtonPressed(0) || input.isKeyPressed('Enter')) {
+            if (canClick && (input.isMouseButtonPressed(0) || input.isKeyPressed('Enter'))) {
                 this.executeDemolishTarget();
             }
             if (input.isMouseButtonPressed(2)) {
-                this.setDemolishMode(false);
+                this.selectBuildTool(this.lastPlaceToolIndex);
             }
         } else {
             // PLACE MODE: evaluate placement target & show live 3D Ghost Preview
@@ -477,7 +640,7 @@ export class RanchBuildSystem extends BehaviourComponent {
             this.updateGhostPreview();
             this.hoveredEnclosure = EnclosureSolver.findEnclosureAt(this.enclosures, this.aimX, this.aimZ);
 
-            if (input.isMouseButtonPressed(0) || input.isKeyPressed('Enter')) {
+            if (canClick && (input.isMouseButtonPressed(0) || input.isKeyPressed('Enter'))) {
                 this.tryPlaceAtAim();
             }
             if (input.isMouseButtonPressed(2)) {
@@ -485,33 +648,69 @@ export class RanchBuildSystem extends BehaviourComponent {
                     this.pendingStartPostId = -1;
                     this.pushAction('Cancelled active fence chain.', 1.8);
                 } else {
-                    this.pushAction('Tip: Press [X] to switch into dedicated Demolish Mode!', 2.4);
+                    this.pushAction('Tip: Hold [Q] Tools Wheel | Hold [R] Variants Wheel | [X] Demolish', 2.4);
                 }
             }
         }
     }
 
+    private openWheel(kind: 'tools' | 'variants', initialIdx: number): void {
+        this.activeWheel = kind;
+        this.wheelInitialIndex = initialIdx;
+        this.wheelHighlightIndex = initialIdx;
+        this.wheelInDeadzone = true;
+        this.wheelCursorX = 0.0;
+        this.wheelCursorY = 0.0;
+        if (this.player !== null) this.player.buildWheelOpen = true;
+    }
+
+    private closeWheel(): void {
+        this.activeWheel = 'none';
+        this.wheelInDeadzone = true;
+        this.suppressClickFrames = 2;
+        if (this.player !== null) this.player.buildWheelOpen = false;
+    }
+
+    private commitWheelSelection(): void {
+        const wheel = this.activeWheel;
+        const pick: number = this.wheelInDeadzone ? this.wheelInitialIndex : this.wheelHighlightIndex;
+        const unchanged: boolean = this.wheelInDeadzone || pick === this.wheelInitialIndex;
+        this.closeWheel();
+        if (unchanged) return;
+        if (wheel === 'tools') {
+            this.selectBuildTool(pick);
+        } else if (wheel === 'variants') {
+            this.selectToolVariant(pick);
+        }
+    }
+
     public setBuildMode(active: boolean): void {
         this.isBuildMode = active;
-        this.isDemolishMode = false;
+        this.activeWheel = 'none';
         this.pendingStartPostId = -1;
         if (!active) {
+            this.isDemolishMode = false;
             this.setDroneMode(false);
             this.clearDemolishTarget();
         }
         if (this.player !== null) {
             this.player.buildModeActive = active;
+            this.player.buildWheelOpen = false;
             if (!active) this.player.droneCameraActive = false;
         }
         if (this.previewRoot !== null) {
             this.previewRoot.visible = active;
         }
         if (active) {
+            if (this.activeTool.isDemolish) {
+                this.activeToolIndex = this.lastPlaceToolIndex;
+            }
+            this.isDemolishMode = false;
             this.walkAimYawInit = false;
             this.updateWalkAroundAim(0.016);
-            this.pushAction('Build Tablet OPEN — [LMB] Place | [X] Demolish Mode | [Tab] Drone Cam | [Z] Undo', 4.5);
+            this.pushAction('Build Mode — Hold [Q] Tools Wheel | Hold [R] Variants Wheel | [Scroll] Rotate | [LMB] Place', 4.5);
         } else {
-            this.pushAction('Build Tablet closed.', 1.8);
+            this.pushAction('Build Mode closed.', 1.8);
         }
     }
 
@@ -541,7 +740,7 @@ export class RanchBuildSystem extends BehaviourComponent {
             this.droneTargetZ = pwp.z + 10.0;
             this.droneHeight = this.droneDefaultHeight;
             this.droneYaw = this.player.intent.lookYaw;
-            this.pushAction('Drone Overview Cam — WASD Pan | Q/E Rotate | Shift/V Altitude | Tab Return', 3.5);
+            this.pushAction('Drone Overview Cam — WASD Pan | Q/E Rotate | Shift/C Altitude | [V] Return', 3.5);
         } else if (this.isBuildMode) {
             this.pushAction('Walk-Around Build Cam — Walk right into the Lodge to place interior decor!', 2.6);
         }
@@ -554,7 +753,7 @@ export class RanchBuildSystem extends BehaviourComponent {
             - (input.isKeyDown('KeyA') || input.isKeyDown('ArrowLeft') ? 1.0 : 0.0);
         const yawTurn: number = (input.isKeyDown('KeyE') ? 1.0 : 0.0) - (input.isKeyDown('KeyQ') ? 1.0 : 0.0);
         const altDelta: number = (input.isKeyDown('ShiftLeft') || input.isKeyDown('PageUp') ? 1.0 : 0.0)
-            - (input.isKeyDown('KeyV') || input.isKeyDown('PageDown') ? 1.0 : 0.0);
+            - (input.isKeyDown('KeyC') || input.isKeyDown('PageDown') ? 1.0 : 0.0);
 
         this.droneYaw += yawTurn * 1.45 * dt;
         this.droneHeight = clamp(this.droneHeight + altDelta * 26.0 * dt, 12.0, 95.0);
@@ -617,35 +816,62 @@ export class RanchBuildSystem extends BehaviourComponent {
     }
 
     private updateWalkAroundAim(_dt: number): void {
-        const cam = this.mainCameraNode;
         const item = this.selectedItem;
         const maxRange: number = item.category === 'decor' ? 12.0 : 24.0;
-        const minRange: number = 4.5;
+        const minRange: number = 3.2;
 
-        if (cam !== null) {
-            const eye = getWorldPos(cam, this.scratchCamPos);
-            const fwd = this.scratchFwd.set(0.0, 0.0, 1.0).applyQuaternion(cam.transform.rotation).normalize();
+        // Compute un-lagged camera-center ray directly from player's live world position + raw (camYaw, camPitch)
+        // so starting/stopping a sprint NEVER tilts the ray with 3rd-person spring lag or slides the ghost preview!
+        if (this.player !== null && this.player.node !== null) {
+            const pwp = getWorldPos(this.player.node, this.scratchPos);
+            const yaw: number = this.player.cameraYaw;
+            const pitch: number = this.player.cameraPitch;
+            const followDist: number = this.player.followDistance;
+            const followH: number = this.player.followHeight;
+            const lookH: number = this.player.lookAtHeight;
 
-            // Ray-march camera center forward vector against exact 289x289 terrain / Lodge floor!
-            let prevT: number = minRange;
-            let prevDiff: number = (eye.y + fwd.y * prevT) - this.samplePlacementY(eye.x + fwd.x * prevT, eye.z + fwd.z * prevT).y;
+            const horiz: number = Math.cos(pitch) * followDist;
+            const vert: number = Math.sin(pitch) * followDist + followH * 0.65;
+            const eyeX: number = pwp.x - Math.sin(yaw) * horiz;
+            const eyeY: number = pwp.y + vert;
+            const eyeZ: number = pwp.z - Math.cos(yaw) * horiz;
+
+            // Exact un-lagged look vector from desired camera eye through player shoulder target
+            let fx: number = pwp.x - eyeX;
+            let fy: number = (pwp.y + lookH) - eyeY;
+            let fz: number = pwp.z - eyeZ;
+            const fLen: number = Math.sqrt(fx * fx + fy * fy + fz * fz);
+            if (fLen > 1e-4) {
+                fx /= fLen;
+                fy /= fLen;
+                fz /= fLen;
+            } else {
+                fx = Math.sin(yaw);
+                fy = -0.22;
+                fz = Math.cos(yaw);
+            }
+
+            // Start ray-march just past the player body (followDist + 1.8m) against exact 289x289 terrain / Lodge floor!
+            const startT: number = followDist + minRange;
+            const endT: number = followDist + maxRange;
+            let prevT: number = startT;
+            let prevDiff: number = (eyeY + fy * prevT) - this.samplePlacementY(eyeX + fx * prevT, eyeZ + fz * prevT).y;
             let hitT: number = -1.0;
 
-            for (let t: number = minRange + 0.6; t <= maxRange; t += 0.6) {
-                const rx: number = eye.x + fwd.x * t;
-                const ry: number = eye.y + fwd.y * t;
-                const rz: number = eye.z + fwd.z * t;
+            for (let t: number = startT + 0.6; t <= endT; t += 0.6) {
+                const rx: number = eyeX + fx * t;
+                const ry: number = eyeY + fy * t;
+                const rz: number = eyeZ + fz * t;
                 const surfY: number = this.samplePlacementY(rx, rz).y;
                 const diff: number = ry - surfY;
                 if (diff <= 0.0 && prevDiff >= 0.0) {
-                    // Binary search 6 iterations for sub-centimeter exact screen-center surface hit
                     let lo: number = prevT;
                     let hi: number = t;
                     for (let k: number = 0; k < 6; k++) {
                         const mid: number = (lo + hi) * 0.5;
-                        const mx: number = eye.x + fwd.x * mid;
-                        const my: number = eye.y + fwd.y * mid;
-                        const mz: number = eye.z + fwd.z * mid;
+                        const mx: number = eyeX + fx * mid;
+                        const my: number = eyeY + fy * mid;
+                        const mz: number = eyeZ + fz * mid;
                         if (my - this.samplePlacementY(mx, mz).y > 0.0) lo = mid;
                         else hi = mid;
                     }
@@ -657,26 +883,16 @@ export class RanchBuildSystem extends BehaviourComponent {
             }
 
             if (hitT > 0.0) {
-                this.aimX = eye.x + fwd.x * hitT;
-                this.aimZ = eye.z + fwd.z * hitT;
+                this.aimX = eyeX + fx * hitT;
+                this.aimZ = eyeZ + fz * hitT;
                 return;
             }
 
-            // Looking above horizon: project horizontally along camera center forward at comfortable max reach
-            const horizLen: number = Math.sqrt(fwd.x * fwd.x + fwd.z * fwd.z);
-            const hx: number = horizLen > 1e-4 ? fwd.x / horizLen : 0.0;
-            const hz: number = horizLen > 1e-4 ? fwd.z / horizLen : 1.0;
-            const fallbackDist: number = item.category === 'decor' ? 9.0 : 16.0;
-            this.aimX = eye.x + hx * fallbackDist;
-            this.aimZ = eye.z + hz * fallbackDist;
+            // Looking above horizon: project cleanly along raw yaw at comfortable reach
+            const fallbackDist: number = item.category === 'decor' ? 5.5 : 10.5;
+            this.aimX = pwp.x + Math.sin(yaw) * fallbackDist;
+            this.aimZ = pwp.z + Math.cos(yaw) * fallbackDist;
             return;
-        }
-
-        if (this.player !== null && this.player.node !== null) {
-            const pwp = getWorldPos(this.player.node);
-            const yaw: number = this.player.intent.lookYaw;
-            this.aimX = pwp.x + Math.sin(yaw) * this.walkAimDistance;
-            this.aimZ = pwp.z + Math.cos(yaw) * this.walkAimDistance;
         }
     }
 
@@ -724,22 +940,88 @@ export class RanchBuildSystem extends BehaviourComponent {
         const item = this.selectedItem;
         let tx: number = this.aimX;
         let tz: number = this.aimZ;
+        this.lastSnapTag = '';
 
-        // Apply Grid Snap when active (or finer 0.5m snap inside Lodge for cozy decor!)
-        if (this.snapEnabled) {
-            const inLodge: boolean = this.isInsideLodgeFootprint(tx, tz);
-            const grid: number = inLodge ? 0.5 : this.gridSnapMeters;
-            tx = Math.round(tx / grid) * grid;
-            tz = Math.round(tz / grid) * grid;
-        }
-
-        // For fence tools, snap magnetically to existing fence posts within `postSnapRadius`!
+        const isWalking: boolean = !this.isDroneMode && this.player !== null
+            && (Math.abs(this.player.intent.moveX) > 0.05 || Math.abs(this.player.intent.moveZ) > 0.05);
         const isFenceTool: boolean = item.kind === 'fence_wall' || item.kind === 'fence_gate';
+        const postRadius: number = this.snapEnabled ? this.postSnapRadius : 1.05;
+        let snappedToPost: boolean = false;
+
         if (isFenceTool) {
-            const snapPost = this.findNearestPost(tx, tz, this.postSnapRadius);
+            const snapPost = this.findNearestPost(tx, tz, postRadius);
             if (snapPost !== null) {
                 tx = snapPost.x;
                 tz = snapPost.z;
+                snappedToPost = true;
+                this.lastSnapTag = '[SNAPPED TO POST]';
+            } else if (this.snapEnabled && this.pendingStartPostId >= 0) {
+                const startPost = this.findPostById(this.pendingStartPostId);
+                if (startPost !== null) {
+                    const dx: number = tx - startPost.x;
+                    const dz: number = tz - startPost.z;
+                    const rawLen: number = Math.sqrt(dx * dx + dz * dz);
+                    if (rawLen > 0.5) {
+                        // Snap chain strictly to crisp 45/90-degree angles & 2.0m span increments!
+                        const stepAngle: number = Math.PI * 0.25;
+                        const snappedAng: number = Math.round(Math.atan2(dz, dx) / stepAngle) * stepAngle;
+                        const minStep: number = item.kind === 'fence_gate' ? 10.0 : 4.0;
+                        const snappedLen: number = Math.max(minStep, Math.round(rawLen / 2.0) * 2.0);
+                        tx = startPost.x + Math.cos(snappedAng) * snappedLen;
+                        tz = startPost.z + Math.sin(snappedAng) * snappedLen;
+                        const deg: number = ((Math.round((snappedAng * 180.0) / Math.PI) % 360) + 360) % 360;
+                        this.lastSnapTag = `[SNAP ${deg}deg | ${snappedLen.toFixed(0)}m]`;
+                    }
+                    // Also magnetically align X or Z to any existing post within 1.5m to square off rectangular pens!
+                    for (let i: number = 0; i < this.saveData.posts.length; i++) {
+                        const other = this.saveData.posts[i]!;
+                        if (other.netId === startPost.netId) continue;
+                        if (Math.abs(tx - other.x) < 1.5 && Math.abs(tz - other.z) > 2.0) {
+                            tx = other.x;
+                            this.lastSnapTag = '[CORNER ALIGNED]';
+                        }
+                        if (Math.abs(tz - other.z) < 1.5 && Math.abs(tx - other.x) > 2.0) {
+                            tz = other.z;
+                            this.lastSnapTag = '[CORNER ALIGNED]';
+                        }
+                    }
+                }
+            } else if (this.snapEnabled) {
+                // Start post with Snap ON: align X/Z cleanly with nearby existing posts, and snap to 1m grid when stationary!
+                let aligned: boolean = false;
+                for (let i: number = 0; i < this.saveData.posts.length; i++) {
+                    const other = this.saveData.posts[i]!;
+                    if (Math.abs(tx - other.x) < 1.4 && Math.abs(tz - other.z) < 42.0) {
+                        tx = other.x;
+                        aligned = true;
+                    }
+                    if (Math.abs(tz - other.z) < 1.4 && Math.abs(tx - other.x) < 42.0) {
+                        tz = other.z;
+                        aligned = true;
+                    }
+                }
+                if (!isWalking) {
+                    if (!aligned) {
+                        tx = Math.round(tx);
+                        tz = Math.round(tz);
+                        this.lastSnapTag = '[1m GRID SNAP]';
+                    } else {
+                        this.lastSnapTag = '[AXIS ALIGNED]';
+                    }
+                } else if (aligned) {
+                    this.lastSnapTag = '[AXIS ALIGNED]';
+                }
+            }
+        } else if (this.snapEnabled) {
+            // Props & Decor with Snap ON: align cleanly to nearby props/posts + snap rotation to 45deg + 0.5m grid when stationary!
+            this.aimYaw = Math.round(this.aimYaw / (Math.PI * 0.25)) * (Math.PI * 0.25);
+            if (!isWalking) {
+                const step: number = this.isInsideLodgeFootprint(tx, tz) ? 0.25 : 0.5;
+                tx = Math.round(tx / step) * step;
+                tz = Math.round(tz / step) * step;
+                this.lastSnapTag = `[SNAP ${step}m | 45deg]`;
+            } else {
+                this.lastSnapTag = '[SNAP 45deg]';
             }
         }
 
@@ -795,7 +1077,8 @@ export class RanchBuildSystem extends BehaviourComponent {
                     this.placementHint = 'Max single fence span is 90m.';
                     return;
                 }
-                this.placementHint = `Span ${len.toFixed(1)}m — Click to complete ${item.kind === 'fence_gate' ? 'Gate' : 'Fence'} run`;
+                const snapPrefix: string = this.lastSnapTag !== '' ? `${this.lastSnapTag} ` : '';
+                this.placementHint = `${snapPrefix}Span ${len.toFixed(1)}m — Click to complete ${item.kind === 'fence_gate' ? 'Gate' : 'Fence'} run`;
                 return;
             }
         }
@@ -804,9 +1087,10 @@ export class RanchBuildSystem extends BehaviourComponent {
             this.placementHint = `Need ${item.cost} Credits (have ${Math.round(this.saveData.credits)}).`;
             return;
         }
+        const snapTag: string = this.lastSnapTag !== '' ? `${this.lastSnapTag} ` : '';
         this.placementHint = isFenceTool
-            ? 'Click to place start post (auto-snaps to existing posts!)'
-            : `Ready — Click / Enter to place ${item.label} (${item.cost} Cr)`;
+            ? `${snapTag}Click to place start post ([G] ${this.snapEnabled ? 'Free Mode' : 'Snap Mode'})`
+            : `${snapTag}Ready — Click / Enter to place ${item.label} (${item.cost} Cr)`;
     }
 
     private isWingUnlocked(wingCode: number): boolean {

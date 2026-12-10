@@ -1017,6 +1017,7 @@ export class RanchSanctuaryManager extends BehaviourComponent {
             }
 
             if (entry === null) {
+                vis.canvasPrim.setTexture(null);
                 vis.canvasPrim.tint.set(0.76, 0.72, 0.62, 1.0);
                 vis.groundNode.visible = false;
                 vis.subjectNode.visible = false;
@@ -1026,23 +1027,36 @@ export class RanchSanctuaryManager extends BehaviourComponent {
                 continue;
             }
 
-            // Species-coded warm safari postcard palette!
-            if (entry.species === 'triceratops') {
-                vis.canvasPrim.tint.set(0.42, 0.72, 0.88, 1.0);
-                vis.groundPrim.tint.set(0.68, 0.40, 0.24, 1.0);
-                vis.subjectPrim.tint.set(0.28, 0.56, 0.34, 1.0);
-            } else if (entry.species === 'velociraptor') {
-                vis.canvasPrim.tint.set(0.26, 0.42, 0.58, 1.0);
-                vis.groundPrim.tint.set(0.24, 0.36, 0.32, 1.0);
-                vis.subjectPrim.tint.set(0.18, 0.82, 0.76, 1.0);
-            } else {
-                // Gallimimus sunlit golden savannah meadow!
-                vis.canvasPrim.tint.set(0.46, 0.78, 0.94, 1.0);
-                vis.groundPrim.tint.set(0.36, 0.66, 0.30, 1.0);
-                vis.subjectPrim.tint.set(0.95, 0.76, 0.32, 1.0);
+            // Display real GPU-captured photograph when available (CameraCaptureService + StorageService PNG)!
+            const captured = this.photoCamera !== null ? this.photoCamera.getPhotoTexture(entry.id) : null;
+            if (captured === null && this.photoCamera !== null) {
+                this.photoCamera.ensurePhotoTextureLoaded(entry.id);
             }
-            vis.groundNode.visible = true;
-            vis.subjectNode.visible = true;
+
+            if (captured !== null) {
+                vis.canvasPrim.setTexture(captured.texture);
+                vis.canvasPrim.tint.set(1.0, 1.0, 1.0, 1.0);
+                vis.groundNode.visible = false;
+                vis.subjectNode.visible = false;
+            } else {
+                // Fallback palette for legacy pre-snapshot saves while PNG loads or if absent
+                vis.canvasPrim.setTexture(null);
+                if (entry.species === 'triceratops') {
+                    vis.canvasPrim.tint.set(0.42, 0.72, 0.88, 1.0);
+                    vis.groundPrim.tint.set(0.68, 0.40, 0.24, 1.0);
+                    vis.subjectPrim.tint.set(0.28, 0.56, 0.34, 1.0);
+                } else if (entry.species === 'velociraptor') {
+                    vis.canvasPrim.tint.set(0.26, 0.42, 0.58, 1.0);
+                    vis.groundPrim.tint.set(0.24, 0.36, 0.32, 1.0);
+                    vis.subjectPrim.tint.set(0.18, 0.82, 0.76, 1.0);
+                } else {
+                    vis.canvasPrim.tint.set(0.46, 0.78, 0.94, 1.0);
+                    vis.groundPrim.tint.set(0.36, 0.66, 0.30, 1.0);
+                    vis.subjectPrim.tint.set(0.95, 0.76, 0.32, 1.0);
+                }
+                vis.groundNode.visible = true;
+                vis.subjectNode.visible = true;
+            }
             for (let s: number = 0; s < vis.starNodes.length; s++) {
                 vis.starNodes[s]!.visible = s < entry.stars;
             }

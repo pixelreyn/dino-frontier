@@ -261,25 +261,25 @@ export class WranglerMotionController extends AnimatedMesh3D {
             return;
         }
 
-        // 4. Timed Monster Hunter-Lite Melee Combo & Heavy Slam (synced cleanly to PlayerMelee durations!)
+        // 4. Timed Monster Hunter-Lite Melee Combo & Heavy Slam (synced frame-for-frame to measured GLB strike peaks!)
         if (this.attackKind !== 'none') {
             if (this.activeMode !== 'attack' || this.activeAttackTag !== this.attackKind) {
                 this.activeMode = 'attack';
                 this.activeAttackTag = this.attackKind;
                 let clip: string = 'Sword_Regular_A';
-                let baseClipDur: number = 0.43;
+                let baseClipDur: number = 0.433;
                 if (this.attackKind === 'light2') {
                     clip = 'Sword_Regular_B';
-                    baseClipDur = 0.53;
+                    baseClipDur = 0.533;
                 } else if (this.attackKind === 'light3') {
                     clip = 'Sword_Regular_C';
-                    baseClipDur = 1.25;
+                    baseClipDur = 1.48; // Cuts trailing idle hold past 1.48s; slam lands cleanly at t=0.75s (frac=0.51)!
                 } else if (this.attackKind === 'heavy') {
-                    clip = 'Sword_Dash';
-                    baseClipDur = 1.35;
+                    clip = 'Sword_Attack'; // True overhead ground slam! Windup 0..0.38s -> ground impact at t=0.54s (frac=0.38)!
+                    baseClipDur = 1.42;
                 }
-                this.speed = clamp(baseClipDur / Math.max(0.25, this.attackDuration), 0.72, 1.65);
-                this.play(clip, false, 0.08);
+                this.speed = clamp(baseClipDur / Math.max(0.25, this.attackDuration), 0.72, 1.75);
+                this.play(clip, false, 0.06);
             }
             return;
         }

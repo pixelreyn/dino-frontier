@@ -84,8 +84,10 @@ export class PlayerController extends BehaviourComponent {
     @skipSerialize() public statusBannerTimer: number = 0.0;
     @skipSerialize() public haulModeToggleRequested: boolean = false;
     @skipSerialize() public buildModeActive: boolean = false;
+    @skipSerialize() public buildWheelOpen: boolean = false;
     @skipSerialize() public droneCameraActive: boolean = false;
     @skipSerialize() public photoModeActive: boolean = false;
+    @skipSerialize() public uiOverlayOpen: boolean = false;
     @skipSerialize() public suppressVehiclePresets: boolean = false;
     @skipSerialize() public seatSwitchRequested: boolean = false;
     @skipSerialize() public seatChangedCallback: ((seatRole: number) => void) | null = null;
@@ -222,6 +224,10 @@ export class PlayerController extends BehaviourComponent {
             if (!this.droneCameraActive) {
                 this.updateOnFootCamera(dt, alpha);
             }
+        }
+        if (this.avatarRoot !== null) {
+            // Hide local Wrangler mesh in First-Person Photo Mode (and when seated in driver seat)
+            this.avatarRoot.visible = !this.isSeated && !this.photoModeActive;
         }
         if (this.batonNode !== null) {
             this.batonNode.visible = !this.isSeated && !this.buildModeActive && !this.photoModeActive;
@@ -369,7 +375,6 @@ export class PlayerController extends BehaviourComponent {
                 if (this.chaseCamera !== null) this.chaseCamera.active = false;
                 this.camInitialized = false;
                 this.seatChangedCallback?.(2);
-                this.pushBanner('Mounted Passenger Roof Turret — [P] Photo | [Q/LMB] Bolas | [G] Lure | [T] Trap!', 3.6);
             }
         }
 
@@ -382,7 +387,6 @@ export class PlayerController extends BehaviourComponent {
                     this.camYaw = this.movement !== null ? this.movement.facingYaw : 0.0;
                     this.camInitialized = false;
                     this.seatChangedCallback?.(0);
-                    this.pushBanner('On Foot — LMB Combo | RMB Heavy Slam | Tab Lock-On | Q Bolas | G Lure | T Trap', 3.8);
                 }
             } else if (act === 'board_rig' && this.vehicle !== null) {
                 if (this.vehicle.enterVehicle(node, this.avatarRoot)) {
@@ -392,14 +396,12 @@ export class PlayerController extends BehaviourComponent {
                         this.chaseCamera.snapToTarget();
                     }
                     this.seatChangedCallback?.(1);
-                    this.pushBanner('Seated in Safari Rig — [V] Passenger Mount | Drive to South Road-Gate / Drop-off!', 3.0);
                 }
             } else if (act === 'board_passenger' && this.vehicle !== null) {
                 if (this.vehicle.enterPassengerSeat(node, this.avatarRoot)) {
                     if (this.chaseCamera !== null) this.chaseCamera.active = false;
                     this.camInitialized = false;
                     this.seatChangedCallback?.(2);
-                    this.pushBanner('Co-Op Passenger Roof Mount — [P] Photo | [Q/LMB] Bolas | [G] Lure | [T] Trap!', 3.6);
                 }
             } else if (act === 'load_dino' && this.interaction.candidateDino !== null && this.rigFlatbed !== null) {
                 const dino = this.interaction.candidateDino;
@@ -499,12 +501,27 @@ export class PlayerController extends BehaviourComponent {
         const input = this.node?.scene?.services.find(InputSystem) ?? null;
         if (input === null) return;
 
-        // Shared interaction, seat switch, haul-mode, and pointer-lock controls
-        if (!this.droneCameraActive && !this.photoModeActive && input.isKeyPressed('KeyE')) this.intent.interactPressed = true;
+        // Shared interaction, seat switch, haul-mode (only while driving/near rig), and pointer-lock controls
+        if (!this.droneCameraActive && !this.photoModeActive && !this.buildModeActive && input.isKeyPressed('KeyE')) {
+            this.intent.interactPressed = true;
+        }
         if (!this.droneCameraActive && !this.buildModeActive && !this.photoModeActive && this.isSeated && input.isKeyPressed('KeyV')) {
             this.seatSwitchRequested = true;
         }
-        if (input.isKeyPressed('KeyH')) this.intent.toggleHaulModePressed = true;
+        if (!this.buildModeActive && !this.photoModeActive && this.isSeated && input.isKeyPressed('KeyH')) {
+            this.intent.toggleHaulModePressed = true;
+        }
+        if (this.uiOverlayOpen) {
+            if (input.isPointerLockedState()) input.unlockPointer();
+            this.intent.moveX = 0.0;
+            this.intent.moveZ = 0.0;
+            this.intent.sprint = false;
+            this.intent.throttle = 0.0;
+            this.intent.brake = 0.0;
+            this.intent.steer = 0.0;
+            this.intent.handbrake = true;
+            return;
+        }
         if (!this.buildModeActive && !this.photoModeActive && input.isMouseButtonPressed(0) && !input.isPointerLockedState()) input.lockPointer();
         if (input.isKeyPressed('Escape') && input.isPointerLockedState()) input.unlockPointer();
 
@@ -527,19 +544,12 @@ export class PlayerController extends BehaviourComponent {
             this.intent.brake = s ? 1.0 : 0.0;
             this.intent.steer = (d ? 1.0 : 0.0) - (a ? 1.0 : 0.0);
             this.intent.handbrake = input.isKeyDown('Space');
-            this.intent.clutch = input.isKeyDown('ShiftLeft') ? 1.0 : 0.0;
-            this.intent.boost = input.isKeyDown('KeyF');
-            if (input.isKeyPressed('KeyZ')) this.intent.shiftDown = true;
-            if (input.isKeyPressed('KeyX')) this.intent.shiftUp = true;
-            if (input.isKeyPressed('KeyR')) this.intent.resetRig = true;
-
-            if (!this.suppressVehiclePresets) {
-                if (input.isKeyPressed('Digit1')) this.intent.presetSlot = 1;
-                else if (input.isKeyPressed('Digit2')) this.intent.presetSlot = 2;
-                else if (input.isKeyPressed('Digit3')) this.intent.presetSlot = 3;
-                else if (input.isKeyPressed('Digit4')) this.intent.presetSlot = 4;
-                else if (input.isKeyPressed('Digit5')) this.intent.presetSlot = 5;
-            }
+            this.intent.clutch = 0.0;
+            this.intent.boost = input.isKeyDown('ShiftLeft') || input.isKeyDown('KeyF');
+            // Mode-clean driving controls: removed stray [R] teleport-reset, [Z/X] manual gears & [1-5] debug physics presets!
+            this.intent.shiftDown = false;
+            this.intent.shiftUp = false;
+            this.intent.resetRig = false;
         } else if (this.isPassenger) {
             // Passenger Roof-Bar Turret: 360° free aim + moving Bolas / Lure / Trap / Photo Camera!
             this.intent.moveX = 0.0;
@@ -552,12 +562,15 @@ export class PlayerController extends BehaviourComponent {
             }
             const orbitArrow: number = (input.isKeyDown('ArrowRight') ? 1.0 : 0.0) - (input.isKeyDown('ArrowLeft') ? 1.0 : 0.0);
             this.camYaw += orbitArrow * 2.2 * dt;
-            if (input.isPointerLockedState()) {
+            if (!this.buildWheelOpen && input.isPointerLockedState()) {
                 const delta = input.getPointerDelta();
                 if (delta !== null) {
                     const ySign: number = this.invertY ? 1.0 : -1.0;
-                    this.camYaw += delta.x * this.mouseOrbitSensitivity;
-                    this.camPitch = clamp(this.camPitch + delta.y * ySign * this.mouseOrbitSensitivity * 0.72, -0.35, 0.65);
+                    const sens: number = this.photoModeActive ? this.mouseOrbitSensitivity * 0.72 : this.mouseOrbitSensitivity;
+                    this.camYaw += delta.x * sens;
+                    const minP: number = this.photoModeActive ? -1.05 : -0.35;
+                    const maxP: number = this.photoModeActive ? 1.05 : 0.65;
+                    this.camPitch = clamp(this.camPitch + delta.y * ySign * sens * 0.78, minP, maxP);
                 }
             }
             this.intent.lookYaw = this.camYaw;
@@ -575,14 +588,14 @@ export class PlayerController extends BehaviourComponent {
             if (!this.photoModeActive && input.isKeyPressed('Space')) this.intent.jumpPressed = true;
             if (!this.buildModeActive && !this.photoModeActive) {
                 if (input.isKeyPressed('KeyC')) this.intent.dodgePressed = true;
-                if (input.isKeyPressed('Tab') || input.isMouseButtonPressed(1)) this.intent.lockOnPressed = true;
+                if (input.isKeyPressed('KeyR') || input.isMouseButtonPressed(1)) this.intent.lockOnPressed = true;
 
                 // Clicking LMB swings Light Combo (KeyJ is reserved for the Phase 3E Field Bestiary!)
                 if (input.isMouseButtonPressed(0)) {
                     this.intent.meleePressed = true;
                 }
-                // RMB = Heavy Stun Slam (ZERO overlap with Bolas or Camera!)
-                if (input.isMouseButtonPressed(2) || input.isKeyPressed('KeyK')) {
+                // RMB = Heavy Overhead Stun Slam
+                if (input.isMouseButtonPressed(2)) {
                     this.intent.heavyMeleePressed = true;
                 }
                 if (input.isKeyPressed('KeyQ')) this.intent.bolaPressed = true;
@@ -590,15 +603,20 @@ export class PlayerController extends BehaviourComponent {
                 if (input.isKeyPressed('KeyT')) this.intent.trapPressed = true;
             }
 
-            // Free pointer-locked mouse look (plus ArrowLeft/ArrowRight fallback)
+            // Free pointer-locked mouse look (paused while a Build Mode Rotary Wheel is open!)
             const orbitArrow: number = (input.isKeyDown('ArrowRight') ? 1.0 : 0.0) - (input.isKeyDown('ArrowLeft') ? 1.0 : 0.0);
-            this.camYaw += orbitArrow * 2.2 * dt;
-            if (input.isPointerLockedState()) {
-                const delta = input.getPointerDelta();
-                if (delta !== null) {
-                    const ySign: number = this.invertY ? 1.0 : -1.0;
-                    this.camYaw += delta.x * this.mouseOrbitSensitivity;
-                    this.camPitch = clamp(this.camPitch + delta.y * ySign * this.mouseOrbitSensitivity * 0.72, 0.08, 0.72);
+            if (!this.buildWheelOpen) {
+                this.camYaw += orbitArrow * 2.2 * dt;
+                if (input.isPointerLockedState()) {
+                    const delta = input.getPointerDelta();
+                    if (delta !== null) {
+                        const ySign: number = this.invertY ? 1.0 : -1.0;
+                        const sens: number = this.photoModeActive ? this.mouseOrbitSensitivity * 0.72 : this.mouseOrbitSensitivity;
+                        this.camYaw += delta.x * sens;
+                        const minP: number = this.photoModeActive ? -1.05 : 0.08;
+                        const maxP: number = this.photoModeActive ? 1.05 : 0.72;
+                        this.camPitch = clamp(this.camPitch + delta.y * ySign * sens * 0.78, minP, maxP);
+                    }
                 }
             }
             this.intent.lookYaw = this.camYaw;
@@ -617,6 +635,24 @@ export class PlayerController extends BehaviourComponent {
         const px: number = pwp.x;
         const py: number = pwp.y;
         const pz: number = pwp.z;
+
+        // True First-Person Viewfinder Camera in [P] Photo Mode (eye height +1.66m, zero 3rd-person obstruction, full pitch!)
+        if (this.photoModeActive) {
+            const eyeY: number = py + 1.66;
+            const cosP: number = Math.cos(this.camPitch);
+            const sinP: number = Math.sin(this.camPitch);
+            const fx: number = Math.sin(this.camYaw) * cosP;
+            const fy: number = -sinP;
+            const fz: number = Math.cos(this.camYaw) * cosP;
+            this.camPos.set(px, eyeY, pz);
+            this.lookTarget.set(px + fx * 12.0, eyeY + fy * 12.0, pz + fz * 12.0);
+            this.smoothedLookTarget.copy(this.lookTarget);
+            this.camInitialized = false;
+            cam.transform.position.copy(this.camPos);
+            this.buildLookAtRotation(this.camPos, this.lookTarget, this.lookQuat);
+            cam.transform.rotation.copy(this.lookQuat);
+            return;
+        }
 
         // Smooth Monster Hunter Target Lock-On using exact fixedAlpha-interpolated dinosaur pose (zero 60Hz jitter!)
         const locked = this.combat?.lockedDino ?? null;
@@ -686,7 +722,24 @@ export class PlayerController extends BehaviourComponent {
         const node = this.node;
         if (cam === null || node === null) return;
         const pwp = getWorldPos(node, this.interpPlayerPos);
-        const dist: number = this.photoModeActive ? 2.4 : 4.2;
+        if (this.photoModeActive) {
+            // True First-Person Viewfinder on the Safari Rig Passenger Roof-Bar Turret!
+            const eyeY: number = pwp.y + 1.62;
+            const cosP: number = Math.cos(this.camPitch);
+            const sinP: number = Math.sin(this.camPitch);
+            const fx: number = Math.sin(this.camYaw) * cosP;
+            const fy: number = -sinP;
+            const fz: number = Math.cos(this.camYaw) * cosP;
+            this.camPos.set(pwp.x, eyeY, pwp.z);
+            this.lookTarget.set(pwp.x + fx * 12.0, eyeY + fy * 12.0, pwp.z + fz * 12.0);
+            this.smoothedLookTarget.copy(this.lookTarget);
+            this.camInitialized = true;
+            cam.transform.position.copy(this.camPos);
+            this.buildLookAtRotation(this.camPos, this.lookTarget, this.lookQuat);
+            cam.transform.rotation.copy(this.lookQuat);
+            return;
+        }
+        const dist: number = 4.2;
         const horiz: number = Math.cos(this.camPitch) * dist;
         const vert: number = Math.sin(this.camPitch) * dist + 1.35;
         const desiredX: number = pwp.x - Math.sin(this.camYaw) * horiz;

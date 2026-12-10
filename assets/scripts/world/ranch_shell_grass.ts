@@ -1010,10 +1010,10 @@ export class RanchShellGrass extends BehaviourComponent {
         const origX: number = -2.0;
         const origZ: number = -304.0;
         this.stampStaticLandmarksRgba(origX, origZ, previewSize, 1);
-        // Starter Paddock preview watering hole (-58, -271) & east gate (-40, -274)
-        this.stampClearCircleRgba(origX, origZ, -58.0, -271.0, 3.75, previewSize);
-        this.stampClearCircleRgba(origX, origZ, -48.0, -278.0, 2.05, previewSize);
-        this.stampClearBoxRgba(origX, origZ, -40.0, -274.0, 0.0, 1.0, 5.45, 1.55, previewSize);
+        // Starter Paddock preview watering hole (-58, -271), feeder (-48, -278) & east gate (-40, -274)
+        this.stampClearCircleRgba(origX, origZ, -58.0, -271.0, 3.35, previewSize);
+        this.stampClearBoxRgba(origX, origZ, -48.0, -278.0, 1.0, 0.0, 1.05, 0.62, previewSize);
+        this.stampClearBoxRgba(origX, origZ, -40.0, -274.0, 0.0, 1.0, 5.38, 0.96, previewSize);
         mat.trampleBounds.set(origX, origZ, 1.0 / previewSize, 1.0);
         const midMesh = this.resolveMidMesh();
         if (midMesh !== null && midMesh.material instanceof ShellGrassMaterial && midMesh.material !== mat) {
@@ -1032,11 +1032,14 @@ export class RanchShellGrass extends BehaviourComponent {
 
     private stampStaticLandmarksRgba(originX: number, originZ: number, worldSpan: number, padTier: number): void {
         // 1. Safari Lodge: exact rotated stone foundation (-26, -328, yaw +0.12, local X [-9..9], Z [-6..8.6] -> center offset +1.3Z)
+        //    PLUS both South (-6.8Z) and North (+9.1Z) stone entry steps so zero grass pokes through the steps!
         const lSin: number = Math.sin(0.12);
         const lCos: number = Math.cos(0.12);
         const lodgeCx: number = -26.0 + lSin * 1.3;
         const lodgeCz: number = -328.0 + lCos * 1.3;
         this.stampClearBoxRgba(originX, originZ, lodgeCx, lodgeCz, lCos, -lSin, 9.15, 7.45, worldSpan);
+        this.stampClearBoxRgba(originX, originZ, -26.0 - lSin * 6.8, -328.0 - lCos * 6.8, lCos, -lSin, 2.80, 1.05, worldSpan);
+        this.stampClearBoxRgba(originX, originZ, -26.0 + lSin * 9.1, -328.0 + lCos * 9.1, lCos, -lSin, 3.00, 1.00, worldSpan);
 
         // 2. Safari Garage Bay: exact rotated 14m x 16m concrete slab (28, -326, yaw -0.14)
         const gSin: number = Math.sin(-0.14);
@@ -1125,18 +1128,21 @@ export class RanchShellGrass extends BehaviourComponent {
         if (rb === null) return;
         const save = rb.saveData;
 
-        // 1. Watering holes & feeders: keep water basins and troughs 100% grass-free!
+        // 1. Watering holes & feeders: tight clearances hugging the actual stone rims & wooden trough footprints!
         for (let i: number = 0; i < save.props.length; i++) {
             const pr = save.props[i]!;
             if (pr.indoor) continue;
-            if (pr.itemId === 'water_s') this.stampClearCircleRgba(originX, originZ, pr.x, pr.z, 3.75);
-            else if (pr.itemId === 'water_m') this.stampClearCircleRgba(originX, originZ, pr.x, pr.z, 6.75);
-            else if (pr.itemId === 'water_l') this.stampClearCircleRgba(originX, originZ, pr.x, pr.z, 11.35);
-            else if (pr.itemId === 'feeder_herb') this.stampClearCircleRgba(originX, originZ, pr.x, pr.z, 2.05);
-            else if (pr.itemId === 'feeder_carn') this.stampClearCircleRgba(originX, originZ, pr.x, pr.z, 1.70);
+            if (pr.itemId === 'water_s') this.stampClearCircleRgba(originX, originZ, pr.x, pr.z, 3.35);
+            else if (pr.itemId === 'water_m') this.stampClearCircleRgba(originX, originZ, pr.x, pr.z, 6.25);
+            else if (pr.itemId === 'water_l') this.stampClearCircleRgba(originX, originZ, pr.x, pr.z, 10.75);
+            else if (pr.itemId === 'feeder_herb') {
+                this.stampClearBoxRgba(originX, originZ, pr.x, pr.z, Math.cos(pr.yaw), -Math.sin(pr.yaw), 1.05, 0.62);
+            } else if (pr.itemId === 'feeder_carn') {
+                this.stampClearBoxRgba(originX, originZ, pr.x, pr.z, Math.cos(pr.yaw), -Math.sin(pr.yaw), 0.90, 0.62);
+            }
         }
 
-        // 2. Drivable Gate concrete thresholds: crisp 10.6m x 2.2m clearance along every gate span!
+        // 2. Drivable Gate concrete thresholds: tight 10.3m x 1.36m clearance hugging the concrete sill!
         for (let i: number = 0; i < save.segments.length; i++) {
             const seg = save.segments[i]!;
             if (!seg.isGate) continue;
@@ -1163,8 +1169,8 @@ export class RanchShellGrass extends BehaviourComponent {
                 (paZ + pbZ) * 0.5,
                 dx / len,
                 dz / len,
-                5.45,
-                1.55,
+                5.38,
+                0.96,
             );
         }
     }

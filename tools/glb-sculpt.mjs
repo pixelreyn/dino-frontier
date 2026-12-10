@@ -277,17 +277,18 @@ export class SkinnedGlbBuilder {
             let flatN = null;
             if (flatShade) {
                 flatN = vNorm(vCross(
-                    vSub(ringVerts[i1][s1], ringVerts[i0][s0]),
-                    vSub(ringVerts[i2][s2], ringVerts[i0][s0])
+                    vSub(ringVerts[i1][s1 % segs], ringVerts[i0][s0 % segs]),
+                    vSub(ringVerts[i2][s2 % segs], ringVerts[i0][s0 % segs])
                 ));
             }
-            for (const [ri, si] of coords) {
+            for (const [ri, siRaw] of coords) {
+                const si = siRaw % segs;
                 const p = ringVerts[ri][si];
                 const n = flatN ?? smoothNorms[ri][si];
                 const [j, w] = this.packWeights(rings[ri].bw);
                 bk.pos.push(p[0], p[1], p[2]);
                 bk.norm.push(n[0], n[1], n[2]);
-                bk.uv.push(si / segs, ri / (nRings - 1));
+                bk.uv.push(siRaw / segs, ri / (nRings - 1));
                 bk.joints.push(j[0], j[1], j[2], j[3]);
                 bk.weights.push(w[0], w[1], w[2], w[3]);
             }
@@ -296,7 +297,7 @@ export class SkinnedGlbBuilder {
 
         for (let i = 0; i < nRings - 1; i++) {
             for (let s = 0; s < segs; s++) {
-                const sn = (s + 1) % segs;
+                const sn = s + 1;
                 const mat = faceMatFn ? faceMatFn(i, s, segs) : (rings[i].mat ?? defaultMat);
                 pushSmoothQuad(mat, i, s, i + 1, s, i + 1, sn, i, sn);
             }
@@ -514,35 +515,19 @@ export class SkinnedGlbBuilder {
     toGlbBuffer() {
         const hasSkin = this.bones.length > 0;
         const matNames = Array.from(this.buckets.keys());
-        const materials = matNames.map((name) => {
-            const def = this.palette[name];
-            const m = {
-                name,
-                pbrMetallicRoughness: {
-                    baseColorFactor: def.baseColor,
-                    metallicFactor: def.metallic ?? 0.0,
-                    roughnessFactor: def.roughness ?? 0.62,
-                },
-            };
-            if (def.emissive) {
-                m.emissiveFactor = def.emissive;
-                if (def.emissiveStrength && def.emissiveStrength !== 1.0) {
-                    m.extensions = { KHR_materials_emissive_strength: { emissiveStrength: def.emissiveStrength } };
-                }
-            }
-            if (def.alphaMode) m.alphaMode = def.alphaMode;
-            if (def.doubleSided) m.doubleSided = true;
-            return m;
-        });
-
         const chunks = [];
         let byteOffset = 0;
         const bufferViews = [];
         const accessors = [];
         const primitives = [];
+        const images = [];
+        const textures = [];
+        const pngToTexIndex = new Map();
 
         const pushView = (typedArray, target) => {
-            const raw = Buffer.from(typedArray.buffer, typedArray.byteOffset, typedArray.byteLength);
+            const raw = Buffer.isBuffer(typedArray)
+                ? typedArray
+                : Buffer.from(typedArray.buffer, typedArray.byteOffset, typedArray.byteLength);
             const pad = (4 - (raw.length % 4)) % 4;
             const buf = pad > 0 ? Buffer.concat([raw, Buffer.alloc(pad)]) : raw;
             const viewIndex = bufferViews.length;
@@ -554,11 +539,65 @@ export class SkinnedGlbBuilder {
             return viewIndex;
         };
 
+        const addEmbeddedPngTexture = (pngBuf) => {
+            if (!pngBuf) return undefined;
+            if (pngToTexIndex.has(pngBuf)) return pngToTexIndex.get(pngBuf);
+            const bvIdx = pushView(pngBuf, undefined);
+            const imgIdx = images.length;
+            images.push({ bufferView: bvIdx, mimeType: 'image/png' });
+            const texIdx = textures.length;
+            textures.push({ sampler: 0, source: imgIdx });
+            pngToTexIndex.set(pngBuf, texIdx);
+            return texIdx;
+        };
+
+        const materials = matNames.map((name) => {
+            const def = this.palette[name];
+            const m = {
+                name,
+                pbrMetallicRoughness: {
+                    baseColorFactor: def.baseColor,
+                    metallicFactor: def.metallic ?? 0.0,
+                    roughnessFactor: def.roughness ?? 0.62,
+                },
+            };
+            const baseTex = addEmbeddedPngTexture(def.baseColorPng);
+            if (baseTex !== undefined) {
+                m.pbrMetallicRoughness.baseColorTexture = { index: baseTex };
+            }
+            const mrTex = addEmbeddedPngTexture(def.mrPng);
+            if (mrTex !== undefined) {
+                m.pbrMetallicRoughness.metallicRoughnessTexture = { index: mrTex };
+            }
+            const normTex = addEmbeddedPngTexture(def.normalPng);
+            if (normTex !== undefined) {
+                m.normalTexture = { index: normTex, scale: def.normalScale ?? 1.0 };
+            }
+            if (def.emissive) {
+                m.emissiveFactor = def.emissive;
+                if (def.emissiveStrength && def.emissiveStrength !== 1.0) {
+                    m.extensions = { KHR_materials_emissive_strength: { emissiveStrength: def.emissiveStrength } };
+                }
+            }
+            if (def.alphaMode) m.alphaMode = def.alphaMode;
+            if (def.doubleSided) m.doubleSided = true;
+            return m;
+        });
+
         for (let mi = 0; mi < matNames.length; mi++) {
+            const def = this.palette[matNames[mi]];
             const bk = this.buckets.get(matNames[mi]);
             const posArr = new Float32Array(bk.pos);
             const normArr = new Float32Array(bk.norm);
             const uvArr = new Float32Array(bk.uv);
+            const uvScaleU = def.uvScaleU ?? def.uvScale ?? 1.0;
+            const uvScaleV = def.uvScaleV ?? def.uvScale ?? 1.0;
+            if (uvScaleU !== 1.0 || uvScaleV !== 1.0) {
+                for (let i = 0; i < uvArr.length; i += 2) {
+                    uvArr[i] *= uvScaleU;
+                    uvArr[i + 1] *= uvScaleV;
+                }
+            }
             const vertCount = posArr.length / 3;
             const useU32 = vertCount > 65535;
             const idxArr = useU32 ? new Uint32Array(bk.idx) : new Uint16Array(bk.idx);
@@ -673,6 +712,11 @@ export class SkinnedGlbBuilder {
             bufferViews,
             accessors,
         };
+        if (images.length > 0) {
+            gltf.samplers = [{ magFilter: 9729, minFilter: 9987, wrapS: 10497, wrapT: 10497 }];
+            gltf.images = images;
+            gltf.textures = textures;
+        }
         if (skins) gltf.skins = skins;
         if (usesEmissiveExt) gltf.extensionsUsed = ['KHR_materials_emissive_strength'];
 

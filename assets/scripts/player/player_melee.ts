@@ -165,9 +165,12 @@ export class PlayerMelee extends Component {
         this.activeAttack = this.comboStep === 1 ? 'light1' : (this.comboStep === 2 ? 'light2' : 'light3');
         this.attackElapsed = 0.0;
         this.attackDuration = this.comboStep === 3
-            ? this.lightDuration * 1.34
-            : (this.comboStep === 2 ? this.lightDuration * 1.06 : this.lightDuration);
-        this.impactTime = this.attackDuration * 0.38;
+            ? this.lightDuration * 1.44
+            : (this.comboStep === 2 ? this.lightDuration * 1.06 : this.lightDuration * 0.90);
+        // Synced directly to measured 3D baton-tip strike peaks in wrangler_rig.glb:
+        // light1 (Sword_Regular_A): 0.27/0.433 = 0.62 | light2 (B): 0.30/0.533 = 0.56 | light3 (C): 0.75/1.48 = 0.51
+        const impactFrac: number = this.comboStep === 1 ? 0.62 : (this.comboStep === 2 ? 0.56 : 0.51);
+        this.impactTime = this.attackDuration * impactFrac;
         this.impactFired = false;
         this.comboResetTimer = this.comboWindow;
         this.swingAimYaw = aimYaw;
@@ -180,7 +183,8 @@ export class PlayerMelee extends Component {
         this.activeAttack = 'heavy';
         this.attackElapsed = 0.0;
         this.attackDuration = this.heavyDuration;
-        this.impactTime = this.heavyDuration * 0.45;
+        // Sword_Attack overhead ground slam hits y=0.2m at t=0.54s / 1.42s = 0.38!
+        this.impactTime = this.heavyDuration * 0.38;
         this.impactFired = false;
         this.swingAimYaw = aimYaw;
         if (movement !== null) movement.facingYaw = aimYaw;

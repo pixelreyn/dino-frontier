@@ -278,6 +278,46 @@ export const RANCH_BUILD_CATALOG: readonly BuildItemDef[] = [
 
 export const RANCH_BUILD_CATEGORIES: readonly string[] = ['fences', 'habitats', 'decor'];
 
+export class BuildToolDef {
+    public readonly id: string;
+    public readonly label: string;
+    public readonly shortLabel: string;
+    public readonly isDemolish: boolean;
+    public readonly itemIds: readonly string[];
+
+    constructor(id: string, label: string, shortLabel: string, isDemolish: boolean, itemIds: readonly string[]) {
+        this.id = id;
+        this.label = label;
+        this.shortLabel = shortLabel;
+        this.isDemolish = isDemolish;
+        this.itemIds = itemIds;
+    }
+}
+
+/**
+ * Dual-Rotary Build Mode Tools (`[Q]` Tools Wheel -> `[R]` Variants Wheel):
+ * Every tool carries its own material/size/style variants so ponds, feeders, enrichment,
+ * decor, fences, and gates all share one consistent radial workflow!
+ */
+export const RANCH_BUILD_TOOLS: readonly BuildToolDef[] = [
+    new BuildToolDef('fence', 'Fence Wall', 'FENCE', false, ['fence_t1_wall', 'fence_t2_wall', 'fence_t3_wall']),
+    new BuildToolDef('gate', 'Drivable Gate', 'GATE', false, ['fence_t1_gate', 'fence_t2_gate', 'fence_t3_gate']),
+    new BuildToolDef('water', 'Watering Hole', 'POND', false, ['water_s', 'water_m', 'water_l']),
+    new BuildToolDef('feeder', 'Feeder Station', 'FEEDER', false, ['feeder_herb', 'feeder_carn']),
+    new BuildToolDef('enrichment', 'Enrichment', 'ENRICH', false, ['enrich_scratch', 'enrich_shade']),
+    new BuildToolDef('decor', 'Ranch Decor', 'DECOR', false, ['decor_cycad', 'decor_rug', 'decor_lantern', 'decor_fossil', 'decor_trike']),
+    new BuildToolDef('demolish', 'Demolish Tool', 'DELETE', true, []),
+];
+
+export function getToolVariantItems(tool: BuildToolDef): BuildItemDef[] {
+    const out: BuildItemDef[] = [];
+    for (let i: number = 0; i < tool.itemIds.length; i++) {
+        const item = findBuildItem(tool.itemIds[i]!);
+        if (item !== null) out.push(item);
+    }
+    return out;
+}
+
 export function findBuildItem(id: string): BuildItemDef | null {
     for (let i: number = 0; i < RANCH_BUILD_CATALOG.length; i++) {
         const item = RANCH_BUILD_CATALOG[i]!;

@@ -12,6 +12,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import zlib from 'node:zlib';
 import { SkinnedGlbBuilder, sampleChain, validateGlbsWithGate } from './glb-sculpt.mjs';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
@@ -21,28 +22,181 @@ const gateEngineDir = path.resolve(projectRoot, '..', 'gate-engine');
 
 fs.mkdirSync(outDir, { recursive: true });
 
+// ============================================================================
+// Procedural Seamless 256x256 Stylized Dinosaur Hide, Scales & Horn PBR Maps!
+// ============================================================================
+function encodeRgbPngDino(width, height, rgb) {
+    const stride = width * 3 + 1;
+    const raw = Buffer.alloc(stride * height);
+    for (let y = 0; y < height; y++) {
+        const ro = y * stride;
+        raw[ro] = 0;
+        raw.set(rgb.subarray(y * width * 3, (y + 1) * width * 3), ro + 1);
+    }
+    const idat = zlib.deflateSync(raw, { level: 6 });
+    const crcTable = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+        crcTable[n] = c >>> 0;
+    }
+    const crc32 = (buf) => {
+        let c = 0xffffffff;
+        for (let i = 0; i < buf.length; i++) c = crcTable[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+        return (c ^ 0xffffffff) >>> 0;
+    };
+    const chunk = (type, data) => {
+        const t = Buffer.from(type, 'ascii');
+        const len = Buffer.alloc(4); len.writeUInt32BE(data.length, 0);
+        const body = Buffer.concat([t, data]);
+        const crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(body), 0);
+        return Buffer.concat([len, body, crc]);
+    };
+    const ihdr = Buffer.alloc(13);
+    ihdr.writeUInt32BE(width, 0); ihdr.writeUInt32BE(height, 4);
+    ihdr[8] = 8; ihdr[9] = 2; ihdr[10] = 0; ihdr[11] = 0; ihdr[12] = 0;
+    return Buffer.concat([
+        Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+        chunk('IHDR', ihdr),
+        chunk('IDAT', idat),
+        chunk('IEND', Buffer.alloc(0)),
+    ]);
+}
+
+function buildDinoPbrMaps() {
+    const size = 256;
+    const count = size * size;
+    const tileHash = (ix, iy, p, seed) => {
+        const wx = ((ix % p) + p) % p;
+        const wy = ((iy % p) + p) % p;
+        let h = Math.imul(wx, 374761393) ^ Math.imul(wy, 668265263) ^ Math.imul(seed, 1442695041);
+        h = Math.imul(h ^ (h >>> 13), 1274126177);
+        return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    };
+    const tileNoise = (u, v, p, seed) => {
+        const fx = u * p, fy = v * p;
+        const ix = Math.floor(fx), iy = Math.floor(fy);
+        const tx = fx - ix, ty = fy - iy;
+        const sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty);
+        const n00 = tileHash(ix, iy, p, seed), n10 = tileHash(ix + 1, iy, p, seed);
+        const n01 = tileHash(ix, iy + 1, p, seed), n11 = tileHash(ix + 1, iy + 1, p, seed);
+        return (n00 + (n10 - n00) * sx) + ((n01 + (n11 - n01) * sx) - (n00 + (n10 - n00) * sx)) * sy;
+    };
+    // Seamless Voronoi pebble-scale heightfield (F2 - F1 gives crisp dermal grooves + rounded scale domes!)
+    const voronoiScale = (u, v, cells, seed) => {
+        const fx = u * cells, fy = v * cells;
+        const ix = Math.floor(fx), iy = Math.floor(fy);
+        let d1 = 9.0, d2 = 9.0;
+        for (let oy = -1; oy <= 1; oy++) {
+            for (let ox = -1; ox <= 1; ox++) {
+                const cx = ix + ox, cy = iy + oy;
+                const px = cx + 0.18 + 0.64 * tileHash(cx, cy, cells, seed);
+                const py = cy + 0.18 + 0.64 * tileHash(cx, cy, cells, seed + 59);
+                const dx = px - fx, dy = py - fy;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist < d1) { d2 = d1; d1 = dist; }
+                else if (dist < d2) { d2 = dist; }
+            }
+        }
+        const edge = Math.min(1.0, (d2 - d1) * 2.15);
+        const dome = Math.max(0.0, 1.0 - d1 * 1.15);
+        return Math.min(1.0, edge * 0.62 + dome * 0.45);
+    };
+
+    const hideH = new Float32Array(count);
+    const hornH = new Float32Array(count);
+    const hideAlb = new Uint8Array(count * 3);
+    const hideMr = new Uint8Array(count * 3);
+
+    for (let y = 0; y < size; y++) {
+        const v = y / size;
+        for (let x = 0; x < size; x++) {
+            const u = x / size;
+            const i = y * size + x;
+            const macroScale = voronoiScale(u, v, 14, 17);
+            const microScale = voronoiScale(u, v, 28, 73);
+            const wrinkle = Math.sin(v * Math.PI * 10.0 + (tileNoise(u, v, 6, 131) - 0.5) * 1.8) * 0.5 + 0.5;
+            const mottle = tileNoise(u, v, 6, 191) * 0.55 + tileNoise(u, v, 12, 227) * 0.30 + tileNoise(u, v, 24, 263) * 0.15;
+
+            const h = Math.max(0.0, Math.min(1.0, macroScale * 0.56 + microScale * 0.28 + wrinkle * 0.16));
+            hideH[i] = h;
+
+            // Organic mottled hide albedo (multiplied by baseColorFactor: dark dermal grooves, warm sunlit scale crowns, subtle spots!)
+            const spot = mottle > 0.64 ? (mottle - 0.64) * 0.42 : 0.0;
+            const shade = Math.max(0.68, Math.min(1.0, 0.78 + h * 0.20 + (mottle - 0.5) * 0.18 - spot));
+            const warm = Math.max(0.0, (h - 0.55) * 0.08);
+            const o = i * 3;
+            hideAlb[o]     = Math.max(0, Math.min(255, Math.round((shade + warm) * 255)));
+            hideAlb[o + 1] = Math.max(0, Math.min(255, Math.round((shade + warm * 0.5) * 255)));
+            hideAlb[o + 2] = Math.max(0, Math.min(255, Math.round((shade - warm * 0.4) * 255)));
+
+            // glTF metallicRoughness: G = roughness (satin scale tops 0.44 -> matte crevices 0.80), B = metallic (0)
+            const rough = Math.max(0.38, Math.min(0.86, 0.80 - h * 0.34));
+            hideMr[o]     = 255;
+            hideMr[o + 1] = Math.round(rough * 255);
+            hideMr[o + 2] = 0;
+
+            // Striated keratin horn & beak growth rings
+            const ring = Math.sin(v * Math.PI * 22.0 + tileNoise(u, v, 8, 311) * 1.4) * 0.5 + 0.5;
+            const fiber = tileNoise(u, v * 0.25, 24, 347);
+            hornH[i] = Math.max(0.0, Math.min(1.0, ring * 0.65 + fiber * 0.35));
+        }
+    }
+
+    const heightToNormalPng = (hBuf, strength) => {
+        const nRgb = new Uint8Array(count * 3);
+        for (let y = 0; y < size; y++) {
+            const ym = (y - 1 + size) % size;
+            const yp = (y + 1) % size;
+            for (let x = 0; x < size; x++) {
+                const xm = (x - 1 + size) % size;
+                const xp = (x + 1) % size;
+                const dx = (hBuf[y * size + xp] - hBuf[y * size + xm]) * strength;
+                const dy = (hBuf[yp * size + x] - hBuf[ym * size + x]) * strength;
+                let nx = -dx, ny = -dy, nz = 1.0;
+                const len = Math.hypot(nx, ny, nz) || 1.0;
+                nx /= len; ny /= len; nz /= len;
+                const o = (y * size + x) * 3;
+                nRgb[o]     = Math.max(0, Math.min(255, Math.round((nx * 0.5 + 0.5) * 255)));
+                nRgb[o + 1] = Math.max(0, Math.min(255, Math.round((ny * 0.5 + 0.5) * 255)));
+                nRgb[o + 2] = Math.max(0, Math.min(255, Math.round((nz * 0.5 + 0.5) * 255)));
+            }
+        }
+        return encodeRgbPngDino(size, size, nRgb);
+    };
+
+    return {
+        hideAlbedoPng: encodeRgbPngDino(size, size, hideAlb),
+        hideNormalPng: heightToNormalPng(hideH, 2.8),
+        hideMrPng: encodeRgbPngDino(size, size, hideMr),
+        hornNormalPng: heightToNormalPng(hornH, 2.2),
+    };
+}
+
+const DINO_MAPS = buildDinoPbrMaps();
+
 const DINO_PALETTE = {
     // Velociraptor — vibrant jungle teal, golden cream belly, deep forest stripes, coral-gold feathers
-    RaptorBody:   { baseColor: [0.16, 0.58, 0.46, 1.0], metallic: 0.0, roughness: 0.56 },
-    RaptorBelly:  { baseColor: [0.94, 0.89, 0.70, 1.0], metallic: 0.0, roughness: 0.66 },
-    RaptorStripe: { baseColor: [0.08, 0.30, 0.25, 1.0], metallic: 0.0, roughness: 0.52 },
+    RaptorBody:   { baseColor: [0.18, 0.62, 0.48, 1.0], metallic: 0.0, roughness: 0.92, baseColorPng: DINO_MAPS.hideAlbedoPng, normalPng: DINO_MAPS.hideNormalPng, normalScale: 0.95, mrPng: DINO_MAPS.hideMrPng, uvScaleU: 2.5, uvScaleV: 4.5 },
+    RaptorBelly:  { baseColor: [0.96, 0.91, 0.72, 1.0], metallic: 0.0, roughness: 0.95, baseColorPng: DINO_MAPS.hideAlbedoPng, normalPng: DINO_MAPS.hideNormalPng, normalScale: 0.70, mrPng: DINO_MAPS.hideMrPng, uvScaleU: 2.5, uvScaleV: 4.5 },
+    RaptorStripe: { baseColor: [0.09, 0.32, 0.27, 1.0], metallic: 0.0, roughness: 0.90, baseColorPng: DINO_MAPS.hideAlbedoPng, normalPng: DINO_MAPS.hideNormalPng, normalScale: 1.05, mrPng: DINO_MAPS.hideMrPng, uvScaleU: 2.5, uvScaleV: 4.5 },
     RaptorPlume:  { baseColor: [0.96, 0.42, 0.20, 1.0], metallic: 0.0, roughness: 0.48, doubleSided: true },
 
     // Triceratops — warm sunlit terracotta-amber, sand cream belly, deep rust saddle & frill spots
-    TrikeBody:    { baseColor: [0.78, 0.44, 0.24, 1.0], metallic: 0.0, roughness: 0.62 },
-    TrikeBelly:   { baseColor: [0.94, 0.86, 0.70, 1.0], metallic: 0.0, roughness: 0.70 },
-    TrikeAccent:  { baseColor: [0.48, 0.21, 0.14, 1.0], metallic: 0.0, roughness: 0.56 },
-    TrikeFrill:   { baseColor: [0.89, 0.57, 0.25, 1.0], metallic: 0.0, roughness: 0.54 },
+    TrikeBody:    { baseColor: [0.82, 0.46, 0.25, 1.0], metallic: 0.0, roughness: 0.95, baseColorPng: DINO_MAPS.hideAlbedoPng, normalPng: DINO_MAPS.hideNormalPng, normalScale: 1.15, mrPng: DINO_MAPS.hideMrPng, uvScaleU: 3.0, uvScaleV: 5.0 },
+    TrikeBelly:   { baseColor: [0.96, 0.88, 0.72, 1.0], metallic: 0.0, roughness: 0.96, baseColorPng: DINO_MAPS.hideAlbedoPng, normalPng: DINO_MAPS.hideNormalPng, normalScale: 0.85, mrPng: DINO_MAPS.hideMrPng, uvScaleU: 3.0, uvScaleV: 5.0 },
+    TrikeAccent:  { baseColor: [0.50, 0.22, 0.14, 1.0], metallic: 0.0, roughness: 0.92, baseColorPng: DINO_MAPS.hideAlbedoPng, normalPng: DINO_MAPS.hideNormalPng, normalScale: 1.20, mrPng: DINO_MAPS.hideMrPng, uvScaleU: 3.0, uvScaleV: 5.0 },
+    TrikeFrill:   { baseColor: [0.92, 0.60, 0.27, 1.0], metallic: 0.0, roughness: 0.92, baseColorPng: DINO_MAPS.hideAlbedoPng, normalPng: DINO_MAPS.hideNormalPng, normalScale: 1.10, mrPng: DINO_MAPS.hideMrPng, uvScaleU: 2.5, uvScaleV: 2.5 },
 
     // Gallimimus — sunlit ochre-gold, bright cream belly, warm russet markings
-    GalliBody:    { baseColor: [0.90, 0.70, 0.28, 1.0], metallic: 0.0, roughness: 0.56 },
-    GalliBelly:   { baseColor: [0.97, 0.93, 0.80, 1.0], metallic: 0.0, roughness: 0.64 },
-    GalliStripe:  { baseColor: [0.70, 0.32, 0.16, 1.0], metallic: 0.0, roughness: 0.54 },
-    BeakWarm:     { baseColor: [0.44, 0.27, 0.14, 1.0], metallic: 0.04, roughness: 0.42 },
+    GalliBody:    { baseColor: [0.94, 0.73, 0.30, 1.0], metallic: 0.0, roughness: 0.90, baseColorPng: DINO_MAPS.hideAlbedoPng, normalPng: DINO_MAPS.hideNormalPng, normalScale: 0.95, mrPng: DINO_MAPS.hideMrPng, uvScaleU: 2.5, uvScaleV: 4.5 },
+    GalliBelly:   { baseColor: [0.98, 0.94, 0.82, 1.0], metallic: 0.0, roughness: 0.94, baseColorPng: DINO_MAPS.hideAlbedoPng, normalPng: DINO_MAPS.hideNormalPng, normalScale: 0.65, mrPng: DINO_MAPS.hideMrPng, uvScaleU: 2.5, uvScaleV: 4.5 },
+    GalliStripe:  { baseColor: [0.74, 0.34, 0.17, 1.0], metallic: 0.0, roughness: 0.88, baseColorPng: DINO_MAPS.hideAlbedoPng, normalPng: DINO_MAPS.hideNormalPng, normalScale: 1.05, mrPng: DINO_MAPS.hideMrPng, uvScaleU: 2.5, uvScaleV: 4.5 },
+    BeakWarm:     { baseColor: [0.46, 0.28, 0.15, 1.0], metallic: 0.04, roughness: 0.42, normalPng: DINO_MAPS.hornNormalPng, normalScale: 0.65, uvScale: 2.0 },
 
     // Shared organic accents
-    IvoryHorn:    { baseColor: [0.96, 0.92, 0.82, 1.0], metallic: 0.05, roughness: 0.34 },
-    ClawDark:     { baseColor: [0.16, 0.14, 0.14, 1.0], metallic: 0.12, roughness: 0.36 },
+    IvoryHorn:    { baseColor: [0.96, 0.92, 0.82, 1.0], metallic: 0.05, roughness: 0.36, normalPng: DINO_MAPS.hornNormalPng, normalScale: 0.85, uvScale: 2.2 },
+    ClawDark:     { baseColor: [0.16, 0.14, 0.14, 1.0], metallic: 0.12, roughness: 0.36, normalPng: DINO_MAPS.hornNormalPng, normalScale: 0.60, uvScale: 2.0 },
     MouthPink:    { baseColor: [0.80, 0.34, 0.36, 1.0], metallic: 0.0, roughness: 0.46 },
     EyeAmber:     { baseColor: [0.99, 0.76, 0.14, 1.0], metallic: 0.05, roughness: 0.16 },
     EyeGold:      { baseColor: [0.98, 0.88, 0.30, 1.0], metallic: 0.05, roughness: 0.16 },

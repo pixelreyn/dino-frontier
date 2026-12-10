@@ -6,6 +6,7 @@ import { Vector3 } from '@engine/math/Vector3';
 import { serializable, skipSerialize } from '@engine/metadata/fields';
 import { PhysicsService } from '@engine/physics/physics_service';
 import type { QueryFilter3D } from '@engine/physics/queries_3d';
+import { CameraCaptureService, type CameraCaptureResult } from '@engine/render/camera_capture';
 import { StorageService } from '@engine/storage/storage_service';
 import { getWorldPos } from '../dino_snapshot';
 import type { DinoManager } from '../managers/dino_manager';
@@ -151,6 +152,15 @@ export class FieldPhotoCamera extends BehaviourComponent {
     @skipSerialize() private baseFovCaptured: boolean = false;
     @skipSerialize() private snapCooldown: number = 0.0;
 
+    // Real GPU-captured photo textures (CameraCaptureService) keyed by SavedPhotoEntry.id
+    @skipSerialize() private readonly photoTextures: Map<number, CameraCaptureResult> = new Map<number, CameraCaptureResult>();
+    @skipSerialize() private readonly loadingPhotoIds: Set<number> = new Set<number>();
+    @skipSerialize() private readonly missingPhotoIds: Set<number> = new Set<number>();
+    @skipSerialize() private hydratedSavedPhotos: boolean = false;
+    private static readonly PHOTO_CAPTURE_WIDTH: number = 512;
+    private static readonly PHOTO_CAPTURE_HEIGHT: number = 384;
+    private static readonly MAX_CACHED_TEXTURES: number = 16;
+
     @skipSerialize() private readonly scratchTargetPos: Vector3 = new Vector3();
     @skipSerialize() private readonly scratchScreenPos: Vector3 = new Vector3();
     @skipSerialize() private readonly scratchCamPos: Vector3 = new Vector3();
@@ -181,8 +191,192 @@ export class FieldPhotoCamera extends BehaviourComponent {
                 void loadRanchSaveFromStorage(storage, null).then((loaded) => {
                     if (this.node !== null && !this.node.destroyed) {
                         this.wildSaveData = loaded;
+                        this.hydratedSavedPhotos = false;
+                        this.hydrateSavedPhotoTextures();
                     }
                 });
+            }
+        }
+    }
+
+    public override onDestroy(): void {
+        this.photoTextures.forEach((cap) => {
+            cap.dispose();
+        });
+        this.photoTextures.clear();
+        this.loadingPhotoIds.clear();
+        this.missingPhotoIds.clear();
+    }
+
+    public getPhotoTexture(photoId: number): CameraCaptureResult | null {
+        if (photoId <= 0) return null;
+        return this.photoTextures.get(photoId) ?? null;
+    }
+
+    public isPhotoMissingFile(photoId: number): boolean {
+        return this.missingPhotoIds.has(photoId);
+    }
+
+    public getGalleryPhotos(maxCount: number): SavedPhotoEntry[] {
+        return this.getGalleryPhotosForSpecies('all', maxCount);
+    }
+
+    public getGalleryPhotosForSpecies(species: string, maxCount: number): SavedPhotoEntry[] {
+        const photos = this.activeSave.photos;
+        const out: SavedPhotoEntry[] = [];
+        for (let i: number = 0; i < photos.length && out.length < maxCount; i++) {
+            const p = photos[i]!;
+            if (species === 'all' || species === '' || p.species === species) {
+                out.push(p);
+            }
+        }
+        return out;
+    }
+
+    public setBestiaryOpen(open: boolean): void {
+        if (this.isBestiaryOpen === open) return;
+        this.isBestiaryOpen = open;
+        if (open && this.isPhotoMode) {
+            this.setPhotoMode(false);
+        }
+        if (this.player !== null) {
+            this.player.uiOverlayOpen = open;
+        }
+        const input = this.node?.scene?.services.find(InputSystem) ?? null;
+        if (open && input !== null && input.isPointerLockedState()) {
+            input.unlockPointer();
+        }
+    }
+
+    public deletePhotoById(photoId: number): boolean {
+        if (photoId <= 0) return false;
+        const save = this.activeSave;
+        let idx: number = -1;
+        for (let i: number = 0; i < save.photos.length; i++) {
+            if (save.photos[i]!.id === photoId) {
+                idx = i;
+                break;
+            }
+        }
+        if (idx < 0) return false;
+
+        save.photos.splice(idx, 1);
+        const cap = this.photoTextures.get(photoId);
+        if (cap !== undefined) {
+            cap.dispose();
+            this.photoTextures.delete(photoId);
+        }
+        this.loadingPhotoIds.delete(photoId);
+
+        const storage = this.node?.scene?.services.find(StorageService) ?? null;
+        if (storage !== null) {
+            void this.removePhotoPngAsync(photoId, storage);
+        }
+
+        this.refreshPinnedLodgeFrames(save);
+        this.galleryVersion++;
+        this.persistPhotoSave();
+        return true;
+    }
+
+    private async removePhotoPngAsync(photoId: number, storage: StorageService): Promise<void> {
+        try {
+            await storage.remove(`photos/shot_${photoId}.png`);
+        } catch {
+            // Ignore missing file on disk
+        }
+    }
+
+    public ensurePhotoTextureLoaded(photoId: number): void {
+        if (photoId <= 0) return;
+        if (this.photoTextures.has(photoId) || this.loadingPhotoIds.has(photoId) || this.missingPhotoIds.has(photoId)) return;
+        const storage = this.node?.scene?.services.find(StorageService) ?? null;
+        const capture = this.node?.scene?.services.find(CameraCaptureService) ?? null;
+        if (storage === null || capture === null) return;
+        this.loadingPhotoIds.add(photoId);
+        void this.loadSavedPhotoTextureAsync(photoId, storage, capture);
+    }
+
+    private async loadSavedPhotoTextureAsync(
+        photoId: number,
+        storage: StorageService,
+        capture: CameraCaptureService,
+    ): Promise<void> {
+        try {
+            const bytes = await storage.readBytes(`photos/shot_${photoId}.png`);
+            if (this.node === null || this.node.destroyed) return;
+            if (bytes === null || bytes.byteLength === 0) {
+                this.missingPhotoIds.add(photoId);
+                return;
+            }
+            const restored = await capture.loadEncodedImage(bytes, 'image/png');
+            if (this.node === null || this.node.destroyed) {
+                restored.dispose();
+                return;
+            }
+            const existing = this.photoTextures.get(photoId);
+            if (existing !== undefined) {
+                existing.dispose();
+            }
+            this.missingPhotoIds.delete(photoId);
+            this.photoTextures.set(photoId, restored);
+            this.evictExcessPhotoTextures();
+            this.galleryVersion++;
+        } catch {
+            this.missingPhotoIds.add(photoId);
+        } finally {
+            this.loadingPhotoIds.delete(photoId);
+        }
+    }
+
+    private async persistPhotoPngAsync(
+        photoId: number,
+        captured: CameraCaptureResult,
+        storage: StorageService,
+    ): Promise<void> {
+        try {
+            const pngBytes = await captured.encodePng();
+            await storage.writeBytes(`photos/shot_${photoId}.png`, pngBytes);
+        } catch {
+            // Ignore readback/write failures on unsupported mock devices
+        }
+    }
+
+    private hydrateSavedPhotoTextures(): void {
+        if (this.hydratedSavedPhotos) return;
+        const save = this.activeSave;
+        const pins = save.pinnedFramePhotos;
+        for (let i: number = 0; i < pins.length; i++) {
+            if (pins[i]! > 0) this.ensurePhotoTextureLoaded(pins[i]!);
+        }
+        const topCount: number = Math.min(6, save.photos.length);
+        for (let i: number = 0; i < topCount; i++) {
+            this.ensurePhotoTextureLoaded(save.photos[i]!.id);
+        }
+        this.hydratedSavedPhotos = true;
+    }
+
+    private evictExcessPhotoTextures(): void {
+        if (this.photoTextures.size <= FieldPhotoCamera.MAX_CACHED_TEXTURES) return;
+        const save = this.activeSave;
+        const protectedIds = new Set<number>();
+        for (let i: number = 0; i < save.pinnedFramePhotos.length; i++) {
+            if (save.pinnedFramePhotos[i]! > 0) protectedIds.add(save.pinnedFramePhotos[i]!);
+        }
+        const topKeep: number = Math.min(6, save.photos.length);
+        for (let i: number = 0; i < topKeep; i++) {
+            protectedIds.add(save.photos[i]!.id);
+        }
+        const toEvict: number[] = [];
+        this.photoTextures.forEach((_cap, id) => {
+            if (!protectedIds.has(id)) toEvict.push(id);
+        });
+        for (let i: number = 0; i < toEvict.length && this.photoTextures.size > FieldPhotoCamera.MAX_CACHED_TEXTURES; i++) {
+            const id: number = toEvict[i]!;
+            const cap = this.photoTextures.get(id);
+            if (cap !== undefined) {
+                cap.dispose();
+                this.photoTextures.delete(id);
             }
         }
     }
@@ -193,23 +387,30 @@ export class FieldPhotoCamera extends BehaviourComponent {
         if (this.resultCardTimer > 0.0) this.resultCardTimer = Math.max(0.0, this.resultCardTimer - safeDt);
         if (this.snapCooldown > 0.0) this.snapCooldown = Math.max(0.0, this.snapCooldown - safeDt);
 
-        const input = this.node?.scene?.services.find(InputSystem) ?? null;
-        if (input === null) return;
-
-        // [J] Toggles Field Bestiary & Photo Album anytime!
-        if (input.isKeyPressed('KeyJ')) {
-            this.isBestiaryOpen = !this.isBestiaryOpen;
-            if (this.isBestiaryOpen && this.isPhotoMode) {
-                this.setPhotoMode(false);
+        if (!this.hydratedSavedPhotos) {
+            const ready: boolean = this.ranchBuild !== null ? this.ranchBuild.isStorageLoaded : this.wildSaveLoaded;
+            if (ready) {
+                this.hydrateSavedPhotoTextures();
             }
         }
 
+        const input = this.node?.scene?.services.find(InputSystem) ?? null;
+        if (input === null) return;
+
+        // Suppress [J]/[P] while another modal (e.g. Pause Menu) owns the screen
+        const blockedByPause: boolean = this.player !== null && this.player.uiOverlayOpen && !this.isBestiaryOpen;
+
+        // [J] Toggles Field Bestiary & Photo Album anytime (unlocks mouse cursor for clicking species & photos!)
+        if (!blockedByPause && input.isKeyPressed('KeyJ')) {
+            this.setBestiaryOpen(!this.isBestiaryOpen);
+        }
+
         // [P] Toggles Field Photo Camera Mode!
-        if (input.isKeyPressed('KeyP')) {
+        if (!blockedByPause && input.isKeyPressed('KeyP')) {
             if (this.isPhotoMode) {
                 this.setPhotoMode(false);
             } else {
-                this.isBestiaryOpen = false;
+                this.setBestiaryOpen(false);
                 // Close Ranch Build Tablet cleanly so keys never conflict
                 if (this.ranchBuild !== null && this.ranchBuild.isBuildMode) {
                     this.ranchBuild.isBuildMode = false;
@@ -225,7 +426,7 @@ export class FieldPhotoCamera extends BehaviourComponent {
 
         if (input.isKeyPressed('Escape')) {
             if (this.isPhotoMode) this.setPhotoMode(false);
-            if (this.isBestiaryOpen) this.isBestiaryOpen = false;
+            if (this.isBestiaryOpen) this.setBestiaryOpen(false);
         }
 
         // Smooth optical FOV zoom in Photo Mode (syncs BOTH Camera.verticalFov and VehicleChaseCamera.baseFov!)
@@ -243,6 +444,10 @@ export class FieldPhotoCamera extends BehaviourComponent {
                 let zoomDelta: number = 0.0;
                 if (input.isKeyDown('KeyE') || input.isKeyDown('ArrowUp') || input.isKeyDown('Equal')) zoomDelta += 1.65 * safeDt;
                 if (input.isKeyDown('KeyQ') || input.isKeyDown('ArrowDown') || input.isKeyDown('Minus')) zoomDelta -= 1.65 * safeDt;
+                const wheel = input.getMouseWheelDelta();
+                if (Math.abs(wheel.y) > 0.01) {
+                    zoomDelta += (wheel.y < 0.0 ? 0.35 : -0.35);
+                }
                 this.currentZoom = clamp(this.currentZoom + zoomDelta, 1.0, maxZ);
             } else {
                 this.currentZoom += (1.0 - this.currentZoom) * (1.0 - Math.exp(-12.0 * safeDt));
@@ -269,6 +474,12 @@ export class FieldPhotoCamera extends BehaviourComponent {
         this.focusEstScore = evalShot.score;
         this.focusEstStars = evalShot.stars;
         this.focusHint = evalShot.hint;
+
+        // Right-Click exits First-Person Photo Mode cleanly!
+        if (input.isMouseButtonPressed(2)) {
+            this.setPhotoMode(false);
+            return;
+        }
 
         // Snap photo on Left Click, Space, or Enter!
         const snapPressed: boolean = input.isMouseButtonPressed(0)
@@ -533,6 +744,30 @@ export class FieldPhotoCamera extends BehaviourComponent {
         const creditBonus: number = Math.round(rp * 0.6);
 
         const photoId: number = save.nextNetId++;
+
+        // Capture a real GPU snapshot from the Field Camera (HUD-free, isolated FXAA snapshot pass)
+        const captureSvc = this.node?.scene?.services.find(CameraCaptureService) ?? null;
+        if (captureSvc !== null) {
+            try {
+                const captured = captureSvc.capture({
+                    camera: this.mainCamera,
+                    width: FieldPhotoCamera.PHOTO_CAPTURE_WIDTH,
+                    height: FieldPhotoCamera.PHOTO_CAPTURE_HEIGHT,
+                    includeUi: false,
+                });
+                const prev = this.photoTextures.get(photoId);
+                if (prev !== undefined) prev.dispose();
+                this.missingPhotoIds.delete(photoId);
+                this.photoTextures.set(photoId, captured);
+                const storage = this.node?.scene?.services.find(StorageService) ?? null;
+                if (storage !== null) {
+                    void this.persistPhotoPngAsync(photoId, captured, storage);
+                }
+            } catch {
+                // Keep gameplay photo scoring working even if capture fails
+            }
+        }
+
         const entry = new SavedPhotoEntry(
             photoId,
             evalShot.species,
@@ -554,6 +789,7 @@ export class FieldPhotoCamera extends BehaviourComponent {
 
         // Auto-populate the 4 Safari Lodge Wall Photo Frames with your best distinct shots!
         this.refreshPinnedLodgeFrames(save);
+        this.evictExcessPhotoTextures();
         this.galleryVersion++;
         this.persistPhotoSave();
 

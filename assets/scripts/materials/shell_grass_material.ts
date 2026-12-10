@@ -1,10 +1,10 @@
 // Generated from shader declarations. Edit the shader and rebuild.
-import { Material, type MaterialOptions } from "../../../../gate-engine/src/shared/materials/material";
-import type { MaterialCodec } from "../../../../gate-engine/src/shared/materials/material_registry";
-import { expectObject, readField, readVector4, writeVector4, type Vector4Data } from "../../../../gate-engine/src/shared/serialization/values";
-import type { RenderDevice, ShaderHandle, UniformBinding } from "../../../../gate-engine/src/shared/render/render_resources";
-import { createBuiltInShader, decodeBase64, type BuiltInShaderStageTargets } from "../../../../gate-engine/src/shared/render/shader_source";
-import { Vector4 } from "../../../../gate-engine/src/shared/math/Vector4";
+import { Material, type MaterialOptions } from "@engine/materials/material";
+import type { MaterialCodec } from "@engine/materials/material_registry";
+import { expectObject, readField, readVector4, writeVector4, type Vector4Data } from "@engine/serialization/values";
+import type { RenderDevice, ShaderHandle, UniformBinding } from "@engine/render/render_resources";
+import { createBuiltInShader, decodeBase64, type BuiltInShaderStageTargets } from "@engine/render/shader_source";
+import { Vector4 } from "@engine/math/Vector4";
 
 export class ShellGrassMaterial extends Material {
     public grassParams: Vector4 = new Vector4();

@@ -314,29 +314,7 @@ export class CoopNetworkManager extends BehaviourComponent {
     }
 
     private handleLobbyHotkeys(): void {
-        const input = this.node?.scene?.services.find(InputSystem) ?? null;
-        if (input === null) return;
-
-        if (input.isKeyPressed('KeyN')) {
-            this.isLobbyMenuOpen = !this.isLobbyMenuOpen;
-            if (this.player !== null) {
-                this.player.suppressVehiclePresets = this.isLobbyMenuOpen;
-            }
-        }
-        if (!this.isLobbyMenuOpen) return;
-
-        if (input.isKeyPressed('Escape')) {
-            this.isLobbyMenuOpen = false;
-            if (this.player !== null) this.player.suppressVehiclePresets = false;
-            return;
-        }
-        if (input.isKeyPressed('Digit1')) {
-            this.hostLanSession(this.defaultPort);
-        } else if (input.isKeyPressed('Digit2')) {
-            this.joinLanSession(this.joinAddress);
-        } else if (input.isKeyPressed('Digit3')) {
-            this.disconnectSession();
-        }
+        // LAN Co-Op Host / Join / Disconnect now live cleanly inside the [Esc] Pause Menu!
     }
 
     private pollNetworkEvents(): void {

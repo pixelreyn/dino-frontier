@@ -295,8 +295,8 @@ export class RemotePlayerAvatar extends BehaviourComponent {
         if (attackKind === 'none') return;
         this.attackAnimClock += dt;
         const impactDelay: number = attackKind === 'heavy'
-            ? 0.46
-            : (attackKind === 'light3' ? 0.30 : (attackKind === 'light2' ? 0.24 : 0.22));
+            ? 0.41
+            : (attackKind === 'light3' ? 0.47 : (attackKind === 'light2' ? 0.38 : 0.36));
         if (!this.attackBurstFired && this.attackAnimClock >= impactDelay) {
             this.attackBurstFired = true;
             this.spawnRemoteBurst(attackKind);
