@@ -1,14 +1,61 @@
 {
   "type": "ShellGrassMaterial",
   "shader": "assets/shaders/shell_grass.shaderasset",
+  "textures": {
+    "macroAlbedo": "assets/models/ranch/terrain/ranch_macro_albedo.png"
+  },
+  "samplers": {
+    "macroAlbedo": { "minFilter": "linear", "magFilter": "linear", "mipmapFilter": "linear", "wrapU": "clamp", "wrapV": "clamp" }
+  },
   "parameters": {
-    "grassParams": { "x": 0.54, "y": 0.24, "z": 46.0, "w": 86.0 },
-    "windParams": { "x": 1.65, "y": 0.17, "z": 0.12, "w": 0.075 },
-    "rootColor": { "x": 0.15, "y": 0.32, "z": 0.11, "w": 1.0 },
-    "tipColor": { "x": 0.32, "y": 0.62, "z": 0.18, "w": 1.0 },
-    "dryTipColor": { "x": 0.64, "y": 0.54, "z": 0.22, "w": 1.0 },
-    "rimColor": { "x": 0.72, "y": 0.88, "z": 0.36, "w": 0.14 },
-    "trampleBounds": { "x": 0.0, "y": 0.0, "z": 0.0125, "w": 0.0 }
+    "grassParams": {
+      "x": 0.62,
+      "y": 38.0,
+      "z": 74.0,
+      "w": 94.0
+    },
+    "windParams": {
+      "x": 1.85,
+      "y": 0.055,
+      "z": 0.26,
+      "w": 0.075
+    },
+    "rootColor": {
+      "x": 0.78,
+      "y": 0.84,
+      "z": 0.74,
+      "w": 1.0
+    },
+    "tipColor": {
+      "x": 0.14,
+      "y": 0.42,
+      "z": 0.042,
+      "w": 1.0
+    },
+    "dryTipColor": {
+      "x": 0.36,
+      "y": 0.26,
+      "z": 0.062,
+      "w": 1.0
+    },
+    "rimColor": {
+      "x": 0.46,
+      "y": 0.62,
+      "z": 0.14,
+      "w": 0.24
+    },
+    "trampleBounds": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.015625,
+      "w": 0.0
+    },
+    "worldBounds": {
+      "x": -800.0,
+      "y": -800.0,
+      "z": 0.000625,
+      "w": 0.000625
+    }
   },
   "state": {
     "blend": "opaque",

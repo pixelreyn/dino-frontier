@@ -13,6 +13,18 @@ import { PlayerNetSnapshot, SEAT_DRIVER, SEAT_PASSENGER } from './coop_protocol'
 
 const AXIS_Y: Vector3 = new Vector3(0.0, 1.0, 0.0);
 
+class RemoteBurstFx {
+    public node: Node;
+    public age: number = 0.0;
+    public duration: number;
+    public maxScale: number;
+    constructor(node: Node, duration: number, maxScale: number) {
+        this.node = node;
+        this.duration = duration;
+        this.maxScale = maxScale;
+    }
+}
+
 function wrapAngle(a: number): number {
     let r: number = a;
     while (r > Math.PI) r -= Math.PI * 2.0;
@@ -50,6 +62,11 @@ export class RemotePlayerAvatar extends BehaviourComponent {
     @skipSerialize() private readonly scratchRigPos: Vector3 = new Vector3();
     @skipSerialize() private readonly scratchRigRot: Quaternion = new Quaternion();
     @skipSerialize() private readonly scratchMount: Vector3 = new Vector3();
+    @skipSerialize() private readonly scratchTip: Vector3 = new Vector3();
+    @skipSerialize() private prevAttackKind: string = 'none';
+    @skipSerialize() private attackAnimClock: number = 0.0;
+    @skipSerialize() private attackBurstFired: boolean = false;
+    @skipSerialize() private readonly activeFx: RemoteBurstFx[] = [];
 
     public buildVisual(avatarVariant: string = 'm'): void {
         const owner = this.node;
@@ -152,13 +169,7 @@ export class RemotePlayerAvatar extends BehaviourComponent {
         }
 
         if (s.seatRole === SEAT_PASSENGER && this.rigNode !== null) {
-            // Ride visibly on the Safari Rig Passenger Roof-Bar Turret Platform!
-            getWorldPos(this.rigNode, this.scratchRigPos);
-            getWorldRot(this.rigNode, this.scratchRigRot);
-            this.scratchMount.set(0.0, 1.55, -0.45).applyQuaternion(this.scratchRigRot);
-            this.curX = this.scratchRigPos.x + this.scratchMount.x;
-            this.curY = this.scratchRigPos.y + this.scratchMount.y;
-            this.curZ = this.scratchRigPos.z + this.scratchMount.z;
+            // Yaw updates here; exact chassis lock happens in lateUpdate() AFTER SafariRig interpolation!
             this.curYaw = wrapAngle(this.curYaw + wrapAngle(s.aimYaw - this.curYaw) * (1.0 - Math.exp(-16.0 * safeDt)));
         } else {
             // Smooth exponential interpolation with snap guard for large teleports (>12m)
@@ -222,5 +233,104 @@ export class RemotePlayerAvatar extends BehaviourComponent {
                 m.hitWeight = s.hitWeight as HitWeight;
             }
         }
+
+        // Replicate P2's stun-rod impact burst VFX locally at their animated stun-rod head!
+        this.stepAttackVfx(safeDt, s.seatRole === SEAT_PASSENGER ? 'none' : s.attackKind);
+    }
+
+    public override lateUpdate(_dt: number): void {
+        const owner = this.node;
+        if (owner === null || !this.hasSnapshot || this.rigNode === null) return;
+        const s = this.targetSnap;
+        if (s.seatRole === SEAT_PASSENGER) {
+            // Lock 1:1 with the interpolated Safari Rig AFTER RigidBody3D / VehicleController3D update() (zero high-speed jitter!)
+            getWorldPos(this.rigNode, this.scratchRigPos);
+            getWorldRot(this.rigNode, this.scratchRigRot);
+            this.scratchMount.set(0.0, 1.55, -0.45).applyQuaternion(this.scratchRigRot);
+            this.curX = this.scratchRigPos.x + this.scratchMount.x;
+            this.curY = this.scratchRigPos.y + this.scratchMount.y;
+            this.curZ = this.scratchRigPos.z + this.scratchMount.z;
+            owner.transform.position.set(this.curX, this.curY, this.curZ);
+            this.qRot.setFromAxisAngle(AXIS_Y, this.curYaw);
+            owner.transform.rotation.copy(this.qRot);
+        } else if (s.seatRole === SEAT_DRIVER) {
+            getWorldPos(this.rigNode, this.scratchRigPos);
+            owner.transform.position.copy(this.scratchRigPos);
+        }
+    }
+
+    public override onDestroy(): void {
+        for (let i: number = 0; i < this.activeFx.length; i++) {
+            const fx = this.activeFx[i]!;
+            if (!fx.node.destroyed) fx.node.destroy();
+        }
+        this.activeFx.length = 0;
+    }
+
+    private stepAttackVfx(dt: number, attackKind: string): void {
+        // Animate & clean up active remote bursts
+        for (let i: number = this.activeFx.length - 1; i >= 0; i--) {
+            const fx = this.activeFx[i]!;
+            fx.age += dt;
+            const t: number = fx.age / fx.duration;
+            if (t >= 1.0) {
+                if (!fx.node.destroyed) fx.node.destroy();
+                this.activeFx.splice(i, 1);
+            } else {
+                const s: number = 0.22 + (fx.maxScale - 0.22) * Math.sin(t * Math.PI * 0.5);
+                fx.node.transform.scale.set(s, Math.max(0.20, 0.95 - t * 0.72), s);
+            }
+        }
+
+        if (attackKind !== this.prevAttackKind) {
+            // If a brief swing ended before its local impact timer fired, still trigger its burst cleanly!
+            if (this.prevAttackKind !== 'none' && !this.attackBurstFired) {
+                this.spawnRemoteBurst(this.prevAttackKind);
+            }
+            this.prevAttackKind = attackKind;
+            this.attackAnimClock = 0.0;
+            this.attackBurstFired = false;
+        }
+
+        if (attackKind === 'none') return;
+        this.attackAnimClock += dt;
+        const impactDelay: number = attackKind === 'heavy'
+            ? 0.46
+            : (attackKind === 'light3' ? 0.30 : (attackKind === 'light2' ? 0.24 : 0.22));
+        if (!this.attackBurstFired && this.attackAnimClock >= impactDelay) {
+            this.attackBurstFired = true;
+            this.spawnRemoteBurst(attackKind);
+        }
+    }
+
+    private spawnRemoteBurst(attackKind: string): void {
+        const owner = this.node;
+        const scene = owner?.scene ?? null;
+        if (owner === null || scene === null) return;
+
+        const isHeavy: boolean = attackKind === 'heavy';
+        const isFinisher: boolean = attackKind === 'light3';
+        let bx: number = this.curX + Math.sin(this.curYaw) * (isHeavy ? 1.85 : 1.35);
+        let by: number = isHeavy ? (this.curY - 0.65) : (this.curY + 0.15);
+        let bz: number = this.curZ + Math.cos(this.curYaw) * (isHeavy ? 1.85 : 1.35);
+
+        if (this.motion !== null && this.motion.getBatonHeadWorldPos(this.scratchTip)) {
+            bx = this.scratchTip.x;
+            by = isHeavy ? Math.max(this.curY - 0.82, this.scratchTip.y - 0.14) : (this.scratchTip.y - 0.14);
+            bz = this.scratchTip.z;
+        }
+
+        const n = new Node('Vfx_RemoteStunBurst');
+        n.transform.renderSpace = 'world';
+        n.transform.position.set(bx, by, bz);
+        n.transform.scale.set(0.22, 0.85, 0.22);
+        const m = n.addComponent(new Mesh3D());
+        m.asset = 'assets/models/props/stun_burst.glb';
+        m.castShadows = false;
+        m.receiveShadows = false;
+        const parent = owner.parent ?? (scene.roots.length > 0 ? scene.roots[0]! : null);
+        if (parent === null) return;
+        parent.addChild(n);
+        this.activeFx.push(new RemoteBurstFx(n, isHeavy ? 0.36 : 0.22, isHeavy ? 3.2 : (isFinisher ? 1.55 : 0.95)));
     }
 }

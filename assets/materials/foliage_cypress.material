@@ -1,0 +1,23 @@
+{
+  "type": "StylizedFoliageMaterial",
+  "shader": "assets/shaders/stylized_foliage.shaderasset",
+  "parameters": {
+    "barkColor": { "x": 0.11, "y": 0.088, "z": 0.056, "w": 0.48 },
+    "canopyDeepColor": { "x": 0.032, "y": 0.15, "z": 0.082, "w": 0.34 },
+    "canopyLitColor": { "x": 0.11, "y": 0.31, "z": 0.16, "w": 1.45 },
+    "rimAndSss": { "x": 0.24, "y": 0.44, "z": 0.26, "w": 0.30 },
+    "windParams": { "x": 1.15, "y": 0.18, "z": 0.06, "w": 0.040 }
+  },
+  "textures": {
+    "detailPack": "assets/models/ranch/instanced/foliage_detail_pack.png"
+  },
+  "samplers": {
+    "detailPack": { "minFilter": "linear", "magFilter": "linear", "mipmapFilter": "linear", "wrapU": "repeat", "wrapV": "repeat" }
+  },
+  "state": {
+    "blend": "opaque",
+    "cull": "front",
+    "depthTest": true,
+    "depthWrite": true
+  }
+}

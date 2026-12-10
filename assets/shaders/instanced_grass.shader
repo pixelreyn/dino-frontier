@@ -33,6 +33,11 @@ vertex {
         let bend: float = gust * material.windParams.y * tip * tip;
         let swayedWorld: vec4 = vec4(baseWorld.x + bend, baseWorld.y - abs(bend) * 0.18, baseWorld.z + bend * 0.55, 1.0);
 
+        let tPrev: float = (gate_frame.time - gate_frame.deltaTime) * material.windParams.x;
+        let prevGust: float = sin(tPrev + phase) * 0.72 + sin(tPrev * 1.9 + phase * 1.7) * 0.28;
+        let prevBend: float = prevGust * material.windParams.y * tip * tip;
+        gate_prevWorldPos = vec3(baseWorld.x + prevBend, baseWorld.y - abs(prevBend) * 0.18, baseWorld.z + prevBend * 0.55);
+
         let inorm: vec3 = inst0.xyz * normal.x + inst1.xyz * normal.y + inst2.xyz * normal.z;
         worldPos = swayedWorld.xyz;
         worldNorm = normalize(gate_object.worldNormalMatrix * normalize(inorm + vec3(0.0, 0.35, 0.0)));
@@ -50,8 +55,7 @@ fragment {
     @main
     fn main() {
         let rooted: vec3 = mix(bladeColor * 0.74, bladeColor * material.tipTint.rgb, tipFactor);
-        let vis: float = gateShadow(worldPos, worldNorm);
-        let lit: vec3 = gateLighting(rooted, worldPos, worldNorm) * mix(0.68, 1.0, vis);
+        let lit: vec3 = gateLighting(rooted, worldPos, worldNorm);
         return vec4(lit, 1.0);
     }
 }

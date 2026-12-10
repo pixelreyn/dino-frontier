@@ -502,12 +502,12 @@ const instancedFoliageRoot = makeNode('n_ranch_instanced_foliage', 'RanchInstanc
         instNode('n_inst_grass', 'Inst_SwayingGrass', 'grass_tuft.glb', false, 'assets/materials/instanced_grass.material'),
         instNode('n_inst_wildflower', 'Inst_Wildflowers', 'wildflower_clump.glb', false),
         instNode('n_inst_reed', 'Inst_ShorelineReeds', 'river_reed.glb', false),
-        instNode('n_inst_shrub', 'Inst_Shrubs', 'shrub_cluster.glb', true),
-        instNode('n_inst_acacia', 'Inst_SafariAcacias', 'safari_acacia.glb', true),
-        instNode('n_inst_cypress', 'Inst_SwampCypress', 'swamp_cypress.glb', true),
-        instNode('n_inst_redwood', 'Inst_GiantRedwoods', 'giant_redwood.glb', true),
-        instNode('n_inst_hoodoo', 'Inst_RedRockHoodoos', 'redrock_hoodoo.glb', true),
-        instNode('n_inst_basalt', 'Inst_BasaltColumns', 'basalt_column.glb', true),
+        instNode('n_inst_shrub', 'Inst_Shrubs', 'shrub_cluster.glb', true, 'assets/materials/foliage_shrub.material'),
+        instNode('n_inst_acacia', 'Inst_SafariAcacias', 'safari_acacia.glb', true, 'assets/materials/foliage_acacia.material'),
+        instNode('n_inst_cypress', 'Inst_SwampCypress', 'swamp_cypress.glb', true, 'assets/materials/foliage_cypress.material'),
+        instNode('n_inst_redwood', 'Inst_GiantRedwoods', 'giant_redwood.glb', true, 'assets/materials/foliage_redwood.material'),
+        instNode('n_inst_hoodoo', 'Inst_RedRockHoodoos', 'redrock_hoodoo.glb', true, 'assets/materials/rock_hoodoo.material'),
+        instNode('n_inst_basalt', 'Inst_BasaltColumns', 'basalt_column.glb', true, 'assets/materials/rock_basalt.material'),
     ],
 });
 
@@ -538,7 +538,8 @@ const horizonSkirtNode = makeNode('n_horizon_skirt', 'RanchHorizonSkirt', {
     ],
 });
 
-// Build 36 chunk Mesh3D nodes (`castShadows: false, receiveShadows: true` -> zero self-shadow acne!)
+// Build 36 chunk Mesh3D nodes (`castShadows: false, receiveShadows: true` -> zero self-shadow acne!
+// Shared `ranch_terrain.material` adds close-up 4-tap POM pebbles/fissures, triplanar cliff strata & micro-normals!)
 const terrainChunkNodes = chunkFiles.map((cf) =>
     makeNode(`n_rchunk_${cf.cx}_${cf.cz}`, `TerrainChunk_${cf.cx}_${cf.cz}`, {
         position: { x: Number(cf.centerX.toFixed(2)), y: 0, z: Number(cf.centerZ.toFixed(2)) },
@@ -547,6 +548,7 @@ const terrainChunkNodes = chunkFiles.map((cf) =>
                 asset: `assets/models/ranch/terrain/${cf.filename}`,
                 castShadows: false,
                 receiveShadows: true,
+                material: { path: 'assets/materials/ranch_terrain.material' },
             }),
         ],
     }),
@@ -955,13 +957,25 @@ const ranchScene = {
                     material: { path: 'assets/materials/shell_grass.material' },
                 }),
                 comp('c_shell_grass', 'RanchShellGrass', {
-                    shellCount: 16,
-                    maxGrassHeight: 0.54,
-                    bladeScale: 0.24,
-                    fadeStart: 46.0,
-                    fadeEnd: 86.0,
+                    maxGrassHeight: 0.62,
+                    nearFadeEnd: 38.0,
+                    fadeStart: 74.0,
+                    fadeEnd: 94.0,
                     trampleRecoverySeconds: 4.5,
                     shellMesh: 'c_shell_grass_mesh',
+                    midMesh: 'c_shell_grass_mid_mesh',
+                }),
+            ],
+            children: [
+                makeNode('n_ranch_grass_mid', 'RanchGrassMidRing', {
+                    components: [
+                        comp('c_shell_grass_mid_mesh', 'InstancedMesh3D', {
+                            asset: '',
+                            castShadows: false,
+                            receiveShadows: true,
+                            material: { path: 'assets/materials/shell_grass.material' },
+                        }),
+                    ],
                 }),
             ],
         }),

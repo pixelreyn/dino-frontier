@@ -1,0 +1,22 @@
+{
+  "type": "StylizedRockMaterial",
+  "shader": "assets/shaders/stylized_rock.shaderasset",
+  "parameters": {
+    "rockBaseColor": { "x": 0.065, "y": 0.068, "z": 0.082, "w": 0.44 },
+    "strataColor": { "x": 0.026, "y": 0.028, "z": 0.036, "w": 0.26 },
+    "capColor": { "x": 0.15, "y": 0.17, "z": 0.14, "w": 0.68 },
+    "rockParams": { "x": 1.75, "y": 0.32, "z": 0.85, "w": 0.42 }
+  },
+  "textures": {
+    "detailPack": "assets/models/ranch/instanced/foliage_detail_pack.png"
+  },
+  "samplers": {
+    "detailPack": { "minFilter": "linear", "magFilter": "linear", "mipmapFilter": "linear", "wrapU": "repeat", "wrapV": "repeat" }
+  },
+  "state": {
+    "blend": "opaque",
+    "cull": "front",
+    "depthTest": true,
+    "depthWrite": true
+  }
+}

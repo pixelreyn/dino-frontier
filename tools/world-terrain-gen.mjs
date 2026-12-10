@@ -521,6 +521,191 @@ function paintChunkAlbedo(world, x0, z0, chunkSize, texSize) {
     return encodeRgbPng(texSize, texSize, rgb);
 }
 
+/**
+ * Bakes 3 static world & tileable detail PNGs for `ranch_terrain.shader` (POM + detail-normal perturbation):
+ * - `ranch_macro_albedo.png` (1536x1536 RGB): seamless full-world painted biome/road/strata albedo
+ * - `ranch_surface_splat.png` (1024x1024 RGB): R = road mask, G = cliff/rock mask, B = road tire-rut / wetness
+ * - `terrain_detail_height.png` (512x512 seamless tileable RGB):
+ *      R = packed dirt road + pebbles + dry micro-fissures heightmap (for 4-tap POM + normal bump)
+ *      G = sedimentary cliff rock strata + angular fracture crevices heightmap (for triplanar cliff bump)
+ *      B = organic meadow earth loam & root soil micro-heightmap
+ */
+export function bakeWorldTerrainShaderTextures(world, outModelDir) {
+    fs.mkdirSync(outModelDir, { recursive: true });
+    const half = world.half;
+    const worldSize = half * 2;
+    const seed = world.spec.seed ?? 4207;
+
+    // 1. Seamless world-wide macro albedo (1536x1536 -> ~1.04m/texel across 1600m world)
+    const macroPng = paintChunkAlbedo(world, -half, -half, worldSize, 1536);
+    const macroPath = path.join(outModelDir, 'ranch_macro_albedo.png');
+    fs.writeFileSync(macroPath, macroPng);
+
+    // 2. Seamless world-wide surface splat (1024x1024 RGB: R=road, G=cliff/rock, B=roadRut/wetness)
+    const splatSize = 1024;
+    const splatRgb = new Uint8Array(splatSize * splatSize * 3);
+    const step = worldSize / (splatSize - 1);
+    const hGrid = new Float32Array((splatSize + 2) * (splatSize + 2));
+    for (let j = -1; j <= splatSize; j++) {
+        const z = -half + j * step;
+        for (let i = -1; i <= splatSize; i++) {
+            const x = -half + i * step;
+            hGrid[(j + 1) * (splatSize + 2) + (i + 1)] = world.sampleHeight(x, z);
+        }
+    }
+    for (let j = 0; j < splatSize; j++) {
+        const z = -half + j * step;
+        for (let i = 0; i < splatSize; i++) {
+            const x = -half + i * step;
+            const s = world.sample(x, z);
+            const hL = hGrid[(j + 1) * (splatSize + 2) + i];
+            const hR = hGrid[(j + 1) * (splatSize + 2) + (i + 2)];
+            const hD = hGrid[j * (splatSize + 2) + (i + 1)];
+            const hU = hGrid[(j + 2) * (splatSize + 2) + (i + 1)];
+            const slope = Math.hypot((hR - hL) / (2 * step), (hU - hD) / (2 * step));
+
+            const cliffT = smoothstep(0.32, 0.70, slope);
+            const roadW = clamp(s.roadBlend * (1.0 - cliffT * 0.65), 0.0, 1.0);
+            // Smooth twin wheel-rut band on roads (peaks around |roadDistNorm - 0.42| < 0.22)
+            const rutDist = Math.abs(s.roadDistNorm - 0.42);
+            const roadRut = roadW * (1.0 - smoothstep(0.06, 0.24, rutDist));
+            const wetT = clamp(Math.max(s.bankWetness * 0.85, smoothstep(0.0, 0.55, s.waterDepth)), 0.0, 1.0);
+            const extraB = clamp(Math.max(roadRut * 0.9, wetT * 0.85), 0.0, 1.0);
+
+            const o = (j * splatSize + i) * 3;
+            splatRgb[o]     = clamp(Math.round(roadW * 255), 0, 255);
+            splatRgb[o + 1] = clamp(Math.round(cliffT * 255), 0, 255);
+            splatRgb[o + 2] = clamp(Math.round(extraB * 255), 0, 255);
+        }
+    }
+    const splatPath = path.join(outModelDir, 'ranch_surface_splat.png');
+    fs.writeFileSync(splatPath, encodeRgbPng(splatSize, splatSize, splatRgb));
+
+    // 3. Seamless tileable 512x512 detail heightmap (R=dirt road + pebbles, G=rock strata, B=meadow soil)
+    const dSize = 512;
+    const dCount = dSize * dSize;
+    const dirtH = new Float32Array(dCount);
+    const rockH = new Float32Array(dCount);
+    const soilH = new Float32Array(dCount);
+
+    // Deterministic seamless periodic noise helpers (exact tile wrap across 0..dSize!)
+    const tileHash = (ix, iy, p, sOff) => {
+        const wx = ((ix % p) + p) % p;
+        const wy = ((iy % p) + p) % p;
+        let h = (Math.imul(wx, 374761393) + Math.imul(wy, 668265263) + Math.imul(sOff, 1442695041)) | 0;
+        h = Math.imul(h ^ (h >>> 13), 1274126177);
+        return ((h ^ (h >>> 16)) >>> 0) / 4294967296.0;
+    };
+    const tileNoise = (u, v, period, sOff) => {
+        const fx = u * period;
+        const fy = v * period;
+        const ix = Math.floor(fx);
+        const iy = Math.floor(fy);
+        const tx = fx - ix;
+        const ty = fy - iy;
+        const sx = tx * tx * (3.0 - 2.0 * tx);
+        const sy = ty * ty * (3.0 - 2.0 * ty);
+        const a = tileHash(ix, iy, period, sOff);
+        const b = tileHash(ix + 1, iy, period, sOff);
+        const c = tileHash(ix, iy + 1, period, sOff);
+        const d = tileHash(ix + 1, iy + 1, period, sOff);
+        return (a + (b - a) * sx) + ((c + (d - c) * sx) - (a + (b - a) * sx)) * sy;
+    };
+    const tileFbm = (u, v, basePeriod, octaves, sOff) => {
+        let sum = 0.0;
+        let amp = 0.5;
+        let norm = 0.0;
+        let p = basePeriod;
+        for (let o = 0; o < octaves; o++) {
+            sum += tileNoise(u, v, p, sOff + o * 73) * amp;
+            norm += amp;
+            p *= 2;
+            amp *= 0.5;
+        }
+        return sum / norm;
+    };
+
+    for (let y = 0; y < dSize; y++) {
+        const v = y / dSize;
+        for (let x = 0; x < dSize; x++) {
+            const u = x / dSize;
+            const idx = y * dSize + x;
+
+            // R: Packed dirt road base undulation + gritty gravel grain + dry micro-cracks
+            const baseDirt = tileFbm(u, v, 6, 4, seed + 11);
+            const fineGrit = tileFbm(u, v, 32, 3, seed + 41);
+            const crackField = Math.abs(tileFbm(u, v, 10, 3, seed + 89) - 0.5);
+            const crackCarve = 1.0 - smoothstep(0.0, 0.045, crackField);
+            dirtH[idx] = clamp(0.38 + baseDirt * 0.30 + (fineGrit - 0.5) * 0.18 - crackCarve * 0.24, 0.04, 0.82);
+
+            // G: Sedimentary horizontal rock strata ledges + angular fracture crevices
+            const warp = (tileFbm(u, v, 4, 3, seed + 131) - 0.5) * 0.16;
+            const strataWave = Math.sin((v + warp) * Math.PI * 2.0 * 7.0) * 0.5 + 0.5;
+            const strataShelf = smoothstep(0.18, 0.82, strataWave);
+            const rockBlocks = tileFbm(u, v, 8, 4, seed + 173);
+            const rockCracks = 1.0 - smoothstep(0.0, 0.055, Math.abs(tileFbm(u, v, 12, 3, seed + 211) - 0.5));
+            rockH[idx] = clamp(0.24 + strataShelf * 0.34 + rockBlocks * 0.36 - rockCracks * 0.32, 0.02, 0.98);
+
+            // B: Organic meadow soil clumps & fine earthy loam under grass
+            const soilMacro = tileFbm(u, v, 8, 4, seed + 257);
+            const soilMicro = tileFbm(u, v, 28, 3, seed + 307);
+            soilH[idx] = clamp(0.28 + soilMacro * 0.42 + (soilMicro - 0.5) * 0.24, 0.05, 0.95);
+        }
+    }
+
+    // Stamp 620 smooth embedded savanna pebbles & gravel stones onto Dirt Road heightmap (seamless wrap!)
+    let rng = (seed ^ 0x5bd1e995) >>> 0;
+    const nextRand = () => {
+        rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0;
+        return rng / 4294967296.0;
+    };
+    for (let p = 0; p < 620; p++) {
+        const cx = nextRand() * dSize;
+        const cy = nextRand() * dSize;
+        const ang = nextRand() * Math.PI * 2.0;
+        const rx = 2.0 + Math.pow(nextRand(), 1.65) * 6.5; // Mix of tiny grit & smooth 4-6cm road pebbles
+        const ry = rx * (0.58 + nextRand() * 0.38);
+        const peak = 0.62 + nextRand() * 0.36;
+        const cosA = Math.cos(-ang);
+        const sinA = Math.sin(-ang);
+        const ir = Math.ceil(rx + 2);
+        const ix0 = Math.floor(cx);
+        const iy0 = Math.floor(cy);
+        for (let dy = -ir; dy <= ir; dy++) {
+            const py = ((iy0 + dy) % dSize + dSize) % dSize;
+            const fy = (iy0 + dy + 0.5) - cy;
+            for (let dx = -ir; dx <= ir; dx++) {
+                const px = ((ix0 + dx) % dSize + dSize) % dSize;
+                const fx = (ix0 + dx + 0.5) - cx;
+                const lx = (fx * cosA - fy * sinA) / rx;
+                const ly = (fx * sinA + fy * cosA) / ry;
+                const d2 = lx * lx + ly * ly;
+                if (d2 < 1.0) {
+                    // Rounded smooth river-pebble dome with tiny recessed dirt ring right around base
+                    const dome = peak * Math.sqrt(1.0 - d2);
+                    const idx = py * dSize + px;
+                    if (dome > dirtH[idx]) dirtH[idx] = dome;
+                } else if (d2 < 1.38) {
+                    const idx = py * dSize + px;
+                    dirtH[idx] = Math.max(0.05, dirtH[idx] - 0.07 * (1.0 - (d2 - 1.0) / 0.38));
+                }
+            }
+        }
+    }
+
+    const detailRgb = new Uint8Array(dCount * 3);
+    for (let i = 0; i < dCount; i++) {
+        const o = i * 3;
+        detailRgb[o]     = clamp(Math.round(dirtH[i] * 255), 0, 255);
+        detailRgb[o + 1] = clamp(Math.round(rockH[i] * 255), 0, 255);
+        detailRgb[o + 2] = clamp(Math.round(soilH[i] * 255), 0, 255);
+    }
+    const detailPath = path.join(outModelDir, 'terrain_detail_height.png');
+    fs.writeFileSync(detailPath, encodeRgbPng(dSize, dSize, detailRgb));
+
+    return { macroPath, splatPath, detailPath };
+}
+
 // ============================================================================
 // 6. Textured Chunk GLB Writer (Terrain + Optional Translucent Water Plane)
 // ============================================================================
@@ -1163,10 +1348,11 @@ export function bakeChunkedWorld(spec, outModelDir, outDataTsPath) {
         }
     }
 
-    // Bake dedicated smooth water planes & 360° horizon mountain skirt
+    // Bake dedicated smooth water planes, 360° horizon mountain skirt & POM/detail terrain shader textures!
     const waterFiles = bakeDedicatedWaterPlanes(world, path.join(outModelDir, 'water'));
     const horizonPath = path.join(outModelDir, 'horizon_skirt.glb');
     bakeHorizonSkirt(world, horizonPath);
+    const shaderTextures = bakeWorldTerrainShaderTextures(world, outModelDir);
 
     // 1. Export EXACT 1:1 visual-mesh resolution binary heightfield (`GTHF` .bin) for native HeightfieldCollider3D.dataAsset!
     //    6 chunks * 48 cells + 1 = 289x289 vertices @ 5.5556m — bit-for-bit identical to every chunk vertex & quad diagonal!

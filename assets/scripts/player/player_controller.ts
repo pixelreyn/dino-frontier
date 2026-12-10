@@ -212,16 +212,12 @@ export class PlayerController extends BehaviourComponent {
             this.sampleLocalInput(dt);
         }
 
-        // Phase-lock player visual, 3D Lock-On Reticle & on-foot/passenger camera using exact Time.fixedAlpha before render()!
+        // Phase-lock on-foot visual & camera using exact Time.fixedAlpha before render()!
+        // (Passenger Roof-Bar Turret mount & camera run in lateUpdate() AFTER RigidBody3D / VehicleController3D interpolation!)
         const time = this.services.find(Time);
         const alpha: number = time !== null ? clamp(time.fixedAlpha, 0.0, 1.0) : 1.0;
 
-        if (this.isPassenger && this.mainCameraNode !== null && this.node !== null) {
-            this.vehicle?.stepPassengerMount(this.node, this.camYaw);
-            if (!this.droneCameraActive) {
-                this.updatePassengerCamera(dt);
-            }
-        } else if (!this.isSeated && this.mainCameraNode !== null && this.node !== null) {
+        if (!this.isSeated && !this.isPassenger) {
             this.movement?.applyVisualInterpolation(alpha);
             if (!this.droneCameraActive) {
                 this.updateOnFootCamera(dt, alpha);
@@ -324,6 +320,16 @@ export class PlayerController extends BehaviourComponent {
                     anim.hitWeight = hb !== null ? hb.hitWeight : 'none';
                     anim.hitProgress = hb !== null ? hb.hitStunProgress : 0.0;
                 }
+            }
+        }
+    }
+
+    public override lateUpdate(dt: number): void {
+        if (this.isPassenger && this.node !== null) {
+            // Runs AFTER RigidBody3D.update() / VehicleController3D.update() so Passenger & Camera lock 1:1 with the interpolated Safari Rig!
+            this.vehicle?.stepPassengerMount(this.node, this.camYaw);
+            if (!this.droneCameraActive && this.mainCameraNode !== null) {
+                this.updatePassengerCamera(dt);
             }
         }
     }
@@ -675,7 +681,7 @@ export class PlayerController extends BehaviourComponent {
         cam.transform.rotation.copy(this.lookQuat);
     }
 
-    private updatePassengerCamera(dt: number): void {
+    private updatePassengerCamera(_dt: number): void {
         const cam = this.mainCameraNode;
         const node = this.node;
         if (cam === null || node === null) return;
@@ -691,19 +697,10 @@ export class PlayerController extends BehaviourComponent {
             pwp.y + 1.15 - Math.sin(this.camPitch) * 4.0,
             pwp.z + Math.cos(this.camYaw) * 8.0,
         );
-        if (!this.camInitialized) {
-            this.camPos.set(desiredX, desiredY, desiredZ);
-            this.smoothedLookTarget.copy(this.lookTarget);
-            this.camInitialized = true;
-        } else {
-            const a: number = 1.0 - Math.exp(-22.0 * dt);
-            this.camPos.x += (desiredX - this.camPos.x) * a;
-            this.camPos.y += (desiredY - this.camPos.y) * a;
-            this.camPos.z += (desiredZ - this.camPos.z) * a;
-            this.smoothedLookTarget.x += (this.lookTarget.x - this.smoothedLookTarget.x) * a;
-            this.smoothedLookTarget.y += (this.lookTarget.y - this.smoothedLookTarget.y) * a;
-            this.smoothedLookTarget.z += (this.lookTarget.z - this.smoothedLookTarget.z) * a;
-        }
+        // Rigidly lock camera anchor to the interpolated Passenger mount (zero high-speed spring lag/jitter!)
+        this.camPos.set(desiredX, desiredY, desiredZ);
+        this.smoothedLookTarget.copy(this.lookTarget);
+        this.camInitialized = true;
         cam.transform.position.copy(this.camPos);
         this.buildLookAtRotation(this.camPos, this.smoothedLookTarget, this.lookQuat);
         cam.transform.rotation.copy(this.lookQuat);

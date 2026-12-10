@@ -16,74 +16,75 @@ import { VehicleManager } from '../managers/vehicle_manager';
 import { RANCH_WORLD_HALF } from './ranch_terrain_data';
 import { RanchTerrainPhysics } from './ranch_terrain_physics';
 
-const TERRAIN_CELL: number = 1600.0 / 288.0; // Exact 5.5556m cell of ranch_heightfield.bin & chunk_x_z.glb!
-const PATCH_STEP: number = TERRAIN_CELL * 0.5; // Exact 2.7778m half-cell (every 2nd vert lands bit-for-bit on terrain vertex!)
-const PATCH_QUADS: number = 64; // 64x64 quads = 177.8m x 177.8m carpet around camera (89m radius!)
-const PATCH_VERTS_SIDE: number = PATCH_QUADS + 1;
-const PATCH_VERT_COUNT: number = PATCH_VERTS_SIDE * PATCH_VERTS_SIDE;
-const PATCH_INDEX_COUNT: number = PATCH_QUADS * PATCH_QUADS * 6;
+const NEAR_CELL_STEP: number = 1.32; // World-locked jittered grid spacing for close-up curved 3-seg patches
+const NEAR_RADIUS: number = 38.0; // Near ring outer fade radius (m)
+const NEAR_BLADES_PER_PATCH: number = 64; // 64 wide curved 3-seg stylized blades per patch (192 tris)
+const NEAR_PATCH_RADIUS: number = 1.48; // 2.96m diameter -> >50% overlap across adjacent 1.32m cells (zero bald gaps!)
 
-const PATTERN_SIZE: number = 256;
+const MID_CELL_STEP: number = 2.64; // World-locked jittered grid spacing for mid-range 1-tri patches
+const MID_BLADES_PER_PATCH: number = 72; // 72 wide 1-tri stylized blades per patch (72 tris -> lush seamless density!)
+const MID_PATCH_RADIUS: number = 2.55; // 5.10m diameter -> generous overlap at mid range!
+
 const TRAMPLE_SIZE: number = 128;
-const TRAMPLE_WORLD_SIZE: number = 80.0; // 0.625m per texel around player/Rig (40m radius!)
+const TRAMPLE_WORLD_SIZE: number = 64.0; // 0.50m crisp texel resolution around player/Rig (32m radius!)
 const TRAMPLE_TEXEL_SIZE: number = TRAMPLE_WORLD_SIZE / TRAMPLE_SIZE;
 
 function clamp(v: number, lo: number, hi: number): number {
     return v < lo ? lo : (v > hi ? hi : v);
 }
 
+function hash2D(ix: number, iz: number, salt: number): number {
+    let h: number = Math.imul(ix, 374761393) ^ Math.imul(iz, 668265263) ^ Math.imul(salt, 1442695041);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296.0;
+}
+
 /**
- * Dino Frontier — Stylized Multi-Layer Shell-Textured Grass Carpet + Live Trample Trails.
+ * Dino Frontier — 2-Tier GPU-Instanced Curved Multi-Blade Stylized Grass Carpet + Live Trample Trails.
  *
- * Renders an entire lush 133m x 133m meadow carpet around the active camera in **1 single
- * GPU-instanced draw call** (`InstancedMesh3D` x 14 shells) with:
- * - Exact 1:1 half-cell conformity to `ranch_heightfield.bin` (zero floating/buried grass!)
- * - Clean automatic road, water, cliff, Lodge, Garage & Holding Pad masking
- * - Biome-reactive emerald meadow vs golden savanna tip tints
- * - Sweeping dual-wave wind shear, root AO, sun-grazed rim sheen & real-time Gate shadow reception
- * - Live rolling 128x128 `trampleMap` for persistent Safari Rig tire ruts, Wrangler footsteps & Ranch dinos!
+ * Uses opaque wide curved BotW/Genshin/Slime-Rancher multi-blade patches (ZERO alpha-test `discard`,
+ * 100% TAA-clean with exact per-vertex `gate_prevWorldPos` motion vectors!):
+ * - Near Ring (`0..38m`): ~2,000 overlapping 64-blade curved 3-seg patches (~128,000 blades, 1 draw call)
+ * - Mid Ring (`27..94m`): ~2,400 overlapping 42-blade wide 1-tri patches (~100,000 blades, 1 draw call)
+ * - Exact terrain-matched roots via vertex-stage `ranch_macro_albedo.png` sampling
+ * - Live rolling 128x128 `trampleMap` for Safari Rig tire tracks, Wrangler footsteps, Ranch dinos & building clearances!
  */
 @serializable()
 export class RanchShellGrass extends BehaviourComponent {
-    @property({ group: 'Shells', min: 6, max: 20, step: 1, tooltip: 'Number of extruded grass shells (1 draw call total).' })
-    public shellCount: number = 16;
+    @property({ group: 'Grass', min: 0.35, max: 1.5, step: 0.05, tooltip: 'Overall blade height multiplier (0.62 = ankle/shin height ranch grass).' })
+    public maxGrassHeight: number = 0.62;
 
-    @property({ group: 'Shells', min: 0.15, max: 0.85, step: 0.02, tooltip: 'Maximum lush grass blade height in meters.' })
-    public maxGrassHeight: number = 0.54;
+    @property({ group: 'Grass', min: 24.0, max: 52.0, step: 2.0, tooltip: 'Outer distance of the high-detail curved 3-seg Near Ring (m).' })
+    public nearFadeEnd: number = 38.0;
 
-    @property({ group: 'Shells', min: 0.10, max: 0.60, step: 0.02, tooltip: 'World-space blade clump pattern frequency.' })
-    public bladeScale: number = 0.24;
+    @property({ group: 'Grass', min: 48.0, max: 96.0, step: 2.0, tooltip: 'Distance where Mid Ring begins tapering into terrain (m).' })
+    public fadeStart: number = 74.0;
 
-    @property({ group: 'Shells', min: 24.0, max: 80.0, step: 2.0, tooltip: 'Distance from camera where grass begins tapering down (m).' })
-    public fadeStart: number = 46.0;
-
-    @property({ group: 'Shells', min: 40.0, max: 110.0, step: 2.0, tooltip: 'Distance from camera where grass blends seamlessly into terrain (m).' })
-    public fadeEnd: number = 86.0;
+    @property({ group: 'Grass', min: 64.0, max: 120.0, step: 2.0, tooltip: 'Distance where Mid Ring finishes blending into terrain (m).' })
+    public fadeEnd: number = 94.0;
 
     @property({ group: 'Trample', min: 1.5, max: 10.0, step: 0.5, tooltip: 'Seconds for trampled tire ruts & footsteps to spring back up.' })
     public trampleRecoverySeconds: number = 4.5;
 
-    @property({ group: 'Mesh', tooltip: 'Sibling or target InstancedMesh3D component using shell_grass.material.' })
+    @property({ group: 'Mesh', tooltip: 'Near-ring InstancedMesh3D using shell_grass.material.' })
     public shellMesh: InstancedMesh3D | null = null;
 
-    // Reusable CPU buffers for zero-GC patch regeneration
-    @skipSerialize() private positions: Float32Array = new Float32Array(PATCH_VERT_COUNT * 3);
-    @skipSerialize() private normals: Float32Array = new Float32Array(PATCH_VERT_COUNT * 3);
-    @skipSerialize() private uvs: Float32Array = new Float32Array(PATCH_VERT_COUNT * 2);
-    @skipSerialize() private colors: Float32Array = new Float32Array(PATCH_VERT_COUNT * 4);
-    @skipSerialize() private indices: Uint32Array = new Uint32Array(PATCH_INDEX_COUNT);
-    @skipSerialize() private indicesBuilt: boolean = false;
+    @property({ group: 'Mesh', tooltip: 'Mid-ring InstancedMesh3D using shell_grass.material.' })
+    public midMesh: InstancedMesh3D | null = null;
 
-    @skipSerialize() private snappedOriginX: number = 1e9;
-    @skipSerialize() private snappedOriginZ: number = 1e9;
+    @skipSerialize() private nearMeshBuilt: boolean = false;
+    @skipSerialize() private midMeshBuilt: boolean = false;
+    @skipSerialize() private nearSnapX: number = 1e9;
+    @skipSerialize() private nearSnapZ: number = 1e9;
+    @skipSerialize() private midSnapX: number = 1e9;
+    @skipSerialize() private midSnapZ: number = 1e9;
     @skipSerialize() private builtWithBinaryHf: boolean = false;
-    @skipSerialize() private shellsConfigured: boolean = false;
 
-    // Procedural GPU textures
+    // Procedural GPU trample texture
     @skipSerialize() private ownedDevice: RenderDevice | null = null;
-    @skipSerialize() private grassPatternTex: TextureHandle | null = null;
     @skipSerialize() private trampleTex: TextureHandle | null = null;
-    @skipSerialize() private texturesBoundToMat: ShellGrassMaterial | null = null;
+    @skipSerialize() private boundNearMat: ShellGrassMaterial | null = null;
+    @skipSerialize() private boundMidMat: ShellGrassMaterial | null = null;
 
     // Rolling 128x128 CPU trample trail grid (float buffers for silky decay + u8 upload buffer)
     @skipSerialize() private trampleCrush: Float32Array = new Float32Array(TRAMPLE_SIZE * TRAMPLE_SIZE);
@@ -112,25 +113,24 @@ export class RanchShellGrass extends BehaviourComponent {
 
     public override awake(): void {
         this.bindSceneHeightfield();
-        this.ensureIndices();
     }
 
     public override onEnable(): void {
         this.bindSceneHeightfield();
-        this.ensureIndices();
         this.ensureGpuTextures();
-        this.configureShellInstances();
-        this.rebuildPatchCenteredAt(-12.0, -290.0, true);
+        this.ensurePatchMeshes();
+        this.rebuildRingsCenteredAt(-12.0, -290.0, true);
     }
 
     public override prepareEditorPreview(): Promise<string> | null {
         this.ensureGpuTextures();
-        const mesh = this.resolveShellMesh();
-        if (mesh === null) return null;
-        return mesh.materialReady().then(() => {
-            this.bindMaterialTextures(false);
-            return '';
-        }, () => {
+        const near = this.resolveShellMesh();
+        const mid = this.resolveMidMesh();
+        const promises: Promise<void>[] = [];
+        if (near !== null) promises.push(near.materialReady().then(() => {}, () => {}));
+        if (mid !== null) promises.push(mid.materialReady().then(() => {}, () => {}));
+        if (promises.length === 0) return null;
+        return Promise.all(promises).then(() => {
             this.bindMaterialTextures(false);
             return '';
         });
@@ -141,13 +141,13 @@ export class RanchShellGrass extends BehaviourComponent {
         if (hf !== null && hf.dataAsset.length > 0) {
             RanchTerrainPhysics.binaryReady = true;
         }
-        this.ensureIndices();
         this.ensureGpuTextures();
-        this.shellsConfigured = false;
-        this.configureShellInstances();
+        this.nearMeshBuilt = false;
+        this.midMeshBuilt = false;
+        this.ensurePatchMeshes();
         this.bindMaterialTextures(false);
         this.uploadEditorPreviewClearances();
-        this.rebuildPatchCenteredAt(-18.0, -290.0, true);
+        this.rebuildRingsCenteredAt(-12.0, -290.0, true, true);
     }
 
     public override onEditorPreviewRelease(): void {
@@ -166,12 +166,12 @@ export class RanchShellGrass extends BehaviourComponent {
         const safeDt: number = Number.isFinite(dt) && dt > 0.0 ? Math.min(dt, 0.1) : 1.0 / 60.0;
         this.resolveRefs();
         this.ensureGpuTextures();
-        this.configureShellInstances();
+        this.ensurePatchMeshes();
 
         const mesh = this.resolveShellMesh();
         if (mesh === null) return;
 
-        // Bind procedural grassPattern + trampleMap once ShellGrassMaterial finishes async loading!
+        // Bind live trampleMap once ShellGrassMaterial finishes async loading (preserving macroAlbedo!)
         this.bindMaterialTextures(true);
 
         // Determine active camera / actor focus center in world XZ
@@ -187,10 +187,9 @@ export class RanchShellGrass extends BehaviourComponent {
             focusZ = pp.z;
         }
 
-        // Re-snap terrain-conformed base patch ONLY when focus crosses a 5.556m terrain cell boundary or binary HF finishes loading!
         const binReady: boolean = RanchTerrainPhysics.isBinaryHeightfieldReady();
         const forceRebuild: boolean = binReady && !this.builtWithBinaryHf;
-        this.rebuildPatchCenteredAt(focusX, focusZ, forceRebuild);
+        this.rebuildRingsCenteredAt(focusX, focusZ, forceRebuild);
 
         // Step live interactive trample trail grid (Safari Rig wheels + Wrangler boots + Ranch dinos!)
         this.stepTrampleMap(safeDt, focusX, focusZ);
@@ -202,6 +201,20 @@ export class RanchShellGrass extends BehaviourComponent {
             this.shellMesh = this.node.getComponent(InstancedMesh3D);
         }
         return this.shellMesh;
+    }
+
+    private resolveMidMesh(): InstancedMesh3D | null {
+        if (this.midMesh !== null && !this.midMesh.destroyed) return this.midMesh;
+        if (this.node !== null) {
+            for (let i: number = 0; i < this.node.children.length; i++) {
+                const c = this.node.children[i]!.getComponent(InstancedMesh3D);
+                if (c !== null && c !== this.shellMesh) {
+                    this.midMesh = c;
+                    return c;
+                }
+            }
+        }
+        return this.midMesh;
     }
 
     private bindSceneHeightfield(): HeightfieldCollider3D | null {
@@ -305,74 +318,222 @@ export class RanchShellGrass extends BehaviourComponent {
         return null;
     }
 
-    private ensureIndices(): void {
-        if (this.indicesBuilt) return;
-        this.indicesBuilt = true;
-        let ptr: number = 0;
-        for (let rz: number = 0; rz < PATCH_QUADS; rz++) {
-            for (let cx: number = 0; cx < PATCH_QUADS; cx++) {
-                const i00: number = rz * PATCH_VERTS_SIDE + cx;
-                const i10: number = i00 + 1;
-                const i01: number = i00 + PATCH_VERTS_SIDE;
-                const i11: number = i01 + 1;
-                // Exact same (0,0)->(1,1) diagonal split as world-terrain-gen.mjs & HeightfieldCollider3D!
-                this.indices[ptr++] = i00;
-                this.indices[ptr++] = i11;
-                this.indices[ptr++] = i10;
-                this.indices[ptr++] = i00;
-                this.indices[ptr++] = i01;
-                this.indices[ptr++] = i11;
-            }
+    private ensurePatchMeshes(): void {
+        const near = this.resolveShellMesh();
+        if (near !== null && !this.nearMeshBuilt) {
+            near.castShadows = false;
+            near.receiveShadows = true;
+            this.buildCurvedNearPatchGeometry(near);
+            this.nearMeshBuilt = true;
+        }
+        const mid = this.resolveMidMesh();
+        if (mid !== null && !this.midMeshBuilt) {
+            mid.castShadows = false;
+            mid.receiveShadows = true;
+            this.buildWideMidPatchGeometry(mid);
+            this.midMeshBuilt = true;
         }
     }
 
-    private configureShellInstances(): void {
-        const mesh = this.resolveShellMesh();
-        if (mesh === null || this.shellsConfigured) return;
-        const count: number = Math.max(6, Math.min(20, Math.round(this.shellCount)));
-        mesh.castShadows = false;
-        mesh.receiveShadows = true;
-        mesh.setInstanceCapacity(count);
-        mesh.setInstanceCount(count);
-        for (let i: number = 0; i < count; i++) {
-            // Draw shells top-down (highest -> lowest) so hardware Early-Z rejects lower shells behind upper blades.
-            const layer: number = count - 1 - i;
-            const lin: number = (layer + 1) / count;
-            const h: number = Math.pow(lin, 1.08);
-            mesh.setInstanceTransformRaw(i, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0);
-            mesh.setInstanceColor(i, h, layer / count, 0.0, 1.0);
+    /**
+     * Builds the close-up multi-blade patch (`64` wide curved 3-segment BotW/Genshin blades = 192 tris)
+     * using a Vogel golden-angle spiral so coverage across the 2.96m patch is lush & seamless.
+     */
+    private buildCurvedNearPatchGeometry(mesh: InstancedMesh3D): void {
+        const bladeCount: number = NEAR_BLADES_PER_PATCH;
+        const vertsPerBlade: number = 5;
+        const idxPerBlade: number = 9; // 3 triangles (root quad + tapered curved tip)
+        const positions = new Float32Array(bladeCount * vertsPerBlade * 3);
+        const normals = new Float32Array(bladeCount * vertsPerBlade * 3);
+        const uvs = new Float32Array(bladeCount * vertsPerBlade * 2);
+        const colors = new Float32Array(bladeCount * vertsPerBlade * 4);
+        const indices = new Uint32Array(bladeCount * idxPerBlade);
+
+        let rng: number = 0x51a7c3d9;
+        const nextRand = (): number => {
+            rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0;
+            return rng / 4294967296.0;
+        };
+
+        for (let b: number = 0; b < bladeCount; b++) {
+            // Vogel sunflower disk scatter -> ultra-even density with zero artificial clumping or grid lines!
+            const frac: number = (b + 0.5) / bladeCount;
+            const rNorm: number = Math.sqrt(frac);
+            const r: number = clamp(rNorm * NEAR_PATCH_RADIUS + (nextRand() - 0.5) * 0.16, 0.04, NEAR_PATCH_RADIUS);
+            const ang: number = b * 2.39996323 + (nextRand() - 0.5) * 0.45;
+            const bx: number = Math.cos(ang) * r;
+            const bz: number = Math.sin(ang) * r;
+
+            // Random 360-degree blade facing so every camera angle sees full curved wide faces!
+            const yaw: number = nextRand() * Math.PI * 2.0;
+            const dirX: number = Math.cos(yaw);
+            const dirZ: number = Math.sin(yaw);
+            const sideX: number = -dirZ;
+            const sideZ: number = dirX;
+
+            // Two-tier heights: 55% lush wide understory (hides ground straight down) + 45% tall arched meadow blades!
+            const isHero: boolean = (b % 9) < 4;
+            const h: number = isHero ? (0.44 + nextRand() * 0.24) : (0.25 + nextRand() * 0.19);
+            const halfW: number = isHero ? (0.068 + nextRand() * 0.022) : (0.078 + nextRand() * 0.026);
+            const lean: number = h * (isHero ? (0.36 + nextRand() * 0.22) : (0.42 + nextRand() * 0.20));
+            const phase: number = nextRand();
+
+            // Smooth upward-tilted stylized normal (washes sunlight softly across the meadow!)
+            const nLen: number = Math.sqrt(dirX * dirX * 0.09 + 0.9025 + dirZ * dirZ * 0.09);
+            const nx: number = (dirX * 0.30) / nLen;
+            const ny: number = 0.95 / nLen;
+            const nz: number = (dirZ * 0.30) / nLen;
+
+            const vBase: number = b * vertsPerBlade;
+            const writeVert = (
+                slot: number,
+                px: number,
+                py: number,
+                pz: number,
+                u: number,
+                v: number,
+                tipH: number,
+                ao: number,
+            ): void => {
+                const vi: number = vBase + slot;
+                const p3: number = vi * 3;
+                positions[p3] = px;
+                positions[p3 + 1] = py;
+                positions[p3 + 2] = pz;
+                normals[p3] = nx;
+                normals[p3 + 1] = ny;
+                normals[p3 + 2] = nz;
+                const p2: number = vi * 2;
+                uvs[p2] = u;
+                uvs[p2 + 1] = v;
+                const p4: number = vi * 4;
+                colors[p4] = tipH;
+                colors[p4 + 1] = phase;
+                colors[p4 + 2] = ao;
+                colors[p4 + 3] = rNorm;
+            };
+
+            const midW: number = halfW * 0.62;
+            const midLean: number = lean * 0.26;
+            const midY: number = h * 0.52;
+
+            // Root left & right (tucked 7cm below slope so blades never float on hills!)
+            writeVert(0, bx - sideX * halfW, -0.07, bz - sideZ * halfW, 0.0, 0.0, 0.0, 0.48);
+            writeVert(1, bx + sideX * halfW, -0.07, bz + sideZ * halfW, 1.0, 0.0, 0.0, 0.48);
+            // Mid curved waist
+            writeVert(2, bx + dirX * midLean - sideX * midW, midY, bz + dirZ * midLean - sideZ * midW, 0.0, 0.52, 0.52, 0.80);
+            writeVert(3, bx + dirX * midLean + sideX * midW, midY, bz + dirZ * midLean + sideZ * midW, 1.0, 0.52, 0.52, 0.80);
+            // Gracefully arched tapered tip
+            writeVert(4, bx + dirX * lean, h * 0.96, bz + dirZ * lean, 0.5, 1.0, 1.0, 1.0);
+
+            const io: number = b * idxPerBlade;
+            indices[io] = vBase;
+            indices[io + 1] = vBase + 1;
+            indices[io + 2] = vBase + 3;
+            indices[io + 3] = vBase;
+            indices[io + 4] = vBase + 3;
+            indices[io + 5] = vBase + 2;
+            indices[io + 6] = vBase + 2;
+            indices[io + 7] = vBase + 3;
+            indices[io + 8] = vBase + 4;
         }
-        this.shellsConfigured = true;
+
+        const bounds = {
+            min: new Vector3(-NEAR_PATCH_RADIUS - 0.6, -0.2, -NEAR_PATCH_RADIUS - 0.6),
+            max: new Vector3(NEAR_PATCH_RADIUS + 0.6, 1.2, NEAR_PATCH_RADIUS + 0.6),
+        };
+        mesh.setGeometry({ positions, indices, normals, uvs, colors, bounds });
+    }
+
+    /**
+     * Builds the mid-range multi-blade patch (`42` wider 1-tri blades = 42 tris across a 4.90m disk)
+     * that crossfades seamlessly from 27m out to 94m at minimal vertex cost.
+     */
+    private buildWideMidPatchGeometry(mesh: InstancedMesh3D): void {
+        const bladeCount: number = MID_BLADES_PER_PATCH;
+        const vertsPerBlade: number = 3;
+        const idxPerBlade: number = 3;
+        const positions = new Float32Array(bladeCount * vertsPerBlade * 3);
+        const normals = new Float32Array(bladeCount * vertsPerBlade * 3);
+        const uvs = new Float32Array(bladeCount * vertsPerBlade * 2);
+        const colors = new Float32Array(bladeCount * vertsPerBlade * 4);
+        const indices = new Uint32Array(bladeCount * idxPerBlade);
+
+        let rng: number = 0x92f3b117;
+        const nextRand = (): number => {
+            rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0;
+            return rng / 4294967296.0;
+        };
+
+        for (let b: number = 0; b < bladeCount; b++) {
+            const frac: number = (b + 0.5) / bladeCount;
+            const rNorm: number = Math.sqrt(frac);
+            const r: number = clamp(rNorm * MID_PATCH_RADIUS + (nextRand() - 0.5) * 0.28, 0.08, MID_PATCH_RADIUS);
+            const ang: number = b * 2.39996323 + (nextRand() - 0.5) * 0.50;
+            const bx: number = Math.cos(ang) * r;
+            const bz: number = Math.sin(ang) * r;
+
+            const yaw: number = nextRand() * Math.PI * 2.0;
+            const dirX: number = Math.cos(yaw);
+            const dirZ: number = Math.sin(yaw);
+            const sideX: number = -dirZ;
+            const sideZ: number = dirX;
+
+            const h: number = 0.34 + nextRand() * 0.34;
+            const halfW: number = 0.135 + nextRand() * 0.048;
+            const lean: number = h * (0.34 + nextRand() * 0.24);
+            const phase: number = nextRand();
+
+            const nLen: number = Math.sqrt(dirX * dirX * 0.0625 + 0.9216 + dirZ * dirZ * 0.0625);
+            const nx: number = (dirX * 0.25) / nLen;
+            const ny: number = 0.96 / nLen;
+            const nz: number = (dirZ * 0.25) / nLen;
+
+            const vBase: number = b * vertsPerBlade;
+            const writeVert = (slot: number, px: number, py: number, pz: number, u: number, v: number, tipH: number, ao: number): void => {
+                const vi: number = vBase + slot;
+                const p3: number = vi * 3;
+                positions[p3] = px;
+                positions[p3 + 1] = py;
+                positions[p3 + 2] = pz;
+                normals[p3] = nx;
+                normals[p3 + 1] = ny;
+                normals[p3 + 2] = nz;
+                const p2: number = vi * 2;
+                uvs[p2] = u;
+                uvs[p2 + 1] = v;
+                const p4: number = vi * 4;
+                colors[p4] = tipH;
+                colors[p4 + 1] = phase;
+                colors[p4 + 2] = ao;
+                colors[p4 + 3] = rNorm;
+            };
+
+            writeVert(0, bx - sideX * halfW, -0.09, bz - sideZ * halfW, 0.0, 0.0, 0.0, 0.50);
+            writeVert(1, bx + sideX * halfW, -0.09, bz + sideZ * halfW, 1.0, 0.0, 0.0, 0.50);
+            writeVert(2, bx + dirX * lean, h, bz + dirZ * lean, 0.5, 1.0, 1.0, 1.0);
+
+            const io: number = b * idxPerBlade;
+            indices[io] = vBase;
+            indices[io + 1] = vBase + 1;
+            indices[io + 2] = vBase + 2;
+        }
+
+        const bounds = {
+            min: new Vector3(-MID_PATCH_RADIUS - 0.8, -0.25, -MID_PATCH_RADIUS - 0.8),
+            max: new Vector3(MID_PATCH_RADIUS + 0.8, 1.25, MID_PATCH_RADIUS + 0.8),
+        };
+        mesh.setGeometry({ positions, indices, normals, uvs, colors, bounds });
     }
 
     private ensureGpuTextures(): void {
-        if (this.grassPatternTex !== null && this.trampleTex !== null) return;
+        if (this.trampleTex !== null) return;
         const rds = this.services.find(RenderDeviceService);
         if (rds === null) return;
         const device = rds.device;
         this.ownedDevice = device;
 
-        // 1. Synthesize tileable 256x256 multi-blade stylized grass tuft heightfield texture once!
-        const patPixels = this.generateGrassPatternRgba(PATTERN_SIZE);
-        const patTex = device.createTexture({
-            width: PATTERN_SIZE,
-            height: PATTERN_SIZE,
-            format: 'rgba8unorm',
-            sampled: true,
-            renderTarget: false,
-        });
-        device.writeTexture({
-            texture: patTex,
-            data: patPixels,
-            x: 0,
-            y: 0,
-            width: PATTERN_SIZE,
-            height: PATTERN_SIZE,
-            bytesPerRow: PATTERN_SIZE * 4,
-        });
-        this.grassPatternTex = patTex;
-
-        // 2. Create 128x128 rolling interactive trample trail texture (neutral bend 0.5, 0 crush)
+        // Create 128x128 rolling interactive trample trail texture (neutral bend 0.5, 0 crush)
         for (let i: number = 0; i < TRAMPLE_SIZE * TRAMPLE_SIZE; i++) {
             const o: number = i * 4;
             this.trampleRgba[o] = 0;
@@ -399,149 +560,67 @@ export class RanchShellGrass extends BehaviourComponent {
         this.trampleTex = trTex;
     }
 
-    private bindMaterialTextures(trampleActive: boolean): void {
-        const mesh = this.resolveShellMesh();
-        if (mesh === null || this.grassPatternTex === null || this.trampleTex === null || this.ownedDevice === null) return;
-        const mat = mesh.material;
-        if (!(mat instanceof ShellGrassMaterial)) return;
-
-        // Keep designer-tuned properties synced smoothly to material uniforms
-        mat.grassParams.set(this.maxGrassHeight, this.bladeScale, this.fadeStart, this.fadeEnd);
+    private bindTrampleToMaterial(mat: ShellGrassMaterial, isNear: boolean, trampleActive: boolean): void {
+        if (this.trampleTex === null || this.ownedDevice === null) return;
+        mat.grassParams.set(this.maxGrassHeight, this.nearFadeEnd, this.fadeStart, this.fadeEnd);
         if (!trampleActive) {
             mat.trampleBounds.set(0.0, 0.0, 1.0 / TRAMPLE_WORLD_SIZE, 0.0);
         }
+        const alreadyBound: boolean = isNear ? (this.boundNearMat === mat) : (this.boundMidMat === mat);
+        if (alreadyBound) return;
 
-        if (this.texturesBoundToMat === mat) return;
+        // Preserve existing macroAlbedo binding loaded from shell_grass.material; only replace/append trampleMap!
+        const nextTextures: { name: string; texture: TextureHandle }[] = [];
+        for (let i: number = 0; i < mat.bindings.textures.length; i++) {
+            const tb = mat.bindings.textures[i]!;
+            if (tb.name !== 'trampleMap') {
+                nextTextures.push(tb);
+            }
+        }
+        nextTextures.push({ name: 'trampleMap', texture: this.trampleTex });
         mat.bindings = {
             uniforms: mat.bindings.uniforms,
-            textures: [
-                { name: 'grassPattern', texture: this.grassPatternTex },
-                { name: 'trampleMap', texture: this.trampleTex },
-            ],
+            textures: nextTextures,
             samplers: mat.bindings.samplers,
         };
-        mat.setSampler('grassPattern', {
-            minFilter: 'linear',
-            magFilter: 'linear',
-            wrapU: 'repeat',
-            wrapV: 'repeat',
-        }, this.ownedDevice);
         mat.setSampler('trampleMap', {
             minFilter: 'linear',
             magFilter: 'linear',
             wrapU: 'clamp',
             wrapV: 'clamp',
         }, this.ownedDevice);
-        this.texturesBoundToMat = mat;
+        if (isNear) this.boundNearMat = mat;
+        else this.boundMidMat = mat;
+    }
+
+    private bindMaterialTextures(trampleActive: boolean): void {
+        if (this.trampleTex === null || this.ownedDevice === null) return;
+        const near = this.resolveShellMesh();
+        if (near !== null && near.material instanceof ShellGrassMaterial) {
+            this.bindTrampleToMaterial(near.material, true, trampleActive);
+        }
+        const mid = this.resolveMidMesh();
+        if (mid !== null && mid.material instanceof ShellGrassMaterial) {
+            this.bindTrampleToMaterial(mid.material, false, trampleActive);
+        }
     }
 
     private releaseOwnedTextures(): void {
         if (this.ownedDevice !== null) {
-            if (this.grassPatternTex !== null) {
-                this.ownedDevice.destroyTexture(this.grassPatternTex);
-                this.grassPatternTex = null;
-            }
             if (this.trampleTex !== null) {
                 this.ownedDevice.destroyTexture(this.trampleTex);
                 this.trampleTex = null;
             }
         }
-        this.texturesBoundToMat = null;
+        this.boundNearMat = null;
+        this.boundMidMat = null;
         this.ownedDevice = null;
     }
 
-    /**
-     * Deterministically generates a seamless tileable 256x256 stylized grass tuft heightfield:
-     * - R: primary sharp tapered blade/tuft heights (0..1)
-     * - G: secondary staggered blade/tuft heights for dual rotated anti-tiling lookup
-     * - B: organic lush meadow clump fullness envelope
-     * - A: subtle per-blade color micro-variation
-     */
-    private generateGrassPatternRgba(size: number): Uint8Array {
-        const count: number = size * size;
-        const chR = new Float32Array(count);
-        const chG = new Float32Array(count);
-        const out = new Uint8Array(count * 4);
-
-        let rng: number = 48271913;
-        const nextRand = (): number => {
-            rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0;
-            return rng / 4294967296.0;
-        };
-
-        // Stamp chunky, painterly splayed multi-blade tufts (broad silhouettes — ZERO salt-and-pepper static!)
-        const stampTuftClusters = (buf: Float32Array, clusterCount: number): void => {
-            for (let c: number = 0; c < clusterCount; c++) {
-                const cx: number = nextRand() * size;
-                const cy: number = nextRand() * size;
-                const baseAngle: number = nextRand() * Math.PI * 2.0;
-                const subBlades: number = 2 + Math.floor(nextRand() * 2); // 2-3 splayed blades per tuft
-                const clusterPeak: number = 0.42 + Math.pow(nextRand(), 0.75) * 0.58;
-                for (let s: number = 0; s < subBlades; s++) {
-                    const ang: number = baseAngle + (s * 2.15) + (nextRand() - 0.5) * 0.55;
-                    const splay: number = 2.2 + nextRand() * 3.8;
-                    const bx: number = cx + Math.cos(ang) * splay;
-                    const by: number = cy + Math.sin(ang) * splay;
-                    // Anti-flicker painterly grass blade cross-section (~4.1-7.1px -> crisp tufts without sub-pixel camera shimmer!)
-                    const rx: number = 4.1 + nextRand() * 3.0;
-                    const ry: number = rx * (0.46 + nextRand() * 0.20);
-                    const cosA: number = Math.cos(-ang);
-                    const sinA: number = Math.sin(-ang);
-                    const peak: number = clamp(clusterPeak * (0.82 + nextRand() * 0.24), 0.35, 1.0);
-                    const ir: number = Math.ceil(rx + 1.0);
-                    const ix0: number = Math.floor(bx);
-                    const iy0: number = Math.floor(by);
-                    for (let dy: number = -ir; dy <= ir; dy++) {
-                        const py: number = ((iy0 + dy) % size + size) % size;
-                        const fy: number = (iy0 + dy + 0.5) - by;
-                        for (let dx: number = -ir; dx <= ir; dx++) {
-                            const px: number = ((ix0 + dx) % size + size) % size;
-                            const fx: number = (ix0 + dx + 0.5) - bx;
-                            const lx: number = (fx * cosA - fy * sinA) / rx;
-                            const ly: number = (fx * sinA + fy * cosA) / ry;
-                            const d: number = Math.sqrt(lx * lx + ly * ly);
-                            if (d < 1.0) {
-                                // Crisp pointed cone taper so shells carve sharp individual stylized grass tips!
-                                const h: number = peak * Math.pow(1.0 - d, 0.98);
-                                const idx: number = py * size + px;
-                                if (h > buf[idx]!) buf[idx] = h;
-                            }
-                        }
-                    }
-                }
-            }
-        };
-
-        stampTuftClusters(chR, 380);
-        stampTuftClusters(chG, 320);
-
-        const twoPi: number = Math.PI * 2.0;
-        for (let y: number = 0; y < size; y++) {
-            const ty: number = (y / size) * twoPi;
-            for (let x: number = 0; x < size; x++) {
-                const tx: number = (x / size) * twoPi;
-                const idx: number = y * size + x;
-                // Smooth broad painterly clump fullness & gentle tonal variation (zero per-pixel static!)
-                const clump: number = 0.66
-                    + 0.22 * Math.sin(tx * 2.0 + ty * 2.0) * Math.cos(ty * 3.0 - tx * 1.0)
-                    + 0.12 * Math.sin(tx * 4.0 - ty * 3.0);
-                const micro: number = 0.50
-                    + 0.36 * Math.sin(tx * 3.0 + ty * 4.0) * Math.cos(tx * 2.0 - ty * 5.0);
-
-                const o: number = idx * 4;
-                out[o] = Math.round(clamp(chR[idx]!, 0.0, 1.0) * 255.0);
-                out[o + 1] = Math.round(clamp(chG[idx]!, 0.0, 1.0) * 255.0);
-                out[o + 2] = Math.round(clamp(clump, 0.28, 1.0) * 255.0);
-                out[o + 3] = Math.round(clamp(micro, 0.0, 1.0) * 255.0);
-            }
-        }
-        return out;
-    }
-
     /** Computes clean grass coverage (0..1), biome dryness (0..1), and lush height scale at (wx, wz). */
-    private evaluateGrassVertex(wx: number, wz: number, wy: number, slope: number): { mask: number; dry: number; heightMult: number } {
-        // Hard cutoff outside world bounds or in/near water
-        if (Math.abs(wx) > RANCH_WORLD_HALF - 16.0 || Math.abs(wz) > RANCH_WORLD_HALF - 16.0 || wy < 0.28) {
+    private evaluateGrassVertex(wx: number, wz: number, _wy: number, slope: number): { mask: number; dry: number; heightMult: number } {
+        // Hard cutoff outside world bounds (waterways across ALL elevations -5.45m..+6.95m are masked via surfaceCode === 3!)
+        if (Math.abs(wx) > RANCH_WORLD_HALF - 16.0 || Math.abs(wz) > RANCH_WORLD_HALF - 16.0) {
             return { mask: 0.0, dry: 0.0, heightMult: 0.0 };
         }
 
@@ -578,12 +657,12 @@ export class RanchShellGrass extends BehaviourComponent {
         const padInnerR: number = (padTier >= 3 ? 16.0 : (padTier === 2 ? 10.2 : 6.2)) - 1.8;
         if (Math.hypot(wx - 54.0, wz + 298.0) < padInnerR) return { mask: 0.0, dry: 0.0, heightMult: 0.0 };
 
-        // Sample 5-point surface footprint so grass smoothly feathers at dirt roads & creek shorelines!
+        // Sample 5-point surface footprint so grass feathers cleanly at dirt roads & never spills onto pavement!
         const sC: number = RanchTerrainPhysics.sampleSurfaceCode(wx, wz);
         if (sC === 1 || sC === 3 || sC === 5) {
             return { mask: 0.0, dry: 0.2, heightMult: 0.0 };
         }
-        const edgeProbe: number = 3.2;
+        const edgeProbe: number = 1.65;
         let blockedNeighbors: number = 0;
         const s1: number = RanchTerrainPhysics.sampleSurfaceCode(wx + edgeProbe, wz);
         const s2: number = RanchTerrainPhysics.sampleSurfaceCode(wx - edgeProbe, wz);
@@ -593,89 +672,132 @@ export class RanchShellGrass extends BehaviourComponent {
         if (s2 === 1 || s2 === 3 || s2 === 5) blockedNeighbors++;
         if (s3 === 1 || s3 === 3 || s3 === 5) blockedNeighbors++;
         if (s4 === 1 || s4 === 3 || s4 === 5) blockedNeighbors++;
-        const roadEdgeFade: number = blockedNeighbors === 0 ? 1.0 : clamp(1.0 - blockedNeighbors * 0.28, 0.18, 0.72);
+        // Skip patches right on the immediate road edge if 2+ cardinal neighbors are road so 1.48m patch radius stays clean!
+        if (blockedNeighbors >= 2) {
+            return { mask: 0.0, dry: 0.15, heightMult: 0.0 };
+        }
+        const roadEdgeFade: number = blockedNeighbors === 0 ? 1.0 : 0.42;
 
         const wing: number = RanchTerrainPhysics.sampleWingCode(wx, wz);
         let mask: number = 1.0;
         let dry: number = 0.08;
-        let heightMult: number = 0.72; // Encoded * 1.4 in VS -> ~1.0x
+        let heightMult: number = 1.0;
 
         if (sC === 4) {
             // Dry sandy savanna / mesa ground gets sparse golden tufts
-            mask = wing === 2 ? 0.45 : 0.30;
+            mask = wing === 2 ? 0.48 : 0.34;
             dry = 0.90;
-            heightMult = 0.46;
+            heightMult = 0.68;
         } else if (sC === 2) {
             // Muddy cypress basin shoreline gets rich emerald marsh grass
-            mask = 0.88;
+            mask = 0.92;
             dry = 0.0;
-            heightMult = 0.82;
+            heightMult = 1.12;
         } else {
             // Lush grass surface customized per biome wing
             if (wing === 0) {
-                // Homestead Plateau: neat cozy ranch lawn
+                // Homestead Plateau: cozy lush ranch grass
                 mask = 0.96;
                 dry = 0.06;
-                heightMult = 0.68;
+                heightMult = 0.96;
             } else if (wing === 1) {
                 // Sunlit Creek Meadow: tall lush emerald savanna meadow!
                 mask = 1.0;
                 dry = 0.04;
-                heightMult = 0.86;
+                heightMult = 1.16;
             } else if (wing === 2) {
                 // Red-Rock Mesa: sun-warmed golden steppe grass
-                mask = 0.76;
+                mask = 0.78;
                 dry = 0.78;
-                heightMult = 0.58;
+                heightMult = 0.82;
             } else if (wing === 3) {
                 // Misty Cypress Basin: deep emerald damp grass
                 mask = 0.98;
                 dry = 0.0;
-                heightMult = 0.82;
+                heightMult = 1.12;
             } else {
                 // Caldera / Rim
-                mask = 0.72;
+                mask = 0.74;
                 dry = 0.45;
-                heightMult = 0.62;
+                heightMult = 0.88;
             }
         }
 
-        // Gentle feathering near water edge (0.28m..1.0m elevation)
-        const waterFade: number = wy < 1.0 ? clamp((wy - 0.28) / 0.72, 0.0, 1.0) : 1.0;
-        const finalMask: number = clamp(mask * slopeFade * roadEdgeFade * waterFade, 0.0, 1.0);
+        const finalMask: number = clamp(mask * slopeFade * roadEdgeFade, 0.0, 1.0);
         return { mask: finalMask, dry, heightMult };
     }
 
-    private rebuildPatchCenteredAt(focusX: number, focusZ: number, force: boolean): void {
-        const mesh = this.resolveShellMesh();
-        if (mesh === null) return;
-
-        // Snap center to exact integer multiples of TERRAIN_CELL (5.5556m) with 2-cell (11.1m) hysteresis
-        // so tiny back-and-forth camera motion never ping-pongs mesh geometry rebuilds!
-        const snapX: number = Math.round(focusX / TERRAIN_CELL) * TERRAIN_CELL;
-        const snapZ: number = Math.round(focusZ / TERRAIN_CELL) * TERRAIN_CELL;
-        if (!force && Math.abs(snapX - this.snappedOriginX) < TERRAIN_CELL * 1.9 && Math.abs(snapZ - this.snappedOriginZ) < TERRAIN_CELL * 1.9) {
-            return;
-        }
-
-        this.snappedOriginX = snapX;
-        this.snappedOriginZ = snapZ;
+    private rebuildRingsCenteredAt(focusX: number, focusZ: number, force: boolean, isEditorPreview: boolean = false): void {
         this.builtWithBinaryHf = RanchTerrainPhysics.isBinaryHeightfieldReady();
 
-        const halfPatch: number = PATCH_QUADS * PATCH_STEP * 0.5;
-        const startX: number = snapX - halfPatch;
-        const startZ: number = snapZ - halfPatch;
-        const eps: number = PATCH_STEP;
+        // 1. Near Ring (0..42m): world-locked 1.32m jittered grid of 64-blade curved 3-seg patches!
+        const near = this.resolveShellMesh();
+        if (near !== null) {
+            const snapNx: number = Math.round(focusX / NEAR_CELL_STEP) * NEAR_CELL_STEP;
+            const snapNz: number = Math.round(focusZ / NEAR_CELL_STEP) * NEAR_CELL_STEP;
+            if (force || Math.abs(snapNx - this.nearSnapX) >= NEAR_CELL_STEP * 1.9 || Math.abs(snapNz - this.nearSnapZ) >= NEAR_CELL_STEP * 1.9) {
+                this.nearSnapX = snapNx;
+                this.nearSnapZ = snapNz;
+                this.populateRingGrid(near, snapNx, snapNz, NEAR_CELL_STEP, 0.0, this.nearFadeEnd + 8.0, false);
+            }
+        }
 
+        // 2. Mid Ring (innerR..98m): in Play keep innerR well below midRise (24m) even with 5m hysteresis;
+        //    in Editor Preview fill from innerR=0 so flying the Free-Cam anywhere around the Homestead has ZERO ring hole!
+        const mid = this.resolveMidMesh();
+        if (mid !== null) {
+            const snapMx: number = Math.round(focusX / MID_CELL_STEP) * MID_CELL_STEP;
+            const snapMz: number = Math.round(focusZ / MID_CELL_STEP) * MID_CELL_STEP;
+            if (force || Math.abs(snapMx - this.midSnapX) >= MID_CELL_STEP * 1.9 || Math.abs(snapMz - this.midSnapZ) >= MID_CELL_STEP * 1.9) {
+                this.midSnapX = snapMx;
+                this.midSnapZ = snapMz;
+                const midInnerR: number = isEditorPreview ? 0.0 : Math.max(0.0, this.nearFadeEnd - 22.0);
+                this.populateRingGrid(mid, snapMx, snapMz, MID_CELL_STEP, midInnerR, this.fadeEnd + 6.0, true);
+            }
+        }
+    }
+
+    private populateRingGrid(
+        mesh: InstancedMesh3D,
+        centerX: number,
+        centerZ: number,
+        step: number,
+        innerR: number,
+        outerR: number,
+        isMidRing: boolean,
+    ): void {
+        const minIx: number = Math.floor((centerX - outerR) / step);
+        const maxIx: number = Math.ceil((centerX + outerR) / step);
+        const minIz: number = Math.floor((centerZ - outerR) / step);
+        const maxIz: number = Math.ceil((centerZ + outerR) / step);
+        const innerR2: number = innerR * innerR;
+        const outerR2: number = outerR * outerR;
+        const jitterAmp: number = step * 0.42;
+        const salt: number = isMidRing ? 7919 : 3571;
+        const eps: number = 1.6;
+
+        let count: number = 0;
         let minY: number = 1e9;
         let maxY: number = -1e9;
+        const maxCap: number = isMidRing ? 5200 : 4200;
+        if (mesh.instanceCapacity < maxCap) {
+            mesh.setInstanceCapacity(maxCap);
+        }
 
-        for (let rz: number = 0; rz < PATCH_VERTS_SIDE; rz++) {
-            const wz: number = startZ + rz * PATCH_STEP;
-            for (let cx: number = 0; cx < PATCH_VERTS_SIDE; cx++) {
-                const wx: number = startX + cx * PATCH_STEP;
+        for (let iz: number = minIz; iz <= maxIz; iz++) {
+            for (let ix: number = minIx; ix <= maxIx; ix++) {
+                if (count >= maxCap) break;
+                const jx: number = (hash2D(ix, iz, salt + 11) - 0.5) * 2.0 * jitterAmp;
+                const jz: number = (hash2D(ix, iz, salt + 23) - 0.5) * 2.0 * jitterAmp;
+                const wx: number = ix * step + jx;
+                const wz: number = iz * step + jz;
+
+                const ddx: number = wx - centerX;
+                const ddz: number = wz - centerZ;
+                const d2: number = ddx * ddx + ddz * ddz;
+                if (d2 > outerR2 || d2 < innerR2) continue;
+
                 const wy: number = RanchTerrainPhysics.sampleHeight(wx, wz);
-
                 const hL: number = RanchTerrainPhysics.sampleHeight(wx - eps, wz);
                 const hR: number = RanchTerrainPhysics.sampleHeight(wx + eps, wz);
                 const hD: number = RanchTerrainPhysics.sampleHeight(wx, wz - eps);
@@ -683,51 +805,53 @@ export class RanchShellGrass extends BehaviourComponent {
                 const gx: number = (hR - hL) / (2.0 * eps);
                 const gz: number = (hU - hD) / (2.0 * eps);
                 const slope: number = Math.sqrt(gx * gx + gz * gz);
+
+                const evalV = this.evaluateGrassVertex(wx, wz, wy, slope);
+                if (evalV.mask < 0.08) continue;
+
+                // Align patch +Y to exact terrain normal + compose deterministic yaw around normal!
                 const invN: number = 1.0 / Math.sqrt(gx * gx + 1.0 + gz * gz);
                 const nx: number = -gx * invN;
                 const ny: number = invN;
                 const nz: number = -gz * invN;
 
-                const evalV = this.evaluateGrassVertex(wx, wz, wy, slope);
+                const tw0: number = 1.0 + ny;
+                const invQ: number = 1.0 / Math.sqrt(nz * nz + nx * nx + tw0 * tw0);
+                const tx: number = nz * invQ;
+                const tz: number = -nx * invQ;
+                const tw: number = tw0 * invQ;
+
+                const yaw: number = hash2D(ix, iz, salt + 37) * 6.2831853;
+                const sy: number = Math.sin(yaw * 0.5);
+                const cy: number = Math.cos(yaw * 0.5);
+                const qx: number = tx * cy - tz * sy;
+                const qy: number = tw * sy;
+                const qz: number = tz * cy + tx * sy;
+                const qw: number = tw * cy;
+
+                const patchRand: number = hash2D(ix, iz, salt + 53);
+                const hVar: number = evalV.heightMult * (0.82 + patchRand * 0.36);
+                const scaleXZ: number = 0.90 + hash2D(ix, iz, salt + 71) * 0.24;
+
+                mesh.setInstanceTransformRaw(count, wx, wy, wz, qx, qy, qz, qw, scaleXZ, 1.0, scaleXZ);
+                // instColor.a encodes ring flag (<0.5 Near, >=0.5 Mid) + patch random seed!
+                const encodedA: number = isMidRing ? (0.52 + patchRand * 0.45) : (patchRand * 0.45);
+                mesh.setInstanceColor(count, evalV.mask, evalV.dry, hVar, encodedA);
+                count++;
 
                 if (wy < minY) minY = wy;
                 if (wy > maxY) maxY = wy;
-
-                const vi: number = rz * PATCH_VERTS_SIDE + cx;
-                const p3: number = vi * 3;
-                this.positions[p3] = wx;
-                this.positions[p3 + 1] = wy;
-                this.positions[p3 + 2] = wz;
-
-                this.normals[p3] = nx;
-                this.normals[p3 + 1] = ny;
-                this.normals[p3 + 2] = nz;
-
-                const p2: number = vi * 2;
-                this.uvs[p2] = wx * 0.25;
-                this.uvs[p2 + 1] = wz * 0.25;
-
-                const p4: number = vi * 4;
-                this.colors[p4] = evalV.mask;
-                this.colors[p4 + 1] = evalV.dry;
-                this.colors[p4 + 2] = evalV.heightMult;
-                this.colors[p4 + 3] = 1.0;
             }
         }
 
-        const bounds = {
-            min: new Vector3(startX - 2.0, minY - 2.0, startZ - 2.0),
-            max: new Vector3(startX + PATCH_QUADS * PATCH_STEP + 2.0, maxY + 3.0, startZ + PATCH_QUADS * PATCH_STEP + 2.0),
-        };
-        mesh.setGeometry({
-            positions: this.positions,
-            indices: this.indices,
-            normals: this.normals,
-            uvs: this.uvs,
-            colors: this.colors,
-            bounds,
-        });
-        mesh.setLocalBounds(bounds);
+        mesh.setInstanceCount(count);
+        if (count > 0) {
+            const pad: number = outerR + (isMidRing ? MID_PATCH_RADIUS : NEAR_PATCH_RADIUS) + 2.0;
+            mesh.setLocalBounds({
+                min: new Vector3(centerX - pad, minY - 2.0, centerZ - pad),
+                max: new Vector3(centerX + pad, maxY + 3.0, centerZ + pad),
+            });
+        }
     }
 
     private stepTrampleMap(dt: number, focusX: number, focusZ: number): void {
@@ -797,24 +921,25 @@ export class RanchShellGrass extends BehaviourComponent {
             const rightX: number = 1.0 - 2.0 * (q.y * q.y + q.z * q.z);
             const rightZ: number = 2.0 * (q.x * q.z - q.w * q.y);
 
-            // 4 wheel tracks (distinct crisp twin tire ruts — capped at 0.88 so 1.0 stays reserved for hard structure clearance!)
+            // 4 wheel tracks + subtle chassis wake (capped at 0.88 so 1.0 stays reserved for hard structure clearance!)
             const trackW: number = 0.92;
             const wheelBase: number = 1.38;
-            this.stampTrample(originX, originZ, rp.x + rightX * trackW + fwdX * wheelBase, rp.z + rightZ * trackW + fwdZ * wheelBase, 0.72, 0.86, 0.72, mvx, mvz);
-            this.stampTrample(originX, originZ, rp.x - rightX * trackW + fwdX * wheelBase, rp.z - rightZ * trackW + fwdZ * wheelBase, 0.72, 0.86, 0.72, mvx, mvz);
-            this.stampTrample(originX, originZ, rp.x + rightX * trackW - fwdX * wheelBase, rp.z + rightZ * trackW - fwdZ * wheelBase, 0.75, 0.88, 0.76, mvx, mvz);
-            this.stampTrample(originX, originZ, rp.x - rightX * trackW - fwdX * wheelBase, rp.z - rightZ * trackW - fwdZ * wheelBase, 0.75, 0.88, 0.76, mvx, mvz);
+            this.stampTrample(originX, originZ, rp.x + rightX * trackW + fwdX * wheelBase, rp.z + rightZ * trackW + fwdZ * wheelBase, 0.94, 0.86, 0.84, mvx, mvz);
+            this.stampTrample(originX, originZ, rp.x - rightX * trackW + fwdX * wheelBase, rp.z - rightZ * trackW + fwdZ * wheelBase, 0.94, 0.86, 0.84, mvx, mvz);
+            this.stampTrample(originX, originZ, rp.x + rightX * trackW - fwdX * wheelBase, rp.z + rightZ * trackW - fwdZ * wheelBase, 0.98, 0.88, 0.88, mvx, mvz);
+            this.stampTrample(originX, originZ, rp.x - rightX * trackW - fwdX * wheelBase, rp.z - rightZ * trackW - fwdZ * wheelBase, 0.98, 0.88, 0.88, mvx, mvz);
+            this.stampTrample(originX, originZ, rp.x, rp.z, 1.35, 0.62, 0.52, mvx, mvz);
             this.prevRigX = rp.x;
             this.prevRigZ = rp.z;
             this.hasPrevRig = true;
         }
 
-        // 2. Stamp On-Foot Wrangler parting footsteps
+        // 2. Stamp On-Foot Wrangler parting footsteps (visible crisp trail behind boots!)
         if (player !== null && !player.isSeated && player.node !== null) {
             const pp = getWorldPos(player.node, this.scratchPos);
             const mvx: number = this.hasPrevPlayer ? (pp.x - this.prevPlayerX) : 0.0;
             const mvz: number = this.hasPrevPlayer ? (pp.z - this.prevPlayerZ) : 0.0;
-            this.stampTrample(originX, originZ, pp.x, pp.z, 0.92, 0.82, 0.36, mvx, mvz);
+            this.stampTrample(originX, originZ, pp.x, pp.z, 0.95, 0.84, 0.72, mvx, mvz);
             this.prevPlayerX = pp.x;
             this.prevPlayerZ = pp.z;
             this.hasPrevPlayer = true;
@@ -829,8 +954,8 @@ export class RanchShellGrass extends BehaviourComponent {
                 const dx: number = d.posX - originX;
                 const dz: number = d.posZ - originZ;
                 if (Math.abs(dx) < TRAMPLE_WORLD_SIZE * 0.48 && Math.abs(dz) < TRAMPLE_WORLD_SIZE * 0.48) {
-                    const rad: number = d.record !== null && d.record.species === 'triceratops' ? 1.55 : 0.95;
-                    this.stampTrample(originX, originZ, d.posX, d.posZ, rad, 0.78, 0.32, Math.sin(d.yaw), Math.cos(d.yaw));
+                    const rad: number = d.record !== null && d.record.species === 'triceratops' ? 1.75 : 1.10;
+                    this.stampTrample(originX, originZ, d.posX, d.posZ, rad, 0.85, 0.68, Math.sin(d.yaw), Math.cos(d.yaw));
                 }
             }
         }
@@ -840,6 +965,10 @@ export class RanchShellGrass extends BehaviourComponent {
         this.trampleUploadToggle = !this.trampleUploadToggle;
         if (!gridShifted && !this.trampleUploadToggle) return;
         mat.trampleBounds.set(originX, originZ, 1.0 / TRAMPLE_WORLD_SIZE, 1.0);
+        const midMesh = this.resolveMidMesh();
+        if (midMesh !== null && midMesh.material instanceof ShellGrassMaterial && midMesh.material !== mat) {
+            midMesh.material.trampleBounds.set(originX, originZ, 1.0 / TRAMPLE_WORLD_SIZE, 1.0);
+        }
 
         for (let i: number = 0; i < totalCells; i++) {
             const o: number = i * 4;
@@ -886,6 +1015,10 @@ export class RanchShellGrass extends BehaviourComponent {
         this.stampClearCircleRgba(origX, origZ, -48.0, -278.0, 2.05, previewSize);
         this.stampClearBoxRgba(origX, origZ, -40.0, -274.0, 0.0, 1.0, 5.45, 1.55, previewSize);
         mat.trampleBounds.set(origX, origZ, 1.0 / previewSize, 1.0);
+        const midMesh = this.resolveMidMesh();
+        if (midMesh !== null && midMesh.material instanceof ShellGrassMaterial && midMesh.material !== mat) {
+            midMesh.material.trampleBounds.set(origX, origZ, 1.0 / previewSize, 1.0);
+        }
         this.ownedDevice.writeTexture({
             texture: this.trampleTex,
             data: this.trampleRgba,

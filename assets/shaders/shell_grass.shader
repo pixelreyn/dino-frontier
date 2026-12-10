@@ -1,5 +1,5 @@
 textures {
-    grassPattern: texture2d,
+    macroAlbedo: texture2d,
     trampleMap: texture2d,
 }
 
@@ -12,6 +12,7 @@ uniforms {
         dryTipColor: vec4,
         rimColor: vec4,
         trampleBounds: vec4,
+        worldBounds: vec4,
     },
 }
 
@@ -27,136 +28,147 @@ vertex {
     in instColor: vec4 @location(8)
     out worldPos: vec3
     out worldNorm: vec3
-    out vShellH: float
-    out vMask: float
-    out vDryness: float
-    out vDistFade: float
-    out vCamDist: float
+    out vTerrainCol: vec3
+    out vBladeMeta: vec4
+    out vPatchMeta: vec4
     @main
     fn main() {
-        let lp: vec4 = vec4(position, 1.0);
-        let ip: vec4 = inst0 * lp.x + inst1 * lp.y + inst2 * lp.z + inst3 * lp.w;
-        let baseWorld: vec4 = gate_object.world * ip;
+        let mask: float = clamp(instColor.r, 0.0, 1.0);
+        let dryness: float = clamp(instColor.g, 0.0, 1.0);
+        let heightMult: float = clamp(instColor.b, 0.45, 1.45);
+        let isMidRing: float = step(0.5, instColor.a);
+        let patchRand: float = fract(instColor.a * 2.0);
 
-        let h: float = clamp(instColor.r, 0.02, 1.0);
-        let mask: float = clamp(aColor.r, 0.0, 1.0);
-        let dryness: float = clamp(aColor.g, 0.0, 1.0);
-        let heightMult: float = clamp(aColor.b * 1.4, 0.35, 1.50);
+        let tipH: float = clamp(aColor.r, 0.0, 1.0);
+        let bladePhase: float = aColor.g;
+        let bladeAO: float = aColor.b;
 
-        let toCam: vec3 = gate_view.cameraPosition - baseWorld.xyz;
-        let camDist: float = length(toCam);
-        let distFade: float = 1.0 - smoothstep(material.grassParams.z, material.grassParams.w, camDist);
-        let nearSmoosh: float = mix(0.42, 1.0, smoothstep(0.6, 2.5, camDist));
+        // Patch world origin (inst3.xyz) & exact camera distance for seamless 2-tier crossfade
+        let patchOrigin: vec3 = (gate_object.world * vec4(inst3.xyz, 1.0)).xyz;
+        let camDist: float = length(gate_view.cameraPosition - patchOrigin);
 
-        let nWorld: vec3 = normalize(gate_object.worldNormalMatrix * normal);
+        // Generous 100%-overlap crossfade (ZERO gap band!):
+        // Near Ring: full 0..32m -> fades out 32..42m. Mid Ring: rises 24..34m -> fades out 74..94m!
+        let nearFade: float = 1.0 - smoothstep(material.grassParams.y - 6.0, material.grassParams.y + 4.0, camDist);
+        let midRise: float = smoothstep(material.grassParams.y - 14.0, material.grassParams.y - 4.0, camDist);
+        let midOut: float = 1.0 - smoothstep(material.grassParams.z, material.grassParams.w, camDist);
+        let ringFade: float = mix(nearFade, midRise * midOut, isMidRing);
 
-        // Undulating macro meadow height patches (breaks up flat mowed-lawn silhouette!)
-        let m1: float = sin(baseWorld.x * 0.13 + baseWorld.z * 0.09) * cos(baseWorld.z * 0.12 - baseWorld.x * 0.07);
-        let m2: float = sin(baseWorld.x * 0.27 - baseWorld.z * 0.23) * 0.5;
-        let macroHeight: float = clamp(0.76 + m1 * 0.28 + m2 * 0.16, 0.42, 1.18);
+        // Compute world-space root position of this blade inside the terrain-conformed patch
+        let rootLocal: vec4 = vec4(position.x, 0.0, position.z, 1.0);
+        let rootInst: vec4 = inst0 * rootLocal.x + inst1 * rootLocal.y + inst2 * rootLocal.z + inst3 * rootLocal.w;
+        let rootWorld: vec3 = (gate_object.world * rootInst).xyz;
 
-        // Sweeping wind wave lean on upper shells
+        // Sample underlying terrain macroAlbedo in vertex stage so blade roots match terrain 1:1 across all biomes!
+        let macroUv: vec2 = clamp((rootWorld.xz - material.worldBounds.xy) * material.worldBounds.zw, vec2(0.0005, 0.0005), vec2(0.9995, 0.9995));
+        let terrSrgb: vec3 = max(sampleLevel(macroAlbedo, macroUv, 0.0).rgb, vec3(0.0001, 0.0001, 0.0001));
+        let terrLin: vec3 = pow(terrSrgb, vec3(2.2, 2.2, 2.2));
+
+        // Sample live interactive trample & building-clearance map in vertex stage!
+        let trUv: vec2 = (rootWorld.xz - material.trampleBounds.xy) * material.trampleBounds.z + vec2(0.5, 0.5);
+        let trCrush: float = 0.0;
+        let trDark: float = 0.0;
+        let trBend: vec2 = vec2(0.0, 0.0);
+        if (material.trampleBounds.w > 0.5 && trUv.x > 0.01 && trUv.x < 0.99 && trUv.y > 0.01 && trUv.y < 0.99) {
+            let trSample: vec4 = sampleLevel(trampleMap, trUv, 0.0);
+            trCrush = trSample.b;
+            trDark = trSample.r;
+            trBend = (vec2(trSample.g, trSample.a) * 2.0 - vec2(1.0, 1.0)) * trCrush * 0.52;
+        }
+
+        // Collapse blades cleanly to zero inside hard building clearances or outside ring fade!
+        let clearKeep: float = 1.0 - step(0.88, trCrush);
+        let edgeH: float = smoothstep(0.06, 0.58, mask);
+        let finalScaleY: float = material.grassParams.x * heightMult * edgeH * ringFade * clearKeep * (1.0 - trCrush * 0.68);
+
+        // Scale blade height smoothly in local patch space while keeping XZ 100% world-locked (zero lateral sliding during crossfade!)
+        let scaledLocal: vec4 = vec4(position.x, position.y * finalScaleY, position.z, 1.0);
+        let instPos: vec4 = inst0 * scaledLocal.x + inst1 * scaledLocal.y + inst2 * scaledLocal.z + inst3 * scaledLocal.w;
+        let baseWorld: vec3 = (gate_object.world * instPos).xyz;
+
+        // Soft stylized upward-tilted terrain-conformed normal (needed here so trample push slides parallel to slopes!)
+        let inorm: vec3 = inst0.xyz * normal.x + inst1.xyz * normal.y + inst2.xyz * normal.z;
+        let wn: vec3 = normalize(gate_object.worldNormalMatrix * normalize(inorm));
+
+        // Sweeping painterly meadow wind waves + subtle individual blade tip flutter!
+        let wPhase: float = rootWorld.x * material.windParams.w + rootWorld.z * (material.windParams.w * 0.72);
+        let bendWeight: float = tipH * tipH * edgeH * ringFade * clearKeep * (1.0 - trCrush * 0.75);
+
         let t: float = gate_frame.time * material.windParams.x;
-        let wPhase: float = baseWorld.x * material.windParams.w + baseWorld.z * (material.windParams.w * 0.72);
-        let gust: float = sin(t + wPhase) * 0.65 + sin(t * 1.75 - wPhase * 1.35) * 0.35;
-        let leanMag: float = (0.14 + gust) * material.windParams.z * h * h * mask * distFade;
+        let gust1: float = sin(t + wPhase);
+        let gust2: float = cos(t * 1.48 - rootWorld.x * 0.052 + rootWorld.z * 0.068);
+        let windWave: float = gust1 * 0.64 + gust2 * 0.36;
+        let micro: float = sin(t * 2.65 + patchRand * 6.283 + bladePhase * 6.283) * material.windParams.y;
+        let leanMag: float = ((0.14 + windWave) * material.windParams.z + micro) * bendWeight;
+        let trPushX: float = trBend.x * tipH * clearKeep;
+        let trPushZ: float = trBend.y * tipH * clearKeep;
+        // Project horizontal trample bend onto the slope tangent plane so trampled blades never sink under uphill terrain!
+        let trSlopeY: float = clamp(-(trPushX * wn.x + trPushZ * wn.z) / max(wn.y, 0.45), -0.02, 0.32);
+        let outWorld: vec3 = baseWorld + vec3(leanMag * 0.84 + trPushX, -abs(leanMag) * 0.20 + trSlopeY, leanMag * 0.54 + trPushZ);
 
-        let extrude: float = (0.012 + h * material.grassParams.x * heightMult * macroHeight * mask * nearSmoosh * distFade);
-        let outWorld: vec3 = baseWorld.xyz + nWorld * extrude + vec3(leanMag, -abs(leanMag) * 0.18, leanMag * 0.60);
+        // Exact previous-frame 3D vertex world position for Gate Engine's TAA Motion Vector (Velocity) buffer!
+        let tPrev: float = (gate_frame.time - gate_frame.deltaTime) * material.windParams.x;
+        let prevGust1: float = sin(tPrev + wPhase);
+        let prevGust2: float = cos(tPrev * 1.48 - rootWorld.x * 0.052 + rootWorld.z * 0.068);
+        let prevWindWave: float = prevGust1 * 0.64 + prevGust2 * 0.36;
+        let prevMicro: float = sin(tPrev * 2.65 + patchRand * 6.283 + bladePhase * 6.283) * material.windParams.y;
+        let prevLeanMag: float = ((0.14 + prevWindWave) * material.windParams.z + prevMicro) * bendWeight;
+        gate_prevWorldPos = baseWorld + vec3(prevLeanMag * 0.84 + trPushX, -abs(prevLeanMag) * 0.20 + trSlopeY, prevLeanMag * 0.54 + trPushZ);
+
+        // Cull completely collapsed blades cleanly off-screen so zero degenerate fragments rasterize!
+        let culled: float = 1.0 - step(0.02, finalScaleY);
+        let clipPos: vec4 = gate_view.projection * gate_view.view * vec4(outWorld, 1.0);
+
+        let broadPatch: float = sin(rootWorld.x * 0.042 + 0.7) * cos(rootWorld.z * 0.038 - 0.5) * 0.5 + 0.5;
 
         worldPos = outWorld;
-        worldNorm = nWorld;
-        vShellH = h;
-        vMask = mask;
-        vDryness = dryness;
-        vDistFade = distFade;
-        vCamDist = camDist;
-        gl_Position = gate_view.projection * gate_view.view * vec4(outWorld, 1.0);
+        worldNorm = wn;
+        vTerrainCol = terrLin;
+        vBladeMeta = vec4(tipH, aUV.x, bladeAO, bladePhase);
+        vPatchMeta = vec4(dryness, windWave, broadPatch, trDark);
+        gl_Position = mix(clipPos, vec4(2.0, 2.0, 2.0, 1.0), culled);
     }
 }
 
 fragment {
     in worldPos: vec3
     in worldNorm: vec3
-    in vShellH: float
-    in vMask: float
-    in vDryness: float
-    in vDistFade: float
-    in vCamDist: float
+    in vTerrainCol: vec3
+    in vBladeMeta: vec4
+    in vPatchMeta: vec4
     @main
     fn main() {
-        if (vMask < 0.03 || vDistFade < 0.02) {
-            discard;
-        }
+        let tipH: float = vBladeMeta.x;
+        let bladeU: float = vBladeMeta.y;
+        let bladeAO: float = vBladeMeta.z;
+        let bladePhase: float = vBladeMeta.w;
 
-        // Organic road/path edge breakup so grass tufts creep naturally onto dirt borders!
-        let edgeWobble: float = sin(worldPos.x * 0.62 + sin(worldPos.z * 0.44) * 1.35) * cos(worldPos.z * 0.54 - worldPos.x * 0.31);
-        let borderBand: float = smoothstep(0.02, 0.42, vMask) * (1.0 - smoothstep(0.58, 0.94, vMask));
-        let organicMask: float = clamp(vMask + edgeWobble * 0.24 * borderBand, 0.0, 1.0);
-        if (organicMask < 0.04) {
-            discard;
-        }
+        let dryness: float = vPatchMeta.x;
+        let windWave: float = vPatchMeta.y;
+        let broadPatch: float = vPatchMeta.z;
+        let trDark: float = vPatchMeta.w;
 
-        // Live rolling top-down trample trail sampling (Safari Rig tires, Wrangler boots, Ranch dinos!)
-        let trUv: vec2 = (worldPos.xz - material.trampleBounds.xy) * material.trampleBounds.z + vec2(0.5, 0.5);
-        let inTrample: float = material.trampleBounds.w * step(0.01, trUv.x) * step(trUv.x, 0.99) * step(0.01, trUv.y) * step(trUv.y, 0.99);
-        let trSample: vec4 = sample(trampleMap, clamp(trUv, vec2(0.005, 0.005), vec2(0.995, 0.995)));
-        let trCrush: float = trSample.b * inTrample;
-        if (trCrush > 0.91) {
-            discard;
-        }
-        let trDark: float = trSample.r * inTrample;
-        let trBend: vec2 = (vec2(trSample.g, trSample.a) * 2.0 - vec2(1.0, 1.0)) * trCrush * 0.22;
+        // 1. Root matches exact terrain macroAlbedo beneath the blade (zero seam, seamless fade into ground!)
+        let rootCol: vec3 = vTerrainCol * material.rootColor.rgb;
 
-        // Broad, sweeping painterly wind waves (Breath-of-the-Wild style gusts!)
-        let t: float = gate_frame.time * material.windParams.x;
-        let wPhase: float = worldPos.x * material.windParams.w + worldPos.z * (material.windParams.w * 0.72);
-        let gust1: float = sin(t + wPhase);
-        let gust2: float = cos(t * 1.45 - worldPos.x * 0.055 + worldPos.z * 0.072);
-        let windWave: float = gust1 * 0.65 + gust2 * 0.35;
-        let windShear: vec2 = vec2(0.84, 0.54) * (windWave * material.windParams.y * vShellH * vShellH * (1.0 - trCrush * 0.75));
+        // 2. Vibrant BotW/Genshin sunlit blade tips modulated by biome dryness, broad patches & sweeping wind ribbons!
+        let biomeTip: vec3 = mix(material.tipColor.rgb, material.dryTipColor.rgb, dryness);
+        let patchTint: float = 0.86 + 0.28 * (broadPatch * 0.74 + bladePhase * 0.26);
+        let gustHighlight: float = smoothstep(0.15, 0.90, windWave * 0.5 + 0.5) * tipH * tipH;
+        let windLitTip: vec3 = mix(biomeTip * patchTint, biomeTip * patchTint * vec3(1.18, 1.15, 0.84), gustHighlight * 0.48);
 
-        // Chunky stylized tuft pattern lookup (broad painterly blades — zero salt-and-pepper fizz!)
-        let uvBase: vec2 = worldPos.xz * material.grassParams.y + windShear + trBend * vShellH;
-        let uvRot: vec2 = vec2(uvBase.x * 0.80 - uvBase.y * 0.60, uvBase.x * 0.60 + uvBase.y * 0.80) * 1.29 + vec2(0.37, 0.71);
-        let p1: vec4 = sample(grassPattern, uvBase);
-        let p2: vec4 = sample(grassPattern, uvRot);
+        // 3. Root-to-tip gradient + baked vertical AO + clear pressed-trail darkening + subtle sculptural midrib sheen!
+        let midrib: float = 0.92 + 0.14 * (1.0 - abs(bladeU * 2.0 - 1.0));
+        let crushedTip: vec3 = mix(windLitTip, rootCol * 1.12, trDark * 0.58);
+        let grad: vec3 = mix(rootCol, crushedTip, smoothstep(0.06, 0.92, tipH));
+        let ao: float = mix(0.62, 1.08, bladeAO) * (1.0 - trDark * 0.34);
+        let albedo: vec3 = clamp(grad * ao * midrib, vec3(0.01, 0.01, 0.01), vec3(0.95, 0.95, 0.95));
 
-        // Organic meadow height undulation so tall wild tufts rise cleanly above shorter turf!
-        let hillWave: float = 0.74 + 0.26 * sin(worldPos.x * 0.19 + cos(worldPos.z * 0.16) * 1.4) * cos(worldPos.z * 0.17 - worldPos.x * 0.11);
-        let rawBlade: float = max(p1.r, p2.g * 0.88);
-        // Gently thicken blade silhouette with distance to keep far meadows velvety instead of noisy
-        let distSoft: float = smoothstep(14.0, 52.0, vCamDist);
-        let smoothBlade: float = mix(rawBlade, clamp(rawBlade * 1.18 + 0.08, 0.0, 1.0), distSoft * 0.55);
-
-        let clumpEnv: float = (0.62 + 0.38 * p1.b) * hillWave;
-        let edgeDensity: float = smoothstep(0.04, 0.68, organicMask) * vDistFade;
-        let effectiveHeight: float = smoothBlade * clumpEnv * edgeDensity * (1.0 - trCrush * 0.74);
-
-        if (effectiveHeight < vShellH * 0.88) {
-            discard;
-        }
-
-        // Calm, painterly meadow palette harmonized with terrain + sweeping sunlit wind ribbons!
-        let broadPatch: float = sin(worldPos.x * 0.042 + 0.7) * cos(worldPos.z * 0.038 - 0.5) * 0.5 + 0.5;
-        let biomeTip: vec3 = mix(material.tipColor.rgb, material.dryTipColor.rgb, vDryness);
-        let patchTip: vec3 = mix(biomeTip * 0.90, biomeTip * 1.12, broadPatch * 0.88 + p1.a * 0.12);
-
-        // Sweeping golden-olive sunlit wind ribbon highlight on tips catching a gust
-        let gustHighlight: float = smoothstep(0.15, 0.90, windWave * 0.5 + 0.5) * vShellH * vShellH;
-        let windLitTip: vec3 = mix(patchTip, patchTip * vec3(1.18, 1.16, 0.92), gustHighlight * 0.48);
-
-        // Rich root-to-tip depth gradient & grounded root AO (gives strong 3D blade volume!)
-        let bladeGrad: vec3 = mix(material.rootColor.rgb, windLitTip, smoothstep(0.05, 0.92, vShellH));
-        let ao: float = mix(0.58, 1.04, pow(vShellH, 0.85));
-        let rutShade: float = 1.0 - trDark * 0.16 * (1.0 - vShellH * 0.55);
-        let albedo: vec3 = bladeGrad * ao * rutShade;
-
-        // Subtle grazing sunlit rim sheen + real-time Gate directional shadows & scene lighting
+        // 4. Warm backlit sun-through-grass Fresnel translucency + single Gate scene lighting!
+        let n: vec3 = normalize(worldNorm);
         let viewDir: vec3 = normalize(gate_view.cameraPosition - worldPos);
-        let rim: float = pow(1.0 - clamp(dot(worldNorm, viewDir), 0.0, 1.0), 2.8) * vShellH * material.rimColor.a;
-        let vis: float = gateShadow(worldPos, worldNorm);
-        let lit: vec3 = gateLighting(albedo, worldPos, worldNorm) * mix(0.46, 1.0, vis) + material.rimColor.rgb * (rim * mix(0.25, 1.0, vis));
+        let rim: float = pow(1.0 - clamp(dot(n, viewDir), 0.0, 1.0), 2.5) * tipH * tipH * material.rimColor.a;
+        let lit: vec3 = gateLighting(albedo, worldPos, n) + material.rimColor.rgb * rim;
 
         return vec4(lit, 1.0);
     }
