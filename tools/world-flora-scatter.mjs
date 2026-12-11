@@ -254,6 +254,13 @@ export function scatterWorldFlora(world, opts, outBinDir, assetBinPrefix) {
         }
     }
 
+    const nearRoad = (wx, wz, pad) => (
+        world.sample(wx + pad, wz).roadBlend > 0.14
+        || world.sample(wx - pad, wz).roadBlend > 0.14
+        || world.sample(wx, wz + pad).roadBlend > 0.14
+        || world.sample(wx, wz - pad).roadBlend > 0.14
+    );
+
     // 4. Multi-Layer Biome Scatter Pass (Canopy + Mid-Story + Ground Geology + Nurse Logs!)
     const attempts = opts.scatterAttempts ?? (mode === 'sunlit_meadow' ? 8800 : 6200);
     for (let a = 0; a < attempts; a++) {
@@ -261,7 +268,7 @@ export function scatterWorldFlora(world, opts, outBinDir, assetBinPrefix) {
         const wz = randRange(-half * 0.87, half * 0.87);
         if (isCleared(wx, wz)) continue;
         const s = world.sample(wx, wz);
-        if (s.roadBlend > 0.14 || s.waterDepth > 0.05) continue;
+        if (s.roadBlend > 0.12 || s.waterDepth > 0.05) continue;
         const n = world.sampleNormal(wx, wz, 2.5);
         const slope = Math.hypot(n[0], n[2]);
         if (slope > 0.44) continue;
@@ -275,15 +282,15 @@ export function scatterWorldFlora(world, opts, outBinDir, assetBinPrefix) {
             const inClearing = inFlatPenCore(wx, wz);
             if (inClearing) {
                 // Keep large pond clearings wide open for sightlines, wildflowers & herds — light edge rocks/ferns only!
-                if (r < 0.05 && buckets.mossy_boulder.length < 1150) {
+                if (r < 0.05 && buckets.mossy_boulder.length < 1150 && !nearRoad(wx, wz, 3.6)) {
                     push('mossy_boulder', wx, s.h - 0.12, wz, yaw, randRange(0.9, 1.55), tint, tint, tint);
                 } else if (r < 0.14 && buckets.sword_fern_bank.length < 4400) {
                     push('sword_fern_bank', wx, s.h - 0.05, wz, yaw, randRange(0.85, 1.40), tint, tint, tint);
                 }
                 continue;
             }
-            // Deep cathedral Redwood & Pine reserve forest — slope-gated & root-sunk so trunks NEVER float on cliff lips!
-            if (r < 0.29 && slope <= 0.28 && buckets.giant_redwood.length < 2250) {
+            // Deep cathedral Redwood & Pine reserve forest — road-buffered, slope-gated & root-sunk so trunks NEVER block trails or float on cliffs!
+            if (r < 0.29 && slope <= 0.28 && buckets.giant_redwood.length < 2250 && !nearRoad(wx, wz, 4.2)) {
                 const sinkY = s.h - 0.28 - slope * 2.6;
                 push('giant_redwood', wx, sinkY, wz, yaw, randRange(0.82, 1.32), tint, tint * 1.02, tint * 0.96);
                 if (rand() < 0.58 && buckets.sword_fern_bank.length < 4400) {
@@ -295,21 +302,21 @@ export function scatterWorldFlora(world, opts, outBinDir, assetBinPrefix) {
                         push('sword_fern_bank', fx, fs.h - 0.06, fz, randRange(-Math.PI, Math.PI), randRange(1.0, 1.70), tint, tint, tint);
                     }
                 }
-            } else if (r < 0.51 && slope <= 0.34 && buckets.alpine_pine.length < 2150) {
+            } else if (r < 0.51 && slope <= 0.34 && buckets.alpine_pine.length < 2150 && !nearRoad(wx, wz, 2.6)) {
                 push('alpine_pine', wx, s.h - 0.22 - slope * 1.7, wz, yaw, randRange(0.84, 1.38), tint, tint * 1.03, tint * 0.96);
-            } else if (r < 0.67 && slope <= 0.34 && buckets.drooping_spruce.length < 1750) {
+            } else if (r < 0.67 && slope <= 0.34 && buckets.drooping_spruce.length < 1750 && !nearRoad(wx, wz, 2.6)) {
                 push('drooping_spruce', wx, s.h - 0.22 - slope * 1.7, wz, yaw, randRange(0.84, 1.38), tint * 0.95, tint * 1.02, tint * 1.02);
-            } else if (r < 0.71 && slope <= 0.32 && buckets.silver_snag_pine.length < 340) {
+            } else if (r < 0.71 && slope <= 0.32 && buckets.silver_snag_pine.length < 340 && !nearRoad(wx, wz, 2.6)) {
                 push('silver_snag_pine', wx, s.h - 0.18 - slope * 1.4, wz, yaw, randRange(0.85, 1.28), tint, tint, tint);
             } else if (r < 0.81 && buckets.sword_fern_bank.length < 4400) {
                 push('sword_fern_bank', wx, s.h - 0.06, wz, yaw, randRange(0.95, 1.75), tint, tint, tint);
-            } else if (r < 0.87 && buckets.cycad_palm.length < 1050) {
+            } else if (r < 0.87 && buckets.cycad_palm.length < 1050 && !nearRoad(wx, wz, 2.0)) {
                 push('cycad_palm', wx, s.h - 0.08, wz, yaw, randRange(0.85, 1.48), tint, tint, tint);
-            } else if (r < 0.93 && buckets.shrub_cluster.length < 1650) {
+            } else if (r < 0.93 && buckets.shrub_cluster.length < 1650 && !nearRoad(wx, wz, 1.8)) {
                 push('shrub_cluster', wx, s.h - 0.08, wz, yaw, randRange(0.90, 1.60), tint * 0.92, tint * 1.04, tint * 0.90);
-            } else if (r < 0.97 && buckets.mossy_boulder.length < 1150) {
+            } else if (r < 0.97 && buckets.mossy_boulder.length < 1150 && !nearRoad(wx, wz, 3.8)) {
                 push('mossy_boulder', wx, s.h - 0.14 - slope * 0.8, wz, yaw, randRange(0.85, 1.90), tint, tint, tint);
-            } else if (slope <= 0.26 && buckets.fallen_mossy_log.length < 560) {
+            } else if (slope <= 0.26 && buckets.fallen_mossy_log.length < 560 && !nearRoad(wx, wz, 4.4)) {
                 push('fallen_mossy_log', wx, s.h - 0.10 - slope * 0.8, wz, yaw, randRange(0.85, 1.42), tint, tint, tint);
             }
             continue;

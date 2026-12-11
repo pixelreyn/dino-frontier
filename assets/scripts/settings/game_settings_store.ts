@@ -1,11 +1,17 @@
+import { AudioManager } from '@engine/audio/audio_manager';
+import { InputSystem } from '@engine/input/input_system';
 import { GraphicsSettingsService } from '@engine/render/graphics_settings';
 import { ApplicationService } from '@engine/runtime/application_service';
 import { readBoolean, readField, readNumber, readString } from '@engine/serialization/values';
 import type { ServiceProvider } from '@engine/services/service_provider';
 import { StorageService } from '@engine/storage/storage_service';
+import { GameAudioManager } from '../audio/game_audio_manager';
+import { ensureGameInputActions } from '../input/game_input_actions';
 
 export const GRAPHICS_SETTINGS_KEY: string = 'settings/graphics.json';
 export const DISPLAY_SETTINGS_KEY: string = 'settings/display.json';
+export const AUDIO_SETTINGS_KEY: string = 'settings/audio.json';
+export const INPUT_SETTINGS_KEY: string = 'settings/input.json';
 export const GAMEPLAY_SETTINGS_KEY: string = 'settings/gameplay.json';
 
 export class GameplayPreferences {
@@ -29,7 +35,30 @@ export class GameSettingsStore {
     public static readonly gameplay: GameplayPreferences = new GameplayPreferences();
     private static graphicsHydrated: boolean = false;
     private static displayHydrated: boolean = false;
+    private static audioHydrated: boolean = false;
+    private static inputHydrated: boolean = false;
     private static gameplayHydrated: boolean = false;
+
+    public static applyAudioToManager(services: ServiceProvider): void {
+        const audio = GameAudioManager.ensureInitialized(services);
+        if (audio === null) return;
+        const gp = GameSettingsStore.gameplay;
+        audio.setMasterVolume(gp.masterVolume / 100.0);
+        audio.setChannelVolume('Music', gp.musicVolume / 100.0);
+        audio.setChannelVolume('SFX', gp.sfxVolume / 100.0);
+        audio.setChannelVolume('Ambience', gp.ambientVolume / 100.0);
+        audio.setChannelVolume('UI', Math.min(1.0, (gp.sfxVolume / 100.0) * 0.95));
+        audio.setMasterMuted(gp.muted);
+    }
+
+    public static syncGameplayFromAudioManager(audio: AudioManager): void {
+        const gp = GameSettingsStore.gameplay;
+        gp.masterVolume = Math.max(0, Math.min(100, Math.round(audio.getMasterVolume() * 100.0)));
+        gp.musicVolume = Math.max(0, Math.min(100, Math.round(audio.getChannelVolume('Music') * 100.0)));
+        gp.sfxVolume = Math.max(0, Math.min(100, Math.round(audio.getChannelVolume('SFX') * 100.0)));
+        gp.ambientVolume = Math.max(0, Math.min(100, Math.round(audio.getChannelVolume('Ambience') * 100.0)));
+        gp.muted = audio.isMasterMuted();
+    }
 
     public static async hydrateAll(services: ServiceProvider): Promise<void> {
         const storage = services.find(StorageService);
@@ -97,6 +126,62 @@ export class GameSettingsStore {
                 // Keep default gameplay settings
             }
         }
+
+        if (!GameSettingsStore.audioHydrated) {
+            GameSettingsStore.audioHydrated = true;
+            const audio = GameAudioManager.ensureInitialized(services);
+            if (audio !== null) {
+                let loadedAudio: boolean = false;
+                try {
+                    const savedAudio = await storage.readText(AUDIO_SETTINGS_KEY);
+                    if (savedAudio !== null && savedAudio.length > 0 && audio.deserializeSettings(savedAudio)) {
+                        GameSettingsStore.syncGameplayFromAudioManager(audio);
+                        loadedAudio = true;
+                    }
+                } catch {
+                    // Fall through to gameplay defaults
+                }
+                if (!loadedAudio) {
+                    GameSettingsStore.applyAudioToManager(services);
+                }
+            }
+        } else {
+            GameSettingsStore.applyAudioToManager(services);
+        }
+
+        if (!GameSettingsStore.inputHydrated) {
+            GameSettingsStore.inputHydrated = true;
+            const input = ensureGameInputActions(services);
+            if (input !== null) {
+                try {
+                    const savedInput = await storage.readText(INPUT_SETTINGS_KEY);
+                    if (savedInput !== null && savedInput.length > 0) {
+                        input.deserializeBindings(savedInput);
+                    }
+                } catch {
+                    // Keep default action bindings
+                }
+            }
+        } else {
+            ensureGameInputActions(services);
+        }
+    }
+
+    public static saveAudio(services: ServiceProvider): void {
+        GameSettingsStore.applyAudioToManager(services);
+        const storage = services.find(StorageService);
+        const audio = services.find(AudioManager);
+        if (storage !== null && audio !== null) {
+            void storage.writeText(AUDIO_SETTINGS_KEY, audio.serializeSettings(['Music', 'SFX', 'Ambience', 'UI']));
+        }
+        GameSettingsStore.saveGameplay(services);
+    }
+
+    public static saveInput(services: ServiceProvider): void {
+        const storage = services.find(StorageService);
+        const input = services.find(InputSystem);
+        if (storage === null || input === null) return;
+        void storage.writeText(INPUT_SETTINGS_KEY, input.serializeBindings());
     }
 
     public static saveGraphics(services: ServiceProvider): void {

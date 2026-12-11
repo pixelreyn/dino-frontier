@@ -4,8 +4,10 @@ import { Quaternion } from '@engine/math/Quaternion';
 import { Vector3 } from '@engine/math/Vector3';
 import { property, serializable, skipSerialize } from '@engine/metadata/fields';
 import { Node } from '@engine/node/node';
+import { GameAudioManager } from '../audio/game_audio_manager';
 import { getWorldPos } from '../dino_snapshot';
 import type { DinoHurtbox } from '../dinos/dino_hurtbox';
+import { WorldVfxManager } from '../vfx/world_vfx_manager';
 import { RanchTerrainPhysics } from '../world/ranch_terrain_physics';
 
 const AXIS_Y: Vector3 = new Vector3(0.0, 1.0, 0.0);
@@ -119,6 +121,7 @@ export class PlayerGadgets extends Component {
             fwdZ * this.bolaSpeed,
         ));
         this.lastEventText = 'Tangle Bolas thrown!';
+        GameAudioManager.playBolaThrow(this.node?.scene?.services ?? null, n.transform.position);
         return true;
     }
 
@@ -145,6 +148,7 @@ export class PlayerGadgets extends Component {
 
         this.activeLures.push(new ActiveLure(n, lx, lz, this.lureRadius, this.lureDuration));
         this.lastEventText = 'Sonic Lure deployed — drawing nearby dinos!';
+        GameAudioManager.playBuildPlace(this.node?.scene?.services ?? null, n.transform.position);
         return true;
     }
 
@@ -170,6 +174,7 @@ export class PlayerGadgets extends Component {
 
         this.activeTraps.push(new ActiveNetTrap(n, tx, tz, this.trapTriggerRadius, 35.0));
         this.lastEventText = 'Spring Net Trap armed!';
+        GameAudioManager.playBuildPlace(this.node?.scene?.services ?? null, n.transform.position);
         return true;
     }
 
@@ -203,6 +208,8 @@ export class PlayerGadgets extends Component {
                 if (dx * dx + dz * dz <= hitR * hitR && Math.abs(b.y - dwp.y) <= 2.6) {
                     hb.applySnare(this.bolaStaminaDrain, this.bolaSnareSeconds, b.x, b.z);
                     this.lastEventText = `Bolas tangled ${hb.displayName()}!`;
+                    WorldVfxManager.emitElectricBurst(dwp, false);
+                    GameAudioManager.playTrapSnap(this.node?.scene?.services ?? null, dwp);
                     hit = true;
                     break;
                 }
@@ -244,6 +251,9 @@ export class PlayerGadgets extends Component {
                     if (dx * dx + dz * dz <= tr * tr) {
                         hb.applySnare(this.trapStaminaDrain, this.trapSnareSeconds, trap.x, trap.z);
                         this.lastEventText = `Net Trap snared ${hb.displayName()}!`;
+                        WorldVfxManager.emitElectricBurst(dwp, true);
+                        WorldVfxManager.stampElectricScorch(dwp, 2.2);
+                        GameAudioManager.playTrapSnap(this.node?.scene?.services ?? null, dwp);
                         trap.triggered = true;
                         trap.life = 0.6;
                         trap.node.transform.scale.set(1.25, 1.8, 1.25);

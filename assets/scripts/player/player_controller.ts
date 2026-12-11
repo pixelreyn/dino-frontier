@@ -11,6 +11,7 @@ import { property, serializable, skipSerialize } from '@engine/metadata/fields';
 import type { Node } from '@engine/node/node';
 import { getWorldPos } from '../dino_snapshot';
 import type { DinoHurtbox } from '../dinos/dino_hurtbox';
+import { ensureGameInputActions } from '../input/game_input_actions';
 import type { RigFlatbedController } from '../vehicle/rig_flatbed_controller';
 import { PlayerCombatSystem } from './player_combat_system';
 import { PlayerInteraction } from './player_interaction';
@@ -498,17 +499,18 @@ export class PlayerController extends BehaviourComponent {
     }
 
     private sampleLocalInput(dt: number): void {
-        const input = this.node?.scene?.services.find(InputSystem) ?? null;
+        const input = ensureGameInputActions(this.node?.scene?.services ?? null);
         if (input === null) return;
+        if (input.isCapturingRebind) return;
 
         // Shared interaction, seat switch, haul-mode (only while driving/near rig), and pointer-lock controls
-        if (!this.droneCameraActive && !this.photoModeActive && !this.buildModeActive && input.isKeyPressed('KeyE')) {
+        if (!this.droneCameraActive && !this.photoModeActive && !this.buildModeActive && input.isActionPressed('interact')) {
             this.intent.interactPressed = true;
         }
-        if (!this.droneCameraActive && !this.buildModeActive && !this.photoModeActive && this.isSeated && input.isKeyPressed('KeyV')) {
+        if (!this.droneCameraActive && !this.buildModeActive && !this.photoModeActive && this.isSeated && input.isActionPressed('rigSeatSwitch')) {
             this.seatSwitchRequested = true;
         }
-        if (!this.buildModeActive && !this.photoModeActive && this.isSeated && input.isKeyPressed('KeyH')) {
+        if (!this.buildModeActive && !this.photoModeActive && this.isSeated && input.isActionPressed('rigHaulMode')) {
             this.intent.toggleHaulModePressed = true;
         }
         if (this.uiOverlayOpen) {
@@ -534,18 +536,23 @@ export class PlayerController extends BehaviourComponent {
         }
 
         if (this.isDriver) {
-            // Driving controls
+            // Driving controls (Keyboard + Gamepad triggers & left stick!)
             const w: boolean = input.isKeyDown('KeyW') || input.isKeyDown('ArrowUp');
             const s: boolean = input.isKeyDown('KeyS') || input.isKeyDown('ArrowDown');
             const a: boolean = input.isKeyDown('KeyA') || input.isKeyDown('ArrowLeft');
             const d: boolean = input.isKeyDown('KeyD') || input.isKeyDown('ArrowRight');
+            const rt: number = input.getRawAxis('rightTrigger');
+            const lt: number = input.getRawAxis('leftTrigger');
+            const stickX: number = input.getRawAxis('leftStickX');
 
-            this.intent.throttle = w ? 1.0 : 0.0;
-            this.intent.brake = s ? 1.0 : 0.0;
-            this.intent.steer = (d ? 1.0 : 0.0) - (a ? 1.0 : 0.0);
-            this.intent.handbrake = input.isKeyDown('Space');
+            this.intent.throttle = Math.max(w ? 1.0 : 0.0, rt > 0.05 ? rt : 0.0);
+            this.intent.brake = Math.max(s ? 1.0 : 0.0, lt > 0.05 ? lt : 0.0);
+            let steerVal: number = (d ? 1.0 : 0.0) - (a ? 1.0 : 0.0);
+            if (Math.abs(stickX) > 0.14 && Math.abs(stickX) > Math.abs(steerVal)) steerVal = stickX;
+            this.intent.steer = steerVal;
+            this.intent.handbrake = input.isActionDown('jump');
             this.intent.clutch = 0.0;
-            this.intent.boost = input.isKeyDown('ShiftLeft') || input.isKeyDown('KeyF');
+            this.intent.boost = input.isActionDown('sprint') || input.isActionDown('rigBoostAlt');
             // Mode-clean driving controls: removed stray [R] teleport-reset, [Z/X] manual gears & [1-5] debug physics presets!
             this.intent.shiftDown = false;
             this.intent.shiftUp = false;
@@ -556,12 +563,20 @@ export class PlayerController extends BehaviourComponent {
             this.intent.moveZ = 0.0;
             this.intent.sprint = false;
             if (!this.photoModeActive) {
-                if (input.isKeyPressed('KeyQ') || input.isMouseButtonPressed(0)) this.intent.bolaPressed = true;
-                if (input.isKeyPressed('KeyG')) this.intent.lurePressed = true;
-                if (input.isKeyPressed('KeyT')) this.intent.trapPressed = true;
+                if (input.isActionPressed('gadgetBola') || input.isActionPressed('attackLight')) this.intent.bolaPressed = true;
+                if (input.isActionPressed('gadgetLure')) this.intent.lurePressed = true;
+                if (input.isActionPressed('gadgetTrap')) this.intent.trapPressed = true;
             }
             const orbitArrow: number = (input.isKeyDown('ArrowRight') ? 1.0 : 0.0) - (input.isKeyDown('ArrowLeft') ? 1.0 : 0.0);
-            this.camYaw += orbitArrow * 2.2 * dt;
+            const rStickX: number = input.getRawAxis('rightStickX');
+            const rStickY: number = input.getRawAxis('rightStickY');
+            this.camYaw += (orbitArrow + (Math.abs(rStickX) > 0.14 ? rStickX : 0.0)) * 2.2 * dt;
+            if (Math.abs(rStickY) > 0.14) {
+                const ySign: number = this.invertY ? -1.0 : 1.0;
+                const minP: number = this.photoModeActive ? -1.05 : -0.35;
+                const maxP: number = this.photoModeActive ? 1.05 : 0.65;
+                this.camPitch = clamp(this.camPitch + rStickY * ySign * 1.8 * dt, minP, maxP);
+            }
             if (!this.buildWheelOpen && input.isPointerLockedState()) {
                 const delta = input.getPointerDelta();
                 if (delta !== null) {
@@ -576,37 +591,49 @@ export class PlayerController extends BehaviourComponent {
             this.intent.lookYaw = this.camYaw;
             this.intent.lookPitch = this.camPitch;
         } else {
-            // On-foot Wrangler controls (Monster Hunter-lite!)
+            // On-foot Wrangler controls (Keyboard + Gamepad sticks & rebindable named actions!)
             const w: boolean = input.isKeyDown('KeyW');
             const s: boolean = input.isKeyDown('KeyS');
             const a: boolean = input.isKeyDown('KeyA');
             const d: boolean = input.isKeyDown('KeyD');
-            this.intent.moveX = (d ? 1.0 : 0.0) - (a ? 1.0 : 0.0);
-            this.intent.moveZ = (w ? 1.0 : 0.0) - (s ? 1.0 : 0.0);
-            this.intent.sprint = input.isKeyDown('ShiftLeft') || input.isKeyDown('ShiftRight');
+            let mx: number = (d ? 1.0 : 0.0) - (a ? 1.0 : 0.0);
+            let mz: number = (w ? 1.0 : 0.0) - (s ? 1.0 : 0.0);
+            const lsx: number = input.getRawAxis('leftStickX');
+            const lsy: number = input.getRawAxis('leftStickY');
+            if (Math.abs(lsx) > 0.14 && Math.abs(lsx) > Math.abs(mx)) mx = lsx;
+            if (Math.abs(lsy) > 0.14 && Math.abs(lsy) > Math.abs(mz)) mz = -lsy;
+            this.intent.moveX = mx;
+            this.intent.moveZ = mz;
+            this.intent.sprint = input.isActionDown('sprint') || input.isKeyDown('ShiftRight');
 
-            if (!this.photoModeActive && input.isKeyPressed('Space')) this.intent.jumpPressed = true;
+            if (!this.photoModeActive && input.isActionPressed('jump')) this.intent.jumpPressed = true;
             if (!this.buildModeActive && !this.photoModeActive) {
-                if (input.isKeyPressed('KeyC')) this.intent.dodgePressed = true;
-                if (input.isKeyPressed('KeyR') || input.isMouseButtonPressed(1)) this.intent.lockOnPressed = true;
+                if (input.isActionPressed('dodge')) this.intent.dodgePressed = true;
+                if (input.isActionPressed('lockOn') || input.isMouseButtonPressed(1)) this.intent.lockOnPressed = true;
 
-                // Clicking LMB swings Light Combo (KeyJ is reserved for the Phase 3E Field Bestiary!)
-                if (input.isMouseButtonPressed(0)) {
+                if (input.isActionPressed('attackLight')) {
                     this.intent.meleePressed = true;
                 }
-                // RMB = Heavy Overhead Stun Slam
-                if (input.isMouseButtonPressed(2)) {
+                if (input.isActionPressed('attackHeavy')) {
                     this.intent.heavyMeleePressed = true;
                 }
-                if (input.isKeyPressed('KeyQ')) this.intent.bolaPressed = true;
-                if (input.isKeyPressed('KeyG')) this.intent.lurePressed = true;
-                if (input.isKeyPressed('KeyT')) this.intent.trapPressed = true;
+                if (input.isActionPressed('gadgetBola')) this.intent.bolaPressed = true;
+                if (input.isActionPressed('gadgetLure')) this.intent.lurePressed = true;
+                if (input.isActionPressed('gadgetTrap')) this.intent.trapPressed = true;
             }
 
-            // Free pointer-locked mouse look (paused while a Build Mode Rotary Wheel is open!)
+            // Free pointer-locked mouse look + gamepad right stick (paused while a Build Mode Rotary Wheel is open!)
             const orbitArrow: number = (input.isKeyDown('ArrowRight') ? 1.0 : 0.0) - (input.isKeyDown('ArrowLeft') ? 1.0 : 0.0);
+            const rStickX: number = input.getRawAxis('rightStickX');
+            const rStickY: number = input.getRawAxis('rightStickY');
             if (!this.buildWheelOpen) {
-                this.camYaw += orbitArrow * 2.2 * dt;
+                this.camYaw += (orbitArrow + (Math.abs(rStickX) > 0.14 ? rStickX : 0.0)) * 2.2 * dt;
+                if (Math.abs(rStickY) > 0.14) {
+                    const ySign: number = this.invertY ? -1.0 : 1.0;
+                    const minP: number = this.photoModeActive ? -1.05 : 0.08;
+                    const maxP: number = this.photoModeActive ? 1.05 : 0.72;
+                    this.camPitch = clamp(this.camPitch + rStickY * ySign * 1.8 * dt, minP, maxP);
+                }
                 if (input.isPointerLockedState()) {
                     const delta = input.getPointerDelta();
                     if (delta !== null) {

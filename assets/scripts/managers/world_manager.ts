@@ -92,23 +92,10 @@ export class WorldManager extends Component {
     }
 
     public checkSanctuaryDropoff(rigNode: Node | null, flatbed: RigFlatbedController | null): string {
-        if (rigNode === null || flatbed === null || !flatbed.hasCargo) return '';
-        const scene = this.node?.scene ?? null;
-        const rwp = getWorldPos(rigNode);
-        const nearest = scene !== null
-            ? this.findClosestExtractionPad(scene, rwp.x, rwp.z)
-            : { x: 0.0, z: -30.0, d2: rwp.x * rwp.x + (rwp.z + 30.0) * (rwp.z + 30.0) };
-        if (nearest.d2 <= this.dropoffRadius * this.dropoffRadius) {
-            const res = flatbed.deliverAtSanctuary();
-            if (res !== null) {
-                this.credits += res.reward;
-                this.deliveredCount++;
-                this.pendingReturnSpecies = res.species;
-                this.persistExpeditionCapture(res.species, res.reward);
-                this.lastDeliveryMessage = `Secured ${res.name}! (+${res.reward} Cr) — Press [U] at Outpost Pad to return to Ranch Valley!`;
-                return this.lastDeliveryMessage;
-            }
-        }
+        // Keep captured dinos visibly strapped in the Safari Rig flatbed during the entire expedition!
+        // Extracting to Ranch Valley happens cleanly when the player presses [U] at an Extraction Outpost Pad.
+        void rigNode;
+        void flatbed;
         return '';
     }
 
@@ -149,7 +136,17 @@ export class WorldManager extends Component {
 
             const input = scene.services.find(InputSystem);
             if (input !== null && input.isKeyPressed('KeyU')) {
-                this.returnToRanchHub(scene, carrySpecies);
+                let reward: number = 0;
+                if (flatbed !== null && flatbed.hasCargo) {
+                    const res = flatbed.deliverAtSanctuary();
+                    if (res !== null) {
+                        reward = res.reward;
+                        this.credits += res.reward;
+                        this.deliveredCount++;
+                    }
+                }
+                const spawnMode: string = (player !== null && player.isSeated) ? 'portal_vehicle' : 'portal_foot';
+                this.returnToRanchHub(scene, carrySpecies, reward, spawnMode);
             }
         } else {
             this.returnPrompt = '';
@@ -176,12 +173,20 @@ export class WorldManager extends Component {
         });
     }
 
-    private returnToRanchHub(scene: SceneContext, carrySpecies: string): void {
+    private returnToRanchHub(
+        scene: SceneContext,
+        carrySpecies: string,
+        captureReward: number = 0,
+        spawnMode: string = 'portal_vehicle',
+    ): void {
         const sceneMgr = scene.services.find(SceneManager);
         if (sceneMgr === null) return;
         this.returningToRanch = true;
         this.coopNet?.notifySceneTransition(SCENE_RANCH);
         this.returnPrompt = 'Returning to Ranch Valley...';
+
+        // Transfer extracted flatbed cargo strictly in-memory across the portal (zero disk persistence -> no quit/reload cheesing!)
+        GameFlowController.setTransitionContext(spawnMode, carrySpecies);
 
         const launchReturn = (): void => {
             GameFlowController.requestWorldTransition(scene, SCENE_RANCH, 0.45);
@@ -190,9 +195,10 @@ export class WorldManager extends Component {
         if (storage !== null) {
             void loadRanchSaveFromStorage(storage, null).then((save) => {
                 const updated = cloneRanchSave(save);
-                if (carrySpecies !== '') {
-                    updated.pendingCargoSpecies = carrySpecies;
+                if (captureReward > 0) {
+                    updated.credits += captureReward;
                 }
+                updated.pendingCargoSpecies = '';
                 let ranchBonus: number = 0;
                 for (let i: number = 0; i < updated.dinos.length; i++) {
                     const d = updated.dinos[i]!;

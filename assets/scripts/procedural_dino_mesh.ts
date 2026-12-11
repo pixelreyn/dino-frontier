@@ -166,9 +166,9 @@ export class ProceduralDinoMesh extends AnimatedMesh3D {
         const isJumpWind: boolean = st === 'jump_windup';
         const isJump: boolean = st === 'jump_attack';
 
-        // Smooth posture blend weights
+        // Smooth posture blend weights (never nose-down walk: only dip head to graze/drink when stationary!)
         const blendRate: number = 1.0 - Math.exp(-7.0 * dt);
-        const targetGraze: number = st === 'graze' ? 1.0 : 0.0;
+        const targetGraze: number = (st === 'graze' && speed < 0.35) ? 1.0 : 0.0;
         const targetWarn: number = (st === 'warn' || st === 'pounce_windup' || isBiteWind || isClawWind || isJumpWind) ? 1.0 : 0.0;
         const targetCharge: number = (st === 'charge_windup' || st === 'charge' || st === 'pounce' || isBite || isClaw || isJump) ? 1.0 : 0.0;
         const targetFaint: number = st === 'fainted' ? 1.0 : 0.0;
@@ -227,7 +227,7 @@ export class ProceduralDinoMesh extends AnimatedMesh3D {
             else if (isJumpWind) crouchY = -0.28 * ap;
             else if (isBiteWind) crouchY = -0.10 * ap;
             else if (isClawWind) crouchY = 0.08 * ap;
-            const grazeCrouchY: number = -this.grazeBlend * (this.isQuadruped ? 0.06 : 0.16);
+            const grazeCrouchY: number = -this.grazeBlend * (this.isQuadruped ? 0.05 : 0.16);
             this.vPos.set(this.hipsRestPos.x, this.hipsRestPos.y + bounce + breathBob + collapseY + crouchY + grazeCrouchY, this.hipsRestPos.z);
             this.setBoneTranslation('hips', this.vPos);
 
@@ -242,7 +242,7 @@ export class ProceduralDinoMesh extends AnimatedMesh3D {
             else if (isBite) { atkHipPitch = 0.24 * sinAttackPi; }
 
             const hipPitch: number = sinGait2 * (this.isQuadruped ? 0.05 : 0.075) * moveFrac
-                + sprintLean + this.grazeBlend * (this.isQuadruped ? 0.16 : 0.48) + this.chargeBlend * 0.10 + atkHipPitch - recoil * 0.28 + stirWave * 0.14;
+                + sprintLean + this.grazeBlend * (this.isQuadruped ? 0.12 : 0.18) + this.chargeBlend * 0.10 + atkHipPitch - recoil * 0.28 + stirWave * 0.14;
             const hipRoll: number = sinGait * (this.isQuadruped ? 0.085 : 0.070) * moveFrac
                 + snareShake * 0.65 + (1.25 - wakeP * 0.26 + stirWave * 0.16) * this.faintBlend;
             const hipYaw: number = sinGait * (this.isQuadruped ? 0.065 : 0.085) * moveFrac + snareShake + stirWave * 0.18 + atkHipYaw;
@@ -254,7 +254,7 @@ export class ProceduralDinoMesh extends AnimatedMesh3D {
         const spineCount: number = this.spineBones.length;
         const spineBreathAmp: number = 0.02 + fatigue * 0.025;
         const spineStrideAmp: number = (this.isQuadruped ? 0.04 : 0.055) * moveFrac;
-        const spineBasePitch: number = this.grazeBlend * (this.isQuadruped ? 0.18 : 0.28)
+        const spineBasePitch: number = this.grazeBlend * (this.isQuadruped ? 0.12 : 0.09)
             + this.chargeBlend * 0.08 + recoverDroop * 0.25 - this.warnBlend * 0.08 - recoil * 0.24;
         const spineYaw: number = this.smoothedTurnSway * 0.22 - sinGait * (this.isQuadruped ? 0.08 : 0.06) * moveFrac - snareShake * 0.5;
         for (let i: number = 0; i < spineCount; i++) {
@@ -266,13 +266,12 @@ export class ProceduralDinoMesh extends AnimatedMesh3D {
             this.setBoneRotation(bName, this.qA);
         }
 
-        // 3. Neck chain: deep drinking/grazing dip, stabilized stride bob, look-at tracking, fatigue droop, and warning rear-up
+        // 3. Neck chain: hinge forward-and-down from neck base (neck.01) while keeping mid/upper neck straight & reaching out!
         const neckCount: number = this.neckBones.length;
         const neckFrac: number = 1.0 / (neckCount > 0 ? neckCount : 1);
-        const neckNibbleBase: number = this.grazeBlend > 0.02 ? (this.grazeBlend * Math.sin(this.breathPhase * 2.4) * 0.09) : 0.0;
+        const neckNibbleBase: number = this.grazeBlend > 0.02 ? (this.grazeBlend * Math.sin(this.breathPhase * 2.6) * 0.08) : 0.0;
         const neckStrideBob: number = (sinGait2 * 0.8253 - cosGait2 * 0.5646) * (this.isQuadruped ? 0.06 : 0.09) * moveFrac * neckFrac;
-        const neckCommonPitch: number = this.grazeBlend * (this.isQuadruped ? 0.72 : 1.18) * neckFrac
-            + neckStrideBob
+        const neckCommonPitch: number = neckStrideBob
             + moveFrac * (this.isQuadruped ? 0.10 : 0.18) * neckFrac
             - this.warnBlend * 0.22 * neckFrac
             + this.chargeBlend * 0.34 * neckFrac
@@ -282,15 +281,28 @@ export class ProceduralDinoMesh extends AnimatedMesh3D {
         const neckYaw: number = this.smoothedLookYaw * 0.55 * neckFrac + this.smoothedTurnSway * 0.25 * neckFrac + snareShake * 0.8 * neckFrac + stirWave * 0.45 * neckFrac;
         for (let i: number = 0; i < neckCount; i++) {
             const bName = this.neckBones[i]!;
-            this.composeEuler(neckCommonPitch + neckNibbleBase * (1.0 - i * 0.15), neckYaw, 0.0, this.qA);
+            // Biped (Gallimimus/Raptor): base joint (neck.01) hinges down toward grass; upper segments stay extended forward (never curling into chest!)
+            let segGrazePitch: number = 0.0;
+            if (this.isQuadruped) {
+                segGrazePitch = this.grazeBlend * 0.78 * neckFrac;
+            } else if (i === 0) {
+                segGrazePitch = this.grazeBlend * 1.18;
+            } else if (i === 1) {
+                segGrazePitch = this.grazeBlend * 0.06;
+            } else {
+                segGrazePitch = this.grazeBlend * -0.14;
+            }
+            this.composeEuler(neckCommonPitch + segGrazePitch + (i === 0 ? neckNibbleBase : neckNibbleBase * 0.25), neckYaw, 0.0, this.qA);
             this.setBoneRotation(bName, this.qA);
         }
 
         // 4. Head look-at + jaw roar/bark/nibble/hit flinch
         if (this.hasHead) {
+            const headPeckBob: number = this.grazeBlend > 0.02 ? (this.grazeBlend * Math.sin(this.breathPhase * 2.8 + 0.6) * 0.10) : 0.0;
             const headPitch: number = sinBreath * 0.025
                 - (sinGait2 * 0.9211 - cosGait2 * 0.3894) * 0.05 * moveFrac
-                + this.grazeBlend * (this.isQuadruped ? 0.26 : 0.32)
+                + this.grazeBlend * (this.isQuadruped ? 0.18 : -0.16)
+                + headPeckBob
                 - this.warnBlend * 0.12
                 + this.chargeBlend * 0.18
                 + fatigue * 0.15
@@ -419,12 +431,17 @@ export class ProceduralDinoMesh extends AnimatedMesh3D {
         const stanceMid: number = c > 0.0 ? c : 0.0;
         const aliveScale: number = moveFrac * (1.0 - this.faintBlend);
 
-        const hipPitch: number = s * amp - swingLift * amp * 0.24 + extraScrape;
+        const grazeBend: number = this.grazeBlend * (1.0 - this.faintBlend);
+        const crouchHip: number = -grazeBend * (this.isQuadruped ? 0.08 : 0.28);
+        const crouchKnee: number = grazeBend * (this.isQuadruped ? 0.16 : 0.52);
+        const crouchFoot: number = -grazeBend * (this.isQuadruped ? 0.08 : 0.24);
+
+        const hipPitch: number = s * amp - swingLift * amp * 0.24 + extraScrape + crouchHip;
         const kneeFoldMax: number = this.isQuadruped ? 0.82 : 1.08;
         const kneeCushion: number = this.isQuadruped ? 0.16 : 0.22;
         const kneeBend: number = (swingLift * kneeFoldMax + stanceMid * kneeCushion) * aliveScale
-            + (extraScrape < 0.0 ? -extraScrape * 0.85 : 0.0);
-        const footPitch: number = (swingLift * 0.42 - s * amp * 0.35) * aliveScale;
+            + (extraScrape < 0.0 ? -extraScrape * 0.85 : 0.0) + crouchKnee;
+        const footPitch: number = (swingLift * 0.42 - s * amp * 0.35) * aliveScale + crouchFoot;
 
         this.setAxisX(hipPitch, this.qA);
         this.setBoneRotation(upperBone, this.qA);

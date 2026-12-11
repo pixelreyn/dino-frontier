@@ -12,6 +12,7 @@ import { serializable, skipSerialize } from '@engine/metadata/fields';
 import type { Node } from '@engine/node/node';
 import { UIBuilder } from '@engine/ui/ui_builder';
 import { UIStyleSheet } from '@engine/ui/ui_style';
+import { GameAudioManager } from '../audio/game_audio_manager';
 import type { CoopNetworkManager } from '../net/coop_network_manager';
 import { type BestiarySpeciesSummary, type FieldPhotoCamera, starString } from '../photo/field_photo_camera';
 import type { PlayerController } from '../player/player_controller';
@@ -33,8 +34,9 @@ import {
 import { GameSettingsStore } from '../settings/game_settings_store';
 import { buildGraphicsSettingsPanel, type GraphicsSettingsPanelHandle } from '../ui/graphics_settings_panel';
 import {
-    buildControlsReferenceGrid,
+    buildInteractiveKeybindsPanel,
     buildSoundSettingsPanel,
+    type KeybindsPanelHandle,
     type SoundSettingsPanelHandle,
 } from '../ui/settings_sections';
 import { GameFlowController } from './game_flow_controller';
@@ -66,6 +68,7 @@ export class GameHud extends BehaviourComponent {
     @skipSerialize() private pauseTabKey: string = 'graphics';
     @skipSerialize() private pauseGfxPanel: GraphicsSettingsPanelHandle | null = null;
     @skipSerialize() private pauseSoundPanel: SoundSettingsPanelHandle | null = null;
+    @skipSerialize() private pauseKeybindsPanel: KeybindsPanelHandle | null = null;
     @skipSerialize() private prevSubOverlayOpen: boolean = false;
     @skipSerialize() private wasPointerLocked: boolean = false;
 
@@ -196,10 +199,13 @@ export class GameHud extends BehaviourComponent {
     public setPauseMenuOpen(open: boolean): void {
         if (this.isPauseMenuOpen === open) return;
         this.isPauseMenuOpen = open;
+        const services = this.node?.scene?.services ?? null;
+        GameAudioManager.setMixSnapshot(services, open ? 'paused' : '', 0.25);
         if (open) {
             this.syncPauseTabs();
             this.pauseGfxPanel?.sync();
             this.pauseSoundPanel?.sync();
+            this.pauseKeybindsPanel?.sync();
             if (this.photoCamera !== null) {
                 if (this.photoCamera.isPhotoMode) this.photoCamera.setPhotoMode(false);
                 if (this.photoCamera.isBestiaryOpen) this.photoCamera.setBestiaryOpen(false);
@@ -217,6 +223,11 @@ export class GameHud extends BehaviourComponent {
 
     private setPauseTab(key: string): void {
         this.pauseTabKey = key;
+        const s = this.node?.scene?.services ?? null;
+        if (s !== null) {
+            GameAudioManager.unlock(s);
+            GameAudioManager.playUiClick(s);
+        }
         this.syncPauseTabs();
     }
 
@@ -797,7 +808,18 @@ export class GameHud extends BehaviourComponent {
         );
         pauseSoundPane.visible = false;
 
-        // --- Pause Tab 3: Input & Controls (Sensitivity + Tactile Keycaps!) ---
+        // --- Pause Tab 3: Input & Controls (Sensitivity + Live Rebindable Keyboard/Mouse/Gamepad!) ---
+        const pauseControlsChildren: Node[] = [
+            ui.label('CAMERA & INPUT PREFERENCES', { fontSize: 12, fontWeight: 700, color: textTeal, uiLayer: 'hud' }),
+            mouseSensRow.row,
+            invertYRow.row,
+            wheelSensRow.row,
+            haulModeRow.row,
+        ];
+        if (pauseSceneServices !== null) {
+            this.pauseKeybindsPanel = buildInteractiveKeybindsPanel(ui, pauseSceneServices, 644, 'hud');
+            pauseControlsChildren.push(this.pauseKeybindsPanel.root);
+        }
         const pauseControlsPane = ui.panel(
             {
                 width: 644,
@@ -808,15 +830,7 @@ export class GameHud extends BehaviourComponent {
                 color: new Vector4(0, 0, 0, 0),
                 uiLayer: 'hud',
             },
-            [
-                ui.label('CAMERA & INPUT PREFERENCES', { fontSize: 12, fontWeight: 700, color: textTeal, uiLayer: 'hud' }),
-                mouseSensRow.row,
-                invertYRow.row,
-                wheelSensRow.row,
-                haulModeRow.row,
-                ui.label('KEYBINDINGS REFERENCE', { fontSize: 12, fontWeight: 700, color: textGold, uiLayer: 'hud' }),
-                buildControlsReferenceGrid(ui, 644, 'hud'),
-            ],
+            pauseControlsChildren,
         );
         pauseControlsPane.visible = false;
 
@@ -1606,10 +1620,11 @@ export class GameHud extends BehaviourComponent {
         const inGarage: boolean = !inBuild && !inPhoto && !inBestiary && !this.isPauseMenuOpen && sm !== null && sm.inGarageStation;
 
         // Handle single-press [Esc] cleanly — including when Chromium/Electron Pointer Lock consumes the first Escape!
+        const capturingRebind: boolean = input !== null && input.isCapturingRebind;
         const nowLocked: boolean = input !== null && input.isPointerLockedState();
-        const pressedEsc: boolean = input !== null && input.isKeyPressed('Escape');
+        const pressedEsc: boolean = input !== null && !capturingRebind && input.isKeyPressed('Escape');
         const openingOtherUi: boolean = input !== null
-            && (input.isKeyPressed('KeyJ') || input.isKeyPressed('KeyB') || input.isKeyPressed('KeyP'));
+            && (input.isActionPressed('bestiary') || input.isActionPressed('buildMode') || input.isActionPressed('photoMode'));
         const pointerUnlockedByEsc: boolean = this.wasPointerLocked && !nowLocked
             && !inBestiary && !this.isPauseMenuOpen && !openingOtherUi;
         this.wasPointerLocked = nowLocked;

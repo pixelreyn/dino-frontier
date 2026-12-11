@@ -14,6 +14,8 @@ import { ApplicationService } from '@engine/runtime/application_service';
 import type { ServiceProvider } from '@engine/services/service_provider';
 import { StorageService } from '@engine/storage/storage_service';
 import { UIBuilder } from '@engine/ui/ui_builder';
+import type { AudioVoice } from '@engine/audio/audio_voice';
+import { GameAudioManager } from '../audio/game_audio_manager';
 import { GameFlowController } from '../managers/game_flow_controller';
 import { SCENE_RANCH } from '../managers/scene_paths';
 import { COOP_DEFAULT_PORT } from '../net/coop_protocol';
@@ -22,10 +24,12 @@ import { createDefaultRanchSave, loadRanchSaveFromStorage, saveRanchToStorage } 
 import { GameSettingsStore } from '../settings/game_settings_store';
 import { buildGraphicsSettingsPanel, type GraphicsSettingsPanelHandle } from '../ui/graphics_settings_panel';
 import {
-    buildControlsReferenceGrid,
+    buildInteractiveKeybindsPanel,
     buildSoundSettingsPanel,
+    type KeybindsPanelHandle,
     type SoundSettingsPanelHandle,
 } from '../ui/settings_sections';
+import { WorldVfxManager } from '../vfx/world_vfx_manager';
 
 /**
  * Dino Frontier — Main Menu & Live 3D Vista Camera Controller (`assets/scenes/main.node`).
@@ -54,6 +58,7 @@ export class MainMenuController extends BehaviourComponent {
     @skipSerialize() private coopModalNode: Node | null = null;
     @skipSerialize() private gfxPanel: GraphicsSettingsPanelHandle | null = null;
     @skipSerialize() private soundPanel: SoundSettingsPanelHandle | null = null;
+    @skipSerialize() private keybindsPanel: KeybindsPanelHandle | null = null;
 
     @skipSerialize() private settingsTabKey: string = 'graphics';
     @skipSerialize() private readonly settingsTabKeys: string[] = ['graphics', 'sound', 'controls'];
@@ -70,6 +75,9 @@ export class MainMenuController extends BehaviourComponent {
 
     @skipSerialize() private readonly camPos: Vector3 = new Vector3();
     @skipSerialize() private readonly camRot: Quaternion = new Quaternion();
+    @skipSerialize() private readonly campfirePos: Vector3 = new Vector3(-7.8, 0.90, -2.5);
+    @skipSerialize() private campfireSmokeTimer: number = 0.0;
+    @skipSerialize() private campfireVoice: AudioVoice | null = null;
 
     public override start(): void {
         const owner = this.node;
@@ -85,6 +93,7 @@ export class MainMenuController extends BehaviourComponent {
                 this.refreshSaveSummary();
                 this.gfxPanel?.sync();
                 this.soundPanel?.sync();
+                this.keybindsPanel?.sync();
                 this.syncGameplayLabels();
             };
         }
@@ -97,16 +106,62 @@ export class MainMenuController extends BehaviourComponent {
         void GameSettingsStore.hydrateAll(scene.services).then(() => {
             this.gfxPanel?.sync();
             this.soundPanel?.sync();
+            this.keybindsPanel?.sync();
             this.syncGameplayLabels();
+            GameAudioManager.ensureWorldSoundscape(scene.services, 'calm');
+            if (this.campfireVoice === null || this.campfireVoice.isStopped) {
+                this.campfireVoice = GameAudioManager.playCampfire3D(scene.services, this.campfirePos);
+            }
         });
 
+        WorldVfxManager.ensureInScene(scene);
+        // Locate exact MenuCampfire world position so smoke & embers rise dead-center from the hearth!
+        for (let i: number = 0; i < scene.roots.length; i++) {
+            const cf = this.findNodeByName(scene.roots[i]!, 'MenuCampfire');
+            if (cf !== null) {
+                this.campfirePos.set(cf.position.x, cf.position.y + 0.62, cf.position.z);
+                break;
+            }
+        }
         this.buildMenuUi(owner, scene.services);
         this.refreshSaveSummary();
+    }
+
+    private findNodeByName(root: Node, target: string): Node | null {
+        if (root.name === target) return root;
+        for (let i: number = 0; i < root.children.length; i++) {
+            const found = this.findNodeByName(root.children[i]!, target);
+            if (found !== null) return found;
+        }
+        return null;
+    }
+
+    public override onDestroy(): void {
+        if (this.campfireVoice !== null && !this.campfireVoice.isStopped) {
+            this.campfireVoice.stop(0.2);
+            this.campfireVoice = null;
+        }
     }
 
     public override update(dt: number): void {
         const safeDt: number = Number.isFinite(dt) && dt > 0.0 ? Math.min(dt, 0.1) : 1.0 / 60.0;
         this.orbitTime += safeDt;
+
+        // Keep soundscape & campfire crackle alive once browser/host audio unlocks on first interaction
+        const scene = this.node?.scene ?? null;
+        if (scene !== null) {
+            GameAudioManager.ensureWorldSoundscape(scene.services, 'calm', safeDt);
+            if (this.campfireVoice === null || this.campfireVoice.isStopped) {
+                this.campfireVoice = GameAudioManager.playCampfire3D(scene.services, this.campfirePos);
+            }
+        }
+
+        // Rich wood-smoke & warm embers rising dead-center from the diorama campfire
+        this.campfireSmokeTimer += safeDt;
+        if (this.campfireSmokeTimer >= 0.24) {
+            this.campfireSmokeTimer = 0.0;
+            WorldVfxManager.emitCampfireSmoke(this.campfirePos, 2);
+        }
 
         if (this.resetConfirmTimer > 0.0) {
             this.resetConfirmTimer = Math.max(0.0, this.resetConfirmTimer - safeDt);
@@ -116,7 +171,7 @@ export class MainMenuController extends BehaviourComponent {
         }
 
         const input = this.node?.scene?.services.find(InputSystem) ?? null;
-        if (input !== null && input.isKeyPressed('Escape')) {
+        if (input !== null && !input.isCapturingRebind && input.isKeyPressed('Escape')) {
             this.closeAllModals();
         }
 
@@ -188,6 +243,11 @@ export class MainMenuController extends BehaviourComponent {
 
     private setSettingsTab(key: string): void {
         this.settingsTabKey = key;
+        const s = this.node?.scene?.services ?? null;
+        if (s !== null) {
+            GameAudioManager.unlock(s);
+            GameAudioManager.playUiClick(s);
+        }
         this.syncSettingsTabs();
     }
 
@@ -245,9 +305,19 @@ export class MainMenuController extends BehaviourComponent {
 
     private launch(path: string): void {
         this.closeAllModals();
+        const scene = this.node?.scene ?? null;
+        if (scene !== null) {
+            GameAudioManager.unlock(scene.services);
+            GameAudioManager.playUiClick(scene.services);
+        }
+        if (this.campfireVoice !== null && !this.campfireVoice.isStopped) {
+            this.campfireVoice.stop(0.35);
+            this.campfireVoice = null;
+        }
         if (this.statusLabel !== null) {
             this.statusLabel.text = path === SCENE_RANCH ? 'Loading Ranch Valley...' : 'Launching Expedition...';
         }
+        GameFlowController.setTransitionContext('menu', '');
         if (this.flowController !== null) {
             void this.flowController.launchWorld(path, 0.40);
         } else {
@@ -326,6 +396,8 @@ export class MainMenuController extends BehaviourComponent {
             transitionDuration: 0.08,
             uiLayer: 'hud',
             onClick: (): void => {
+                GameAudioManager.unlock(services);
+                GameAudioManager.playUiClick(services);
                 const wasOpen: boolean = this.coopModalNode !== null && this.coopModalNode.visible;
                 this.closeAllModals();
                 if (this.coopModalNode !== null && !wasOpen) {
@@ -350,6 +422,8 @@ export class MainMenuController extends BehaviourComponent {
             transitionDuration: 0.08,
             uiLayer: 'hud',
             onClick: (): void => {
+                GameAudioManager.unlock(services);
+                GameAudioManager.playUiClick(services);
                 const wasOpen: boolean = this.settingsModalNode !== null && this.settingsModalNode.visible;
                 this.closeAllModals();
                 if (this.settingsModalNode !== null && !wasOpen) {
@@ -358,6 +432,7 @@ export class MainMenuController extends BehaviourComponent {
                     this.syncSettingsTabs();
                     this.gfxPanel?.sync();
                     this.soundPanel?.sync();
+                    this.keybindsPanel?.sync();
                     this.syncGameplayLabels();
                 }
             },
@@ -600,6 +675,9 @@ export class MainMenuController extends BehaviourComponent {
         });
         this.haulBtnLabel = gpHaul.lbl;
 
+        const keybindsPanel = buildInteractiveKeybindsPanel(ui, services, 636, 'modal');
+        this.keybindsPanel = keybindsPanel;
+
         const settingsControlsPane = ui.panel(
             {
                 width: 636,
@@ -616,8 +694,7 @@ export class MainMenuController extends BehaviourComponent {
                 gpInv.row,
                 gpWheel.row,
                 gpHaul.row,
-                ui.label('KEYBINDINGS REFERENCE', { fontSize: 12, fontWeight: 700, color: textGold, uiLayer: 'modal' }),
-                buildControlsReferenceGrid(ui, 636, 'modal'),
+                keybindsPanel.root,
             ],
         );
         settingsControlsPane.visible = false;

@@ -3,8 +3,10 @@ import { Mesh3D } from '@engine/component/mesh_3d';
 import { Vector3 } from '@engine/math/Vector3';
 import { property, serializable, skipSerialize } from '@engine/metadata/fields';
 import { Node } from '@engine/node/node';
+import { GameAudioManager } from '../audio/game_audio_manager';
 import { getWorldPos } from '../dino_snapshot';
 import type { DinoHurtbox } from '../dinos/dino_hurtbox';
+import { WorldVfxManager } from '../vfx/world_vfx_manager';
 import type { PlayerMovement } from './player_movement';
 import type { WranglerAttackKind } from './procedural_wrangler_mesh';
 import { WranglerMotionController } from './wrangler_motion_controller';
@@ -205,9 +207,12 @@ export class PlayerMelee extends Component {
 
         if (worldRoot !== null) {
             if (this.resolveBatonHeadWorldPos(this.scratchTip)) {
-                this.spawnBurst(worldRoot, this.scratchTip.x, this.scratchTip.y - 0.14, this.scratchTip.z, 0.22, isFinisher ? 1.55 : 0.95);
+                WorldVfxManager.emitElectricBurst(this.scratchTip, isFinisher);
+                GameAudioManager.playStunSwing(this.node?.scene?.services ?? null, this.scratchTip);
             } else {
-                this.spawnBurst(worldRoot, originX + fwdX * 1.45, Math.max(0.75, originY + 1.05), originZ + fwdZ * 1.45, 0.22, isFinisher ? 1.55 : 0.95);
+                this.scratchTip.set(originX + fwdX * 1.45, Math.max(0.75, originY + 1.05), originZ + fwdZ * 1.45);
+                WorldVfxManager.emitElectricBurst(this.scratchTip, isFinisher);
+                GameAudioManager.playStunSwing(this.node?.scene?.services ?? null, this.scratchTip);
             }
         }
 
@@ -243,9 +248,9 @@ export class PlayerMelee extends Component {
             const dealt: number = bestHit.applyStaminaDrain(drain, isFinisher ? stagger : 0.0, originX, originZ, isFinisher);
             this.lastHitDino = bestHit;
             const hp = getWorldPos(bestHit.node);
-            if (worldRoot !== null) {
-                this.spawnBurst(worldRoot, hp.x, hp.y + 1.05, hp.z, 0.28, isFinisher || wasCounter ? 2.4 : 1.55);
-            }
+            hp.y += 1.05;
+            WorldVfxManager.emitElectricBurst(hp, isFinisher || wasCounter);
+            GameAudioManager.playHitImpact(this.node?.scene?.services ?? null, hp, isFinisher || wasCounter);
             const tag: string = wasCounter ? 'COUNTER ' : '';
             this.lastHitSummary = isFinisher
                 ? `${tag}COMBO FINISHER on ${bestHit.displayName()}! (-${Math.round(dealt)} Stamina)`
@@ -271,7 +276,11 @@ export class PlayerMelee extends Component {
             impactZ = this.scratchTip.z;
         }
         if (worldRoot !== null) {
-            this.spawnBurst(worldRoot, impactX, impactY, impactZ, 0.36, 3.2);
+            this.scratchTip.set(impactX, impactY, impactZ);
+            WorldVfxManager.emitElectricBurst(this.scratchTip, true);
+            this.scratchTip.y = originY + 0.05;
+            WorldVfxManager.stampElectricScorch(this.scratchTip, 2.4);
+            GameAudioManager.playStunSlam(this.node?.scene?.services ?? null, this.scratchTip);
         }
 
         let primaryHit: DinoHurtbox | null = null;
@@ -291,6 +300,9 @@ export class PlayerMelee extends Component {
             if (dx * dx + dz * dz <= maxR * maxR) {
                 const cWin: boolean = hb.isVulnerableCounterWindow();
                 const dealt: number = hb.applyStaminaDrain(this.heavyStaminaDrain, 0.92, originX, originZ, true);
+                dwp.y += 1.0;
+                WorldVfxManager.emitElectricBurst(dwp, true);
+                GameAudioManager.playHitImpact(this.node?.scene?.services ?? null, dwp, true);
                 if (primaryHit === null) {
                     primaryHit = hb;
                     primaryDealt = dealt;

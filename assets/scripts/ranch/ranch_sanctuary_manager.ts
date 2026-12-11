@@ -463,6 +463,8 @@ export class RanchSanctuaryManager extends BehaviourComponent {
             return;
         }
         this.transitioning = true;
+        const spawnMode: string = (this.player !== null && this.player.isSeated) ? 'portal_vehicle' : 'portal_foot';
+        GameFlowController.setTransitionContext(spawnMode, '');
         this.coopNet?.notifySceneTransition(SCENE_EXPEDITION_MEADOW);
         this.pushEvent('Departing through Frontier Road-Gate to Sunlit Meadow Reserve...', 2.5);
 
@@ -1071,8 +1073,12 @@ export class RanchSanctuaryManager extends BehaviourComponent {
         if (build === null || !build.isStorageLoaded || this.cargoHydratedFromSave) return;
         this.cargoHydratedFromSave = true;
 
-        // 1. Load any captured dinosaur carried back from Wild Meadow Reserve onto the Safari Rig flatbed!
-        const pendingSpecies: string = build.saveData.pendingCargoSpecies;
+        // 1. Load any legitimately extracted dinosaur carried back through the Outpost Portal (in-memory only — never stale disk cargo!)
+        const pendingSpecies: string = GameFlowController.consumePendingReturnCargo();
+        if (build.saveData.pendingCargoSpecies !== '') {
+            build.saveData.pendingCargoSpecies = '';
+            this.persistSave();
+        }
         if (pendingSpecies !== '' && this.flatbed !== null && !this.flatbed.hasCargo) {
             this.flatbed.loadPendingSpecies(pendingSpecies);
             this.pushEvent(`Returned with captured ${dinoDisplayNameForSpecies(pendingSpecies)}! Drive into a pen & press [U] to release!`, 5.5);

@@ -2532,7 +2532,7 @@
           "renderSpace": "world",
           "position": {
             "x": 0,
-            "y": 10.49915916,
+            "y": 10.41915916,
             "z": -520
           },
           "rotation": {
@@ -2821,7 +2821,7 @@
           "renderSpace": "world",
           "position": {
             "x": 25,
-            "y": 1.4,
+            "y": 2.57,
             "z": 55
           },
           "rotation": {
@@ -2831,13 +2831,13 @@
             "w": 0.9358968236779348
           },
           "scale": {
-            "x": 1.05,
+            "x": 1.08,
             "y": 1,
             "z": 1.48
           },
           "components": [
             {
-              "id": "c_sbr_m",
+              "id": "c_n_safari_bridge_m",
               "type": "Mesh3D",
               "active": true,
               "visible": true,
@@ -2848,7 +2848,7 @@
               }
             },
             {
-              "id": "c_sbr_deck",
+              "id": "c_n_safari_bridge_deck",
               "type": "BoxCollider3D",
               "active": true,
               "visible": true,
@@ -2860,14 +2860,14 @@
                 },
                 "size": {
                   "x": 7.1,
-                  "y": 0.32,
-                  "z": 20.6
+                  "y": 0.36,
+                  "z": 21
                 },
                 "surfaceTag": "dirt"
               }
             },
             {
-              "id": "c_sbr_rl",
+              "id": "c_n_safari_bridge_rl",
               "type": "BoxCollider3D",
               "active": true,
               "visible": true,
@@ -2880,13 +2880,13 @@
                 "size": {
                   "x": 0.4,
                   "y": 2.2,
-                  "z": 19.6
+                  "z": 19.8
                 },
                 "surfaceTag": "default"
               }
             },
             {
-              "id": "c_sbr_rr",
+              "id": "c_n_safari_bridge_rr",
               "type": "BoxCollider3D",
               "active": true,
               "visible": true,
@@ -2899,7 +2899,195 @@
                 "size": {
                   "x": 0.4,
                   "y": 2.2,
-                  "z": 19.6
+                  "z": 19.8
+                },
+                "surfaceTag": "default"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_west_bridge",
+          "name": "WestRiverbendBridge",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -154,
+            "y": 4.28,
+            "z": -52
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.0948571686345573,
+            "z": 0,
+            "w": 0.9954908927552453
+          },
+          "scale": {
+            "x": 1.08,
+            "y": 1,
+            "z": 1.62
+          },
+          "components": [
+            {
+              "id": "c_n_west_bridge_m",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/landmarks/timber_safari_bridge.glb",
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c_n_west_bridge_deck",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 0.08,
+                  "z": 0
+                },
+                "size": {
+                  "x": 7.1,
+                  "y": 0.36,
+                  "z": 21
+                },
+                "surfaceTag": "dirt"
+              }
+            },
+            {
+              "id": "c_n_west_bridge_rl",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": -3.5,
+                  "y": 1.25,
+                  "z": 0
+                },
+                "size": {
+                  "x": 0.4,
+                  "y": 2.2,
+                  "z": 19.8
+                },
+                "surfaceTag": "default"
+              }
+            },
+            {
+              "id": "c_n_west_bridge_rr",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 3.5,
+                  "y": 1.25,
+                  "z": 0
+                },
+                "size": {
+                  "x": 0.4,
+                  "y": 2.2,
+                  "z": 19.8
+                },
+                "surfaceTag": "default"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_east_bridge",
+          "name": "EastRiverbendBridge",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 168,
+            "y": 0.08,
+            "z": -120
+          },
+          "rotation": {
+            "x": 0,
+            "y": -0.17410813759359595,
+            "z": 0,
+            "w": 0.9847265389049334
+          },
+          "scale": {
+            "x": 1.08,
+            "y": 1,
+            "z": 1.62
+          },
+          "components": [
+            {
+              "id": "c_n_east_bridge_m",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/landmarks/timber_safari_bridge.glb",
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c_n_east_bridge_deck",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 0.08,
+                  "z": 0
+                },
+                "size": {
+                  "x": 7.1,
+                  "y": 0.36,
+                  "z": 21
+                },
+                "surfaceTag": "dirt"
+              }
+            },
+            {
+              "id": "c_n_east_bridge_rl",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": -3.5,
+                  "y": 1.25,
+                  "z": 0
+                },
+                "size": {
+                  "x": 0.4,
+                  "y": 2.2,
+                  "z": 19.8
+                },
+                "surfaceTag": "default"
+              }
+            },
+            {
+              "id": "c_n_east_bridge_rr",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 3.5,
+                  "y": 1.25,
+                  "z": 0
+                },
+                "size": {
+                  "x": 0.4,
+                  "y": 2.2,
+                  "z": 19.8
                 },
                 "surfaceTag": "default"
               }
@@ -3177,7 +3365,7 @@
           "renderSpace": "world",
           "position": {
             "x": -55,
-            "y": -3.293770050533469,
+            "y": 7.081640973804587,
             "z": 315
           },
           "rotation": {
@@ -3220,6 +3408,25 @@
                   "z": 8.2
                 },
                 "surfaceTag": "tarmac"
+              }
+            },
+            {
+              "id": "c_npad_tower",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 4.25,
+                  "y": 4.5,
+                  "z": -3.05
+                },
+                "size": {
+                  "x": 1.5,
+                  "y": 9,
+                  "z": 1.5
+                },
+                "surfaceTag": "default"
               }
             }
           ],
@@ -3529,7 +3736,7 @@
           "renderSpace": "world",
           "position": {
             "x": -112,
-            "y": 6.555212195518274,
+            "y": 6.561742797890981,
             "z": 288
           },
           "rotation": {
@@ -3725,7 +3932,17 @@
         "y": 1,
         "z": 1
       },
-      "components": [],
+      "components": [
+        {
+          "id": "c_sm_flora_cols",
+          "type": "WorldFloraColliderManager",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "worldId": "sunlit_meadow"
+          }
+        }
+      ],
       "children": [
         {
           "id": "n_sm_flora_giant_redwood",
@@ -4782,9 +4999,9 @@
           "visible": true,
           "renderSpace": "world",
           "position": {
-            "x": -72,
-            "y": 3.685168939415891,
-            "z": -232
+            "x": -52,
+            "y": 4.2,
+            "z": -236
           },
           "rotation": {
             "x": 0,
@@ -4817,9 +5034,9 @@
           "visible": true,
           "renderSpace": "world",
           "position": {
-            "x": -118,
-            "y": 4.19999789632665,
-            "z": -244
+            "x": -124,
+            "y": 4.2,
+            "z": -252
           },
           "rotation": {
             "x": 0,
@@ -4852,8 +5069,8 @@
           "visible": true,
           "renderSpace": "world",
           "position": {
-            "x": -132,
-            "y": 4.194721978906309,
+            "x": -140,
+            "y": 4.18882318953995,
             "z": -206
           },
           "rotation": {
@@ -4887,9 +5104,9 @@
           "visible": true,
           "renderSpace": "world",
           "position": {
-            "x": -64,
+            "x": -48,
             "y": 4.2,
-            "z": -195
+            "z": -194
           },
           "rotation": {
             "x": 0,
@@ -4924,7 +5141,7 @@
           "position": {
             "x": -94,
             "y": 4.2,
-            "z": -176
+            "z": -172
           },
           "rotation": {
             "x": 0,
@@ -4957,9 +5174,9 @@
           "visible": true,
           "renderSpace": "world",
           "position": {
-            "x": -112,
+            "x": -120,
             "y": 4.2,
-            "z": -182
+            "z": -174
           },
           "rotation": {
             "x": 0,
@@ -4992,8 +5209,8 @@
           "visible": true,
           "renderSpace": "world",
           "position": {
-            "x": -124,
-            "y": 5.892332921926384,
+            "x": -102,
+            "y": 6.8,
             "z": 248
           },
           "rotation": {
@@ -5027,9 +5244,9 @@
           "visible": true,
           "renderSpace": "world",
           "position": {
-            "x": -162,
-            "y": 6.795653417601119,
-            "z": 226
+            "x": -168,
+            "y": 6.783307688301603,
+            "z": 218
           },
           "rotation": {
             "x": 0,
@@ -5064,7 +5281,7 @@
           "position": {
             "x": -138,
             "y": 6.800000000000001,
-            "z": 292
+            "z": 296
           },
           "rotation": {
             "x": 0,
@@ -5309,7 +5526,7 @@
           "position": {
             "x": 392,
             "y": 8.8,
-            "z": 192
+            "z": 188
           },
           "rotation": {
             "x": 0,
@@ -5342,9 +5559,9 @@
           "visible": true,
           "renderSpace": "world",
           "position": {
-            "x": -432,
-            "y": 5.798872055080105,
-            "z": -328
+            "x": -414,
+            "y": 5.20329395043841,
+            "z": -318
           },
           "rotation": {
             "x": 0,
@@ -5377,9 +5594,9 @@
           "visible": true,
           "renderSpace": "world",
           "position": {
-            "x": -478,
-            "y": 5.734005425523749,
-            "z": -362
+            "x": -486,
+            "y": 5.8,
+            "z": -372
           },
           "rotation": {
             "x": 0,
@@ -5412,9 +5629,9 @@
           "visible": true,
           "renderSpace": "world",
           "position": {
-            "x": -442,
-            "y": 5.8,
-            "z": -376
+            "x": -440,
+            "y": 5.727718074178025,
+            "z": -384
           },
           "rotation": {
             "x": 0,
@@ -5447,8 +5664,8 @@
           "visible": true,
           "renderSpace": "world",
           "position": {
-            "x": -484,
-            "y": 5.78455332859604,
+            "x": -498,
+            "y": 5.715889537266148,
             "z": -332
           },
           "rotation": {
@@ -5482,9 +5699,9 @@
           "visible": true,
           "renderSpace": "world",
           "position": {
-            "x": -422,
-            "y": 6.4,
-            "z": 406
+            "x": -404,
+            "y": 6.3937734627665215,
+            "z": 412
           },
           "rotation": {
             "x": 0,
@@ -5517,9 +5734,9 @@
           "visible": true,
           "renderSpace": "world",
           "position": {
-            "x": -472,
-            "y": 6.4,
-            "z": 368
+            "x": -490,
+            "y": 6.10072874449124,
+            "z": 364
           },
           "rotation": {
             "x": 0,
@@ -5552,9 +5769,9 @@
           "visible": true,
           "renderSpace": "world",
           "position": {
-            "x": 424,
-            "y": 3.0592474393893636,
-            "z": -322
+            "x": 406,
+            "y": 2.350278524134965,
+            "z": -312
           },
           "rotation": {
             "x": 0,
@@ -5587,9 +5804,9 @@
           "visible": true,
           "renderSpace": "world",
           "position": {
-            "x": 468,
-            "y": 2.6143576915488422,
-            "z": -360
+            "x": 492,
+            "y": 3.0835497615969665,
+            "z": -358
           },
           "rotation": {
             "x": 0,
@@ -5622,9 +5839,9 @@
           "visible": true,
           "renderSpace": "world",
           "position": {
-            "x": 16,
-            "y": 13.018742144069943,
-            "z": 504
+            "x": -2,
+            "y": 13.630700725661836,
+            "z": 496
           },
           "rotation": {
             "x": 0,
@@ -5657,9 +5874,9 @@
           "visible": true,
           "renderSpace": "world",
           "position": {
-            "x": 54,
-            "y": 11.784911942715194,
-            "z": 508
+            "x": 70,
+            "y": 13.79656110612978,
+            "z": 498
           },
           "rotation": {
             "x": 0,

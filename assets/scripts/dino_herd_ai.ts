@@ -4,11 +4,13 @@ import { Quaternion } from '@engine/math/Quaternion';
 import { Vector3 } from '@engine/math/Vector3';
 import { property, serializable, skipSerialize } from '@engine/metadata/fields';
 import type { Node } from '@engine/node/node';
+import { GameAudioManager } from './audio/game_audio_manager';
 import {
     CreatureSnapshot,
     type DinoBehaviorState,
     type DinoSpeciesId,
     getWorldPos,
+    getWorldRot,
     ObstacleCircle,
     SeededRng,
 } from './dino_snapshot';
@@ -17,7 +19,10 @@ import type { PlayerController } from './player/player_controller';
 import type { ActiveLure } from './player/player_gadgets';
 import type { HitWeight } from './player/player_hurtbox';
 import { ProceduralDinoMesh } from './procedural_dino_mesh';
+import { WorldVfxManager } from './vfx/world_vfx_manager';
 import { RanchTerrainPhysics } from './world/ranch_terrain_physics';
+import { WorldFloraColliderManager } from './world/world_flora_collider_manager';
+import { WorldNavigationManager } from './world/world_navigation_manager';
 
 const AXIS_Y: Vector3 = new Vector3(0.0, 1.0, 0.0);
 
@@ -99,11 +104,25 @@ export class DinoHerdAI extends BehaviourComponent {
     private unstickDirZ: number = 1.0;
     private farAiTick: number = 0;
     private farAiDt: number = 0.0;
+    private syncedBinaryHeight: boolean = false;
     private lastVisX: number = NaN;
     private lastVisY: number = NaN;
     private lastVisZ: number = NaN;
     private lastVisYaw: number = NaN;
+    private lastAudioState: string = 'graze';
+    private vocalCooldown: number = 0.0;
+    private trackStampTimer: number = 0.0;
+    private readonly vfxPosScratch: Vector3 = new Vector3();
+    private readonly navDryScratch: Vector3 = new Vector3();
+    private readonly navWaypoints: Vector3[] = [];
+    private navWpIndex: number = 0;
+    private navRepathTimer: number = 0.0;
+    private steerTargetX: number = 0.0;
+    private steerTargetZ: number = 0.0;
     private readonly qYaw: Quaternion = new Quaternion();
+    private readonly parentPosScratch: Vector3 = new Vector3();
+    private readonly localPosScratch: Vector3 = new Vector3();
+    private readonly invParentRotScratch: Quaternion = new Quaternion();
 
     public override start(): void {
         this.rng = new SeededRng(this.rngSeed + this.netId * 7919);
@@ -116,21 +135,26 @@ export class DinoHerdAI extends BehaviourComponent {
             let sx: number = wp.x;
             let sz: number = wp.z;
             if (RanchTerrainPhysics.hasActiveTerrain() && RanchTerrainPhysics.isNearWater(sx, sz, 6.5)) {
-                for (let ring: number = 1; ring <= 3; ring++) {
-                    const dist: number = ring * 8.0;
-                    let foundDry: boolean = false;
-                    for (let k: number = 0; k < 8; k++) {
-                        const a: number = k * (Math.PI * 0.25);
-                        const tx: number = sx + Math.cos(a) * dist;
-                        const tz: number = sz + Math.sin(a) * dist;
-                        if (!RanchTerrainPhysics.isNearWater(tx, tz, 6.5) && RanchTerrainPhysics.sampleSlope(tx, tz) < 0.45) {
-                            sx = tx;
-                            sz = tz;
-                            foundDry = true;
-                            break;
+                if (WorldNavigationManager.sampleNearestDry(sx, sz, 28.0, this.navDryScratch)) {
+                    sx = this.navDryScratch.x;
+                    sz = this.navDryScratch.z;
+                } else {
+                    for (let ring: number = 1; ring <= 3; ring++) {
+                        const dist: number = ring * 8.0;
+                        let foundDry: boolean = false;
+                        for (let k: number = 0; k < 8; k++) {
+                            const a: number = k * (Math.PI * 0.25);
+                            const tx: number = sx + Math.cos(a) * dist;
+                            const tz: number = sz + Math.sin(a) * dist;
+                            if (!RanchTerrainPhysics.isNearWater(tx, tz, 6.5) && RanchTerrainPhysics.sampleSlope(tx, tz) < 0.45) {
+                                sx = tx;
+                                sz = tz;
+                                foundDry = true;
+                                break;
+                            }
                         }
+                        if (foundDry) break;
                     }
-                    if (foundDry) break;
                 }
             }
             this.snapshot.posX = sx;
@@ -166,6 +190,11 @@ export class DinoHerdAI extends BehaviourComponent {
             this.snapshot.velX = 0.0;
             this.snapshot.velZ = 0.0;
             this.snapshot.speed = 0.0;
+            this.vfxPosScratch.set(this.snapshot.posX, this.snapshot.posY + 1.2, this.snapshot.posZ);
+            WorldVfxManager.emitGoldSparkles(this.vfxPosScratch, 18);
+            WorldVfxManager.emitDustPuff(this.vfxPosScratch, 6);
+            GameAudioManager.playDinoCall(this.node?.scene?.services ?? null, this.species, 'faint', this.vfxPosScratch);
+            GameAudioManager.playCaptureChime(this.node?.scene?.services ?? null);
             return;
         }
         // Snaring interrupts active charge / bite / claw / airborne jump attacks cleanly!
@@ -261,6 +290,14 @@ export class DinoHerdAI extends BehaviourComponent {
     }
 
     public override fixedUpdate(dt: number): void {
+        // Resnap to exact 289x289 binary heightfield once it finishes async load (prevents distant dinos hovering on 12.5m fallback!)
+        if (!this.syncedBinaryHeight && RanchTerrainPhysics.isBinaryHeightfieldReady()) {
+            this.syncedBinaryHeight = true;
+            const exactY: number = sampleGroundY(this.snapshot.posX, this.snapshot.posZ);
+            this.snapshot.posY = exactY;
+            this.prevPosY = exactY;
+            this.pushToMeshAndTransform();
+        }
         // Throttle calm far-away wild dinos (>240m from camera) to ~10 Hz (1/6th heightfield/steering CPU!)
         if (this.authorityMode === 'authoritative'
             && ProceduralDinoMesh.hasViewer
@@ -308,6 +345,45 @@ export class DinoHerdAI extends BehaviourComponent {
         const sp = this.parseSpecies(this.species);
         this.snapshot.species = sp;
         this.snapshot.stateTimer -= dt;
+        if (this.vocalCooldown > 0.0) this.vocalCooldown = Math.max(0.0, this.vocalCooldown - dt);
+        if (this.navRepathTimer > 0.0) this.navRepathTimer = Math.max(0.0, this.navRepathTimer - dt);
+
+        // Emit 3D spatial dinosaur vocalizations on state transitions & stamp ground footprints when moving!
+        const curState: string = this.snapshot.behaviorState;
+        if (curState !== this.lastAudioState) {
+            this.lastAudioState = curState;
+            if (this.vocalCooldown <= 0.0) {
+                this.vfxPosScratch.set(this.snapshot.posX, this.snapshot.posY + 1.1, this.snapshot.posZ);
+                if (curState === 'charge' || curState === 'charge_windup' || curState === 'bite' || curState === 'jump_attack') {
+                    GameAudioManager.playDinoCall(this.node?.scene?.services ?? null, this.species, 'attack', this.vfxPosScratch);
+                    this.vocalCooldown = 2.6;
+                } else if (curState === 'stampede' || curState === 'warn' || curState === 'pack_call') {
+                    GameAudioManager.playDinoCall(this.node?.scene?.services ?? null, this.species, 'alert', this.vfxPosScratch);
+                    this.vocalCooldown = 3.2;
+                }
+            }
+        }
+        if (this.snapshot.speed > 3.2 && ProceduralDinoMesh.hasViewer) {
+            const ddx: number = this.snapshot.posX - ProceduralDinoMesh.viewerX;
+            const ddz: number = this.snapshot.posZ - ProceduralDinoMesh.viewerZ;
+            if (ddx * ddx + ddz * ddz < 4900.0) {
+                this.trackStampTimer += dt;
+                const stepInt: number = sp === 'triceratops' ? 0.42 : 0.34;
+                if (this.trackStampTimer >= stepInt) {
+                    this.trackStampTimer = 0.0;
+                    this.vfxPosScratch.set(this.snapshot.posX, this.snapshot.posY + 0.05, this.snapshot.posZ);
+                    const sc: number = RanchTerrainPhysics.hasActiveTerrain()
+                        ? RanchTerrainPhysics.sampleSurfaceCode(this.snapshot.posX, this.snapshot.posZ)
+                        : 1;
+                    if (sc !== 3) {
+                        WorldVfxManager.stampDinoTrack(this.vfxPosScratch, this.snapshot.yaw, sp === 'triceratops' ? 1.25 : 0.72);
+                    }
+                    if ((curState === 'charge' || curState === 'stampede') && (sc === 1 || sc === 4 || sc === 5)) {
+                        WorldVfxManager.emitDustPuff(this.vfxPosScratch, sp === 'triceratops' ? 3 : 2);
+                    }
+                }
+            }
+        }
         if (this.snapshot.hitRecoil > 0.0) {
             this.snapshot.hitRecoil = Math.max(0.0, this.snapshot.hitRecoil - 4.2 * dt);
         }
@@ -410,8 +486,16 @@ export class DinoHerdAI extends BehaviourComponent {
                     this.snapshot.lookTargetZ = lure.z;
                     if (ld > 2.2) {
                         this.snapshot.behaviorState = 'patrol';
+                        if (ld > 9.0 && this.navRepathTimer <= 0.0) {
+                            this.computePatrolPath(lure.x, lure.z);
+                            this.navRepathTimer = 0.9;
+                        }
+                        this.resolveActiveNavWaypoint(lure.x, lure.z);
+                        const tlx: number = this.steerTargetX - this.snapshot.posX;
+                        const tlz: number = this.steerTargetZ - this.snapshot.posZ;
+                        const tld: number = Math.sqrt(tlx * tlx + tlz * tlz) || 1.0;
                         const lureSpd: number = (sp === 'triceratops' ? 4.2 : 5.4) * this.speedScale;
-                        this.integrateSteering(dt, (lx / ld) * lureSpd, (lz / ld) * lureSpd, 4.5, 4.2);
+                        this.integrateSteering(dt, (tlx / tld) * lureSpd, (tlz / tld) * lureSpd, 4.5, 4.2);
                     } else {
                         this.snapshot.behaviorState = 'graze';
                         this.integrateSteering(dt, 0.0, 0.0, 5.5, 3.0);
@@ -524,20 +608,63 @@ export class DinoHerdAI extends BehaviourComponent {
             let dirZ: number = fleeZ * 1.45 + this.boidZ * 0.95 + this.boundarySteerZ();
             const dl: number = Math.sqrt(dirX * dirX + dirZ * dirZ);
             if (dl > 0.05) {
-                desiredVx = (dirX / dl) * maxSpeed;
-                desiredVz = (dirZ / dl) * maxSpeed;
+                let fx: number = dirX / dl;
+                let fz: number = dirZ / dl;
+                // Deterministic NavGrid raycast: deflect stampeding herd cleanly around ponds, cliffs & Ranch fences!
+                if (WorldNavigationManager.isReady()) {
+                    const ray = WorldNavigationManager.raycastLand(
+                        this.snapshot.posX,
+                        this.snapshot.posZ,
+                        this.snapshot.posX + fx * 18.0,
+                        this.snapshot.posZ + fz * 18.0,
+                    );
+                    if (ray !== null && ray.hit && ray.fraction < 0.65) {
+                        const baseAng: number = Math.atan2(fx, fz);
+                        const candAngles: readonly number[] = [
+                            this.flankSign * 0.72, -this.flankSign * 0.72,
+                            this.flankSign * 1.35, -this.flankSign * 1.35,
+                            this.flankSign * 2.05, -this.flankSign * 2.05,
+                        ];
+                        let bestFrac: number = ray.fraction;
+                        for (let ci: number = 0; ci < candAngles.length; ci++) {
+                            const ca: number = baseAng + candAngles[ci]!;
+                            const cx: number = Math.sin(ca);
+                            const cz: number = Math.cos(ca);
+                            const cr = WorldNavigationManager.raycastLand(
+                                this.snapshot.posX,
+                                this.snapshot.posZ,
+                                this.snapshot.posX + cx * 18.0,
+                                this.snapshot.posZ + cz * 18.0,
+                            );
+                            const frac: number = cr === null ? 0.0 : (cr.hit ? cr.fraction : 1.0);
+                            if (frac > bestFrac + 0.05) {
+                                bestFrac = frac;
+                                fx = cx;
+                                fz = cz;
+                                if (frac >= 0.95) break;
+                            }
+                        }
+                    }
+                }
+                desiredVx = fx * maxSpeed;
+                desiredVz = fz * maxSpeed;
             }
         } else if (this.snapshot.behaviorState === 'patrol') {
-            const gx: number = this.goalX - this.snapshot.posX;
-            const gz: number = this.goalZ - this.snapshot.posZ;
-            const gd: number = Math.sqrt(gx * gx + gz * gz);
-            if (gd < 2.2 || this.snapshot.stateTimer <= 0.0) {
+            const goalDist: number = Math.sqrt(
+                (this.goalX - this.snapshot.posX) * (this.goalX - this.snapshot.posX)
+                + (this.goalZ - this.snapshot.posZ) * (this.goalZ - this.snapshot.posZ),
+            );
+            if (goalDist < 2.4 || this.snapshot.stateTimer <= 0.0) {
                 this.snapshot.behaviorState = 'graze';
                 this.snapshot.stateTimer = this.rng.range(3.5, 7.5);
             } else {
+                this.resolveActiveNavWaypoint(this.goalX, this.goalZ);
+                const gx: number = this.steerTargetX - this.snapshot.posX;
+                const gz: number = this.steerTargetZ - this.snapshot.posZ;
+                const gd: number = Math.sqrt(gx * gx + gz * gz) || 1.0;
                 this.computeHerdBoids(3.4, 18.0);
-                let dirX: number = (gx / gd) + this.boidX * 0.55;
-                let dirZ: number = (gz / gd) + this.boidZ * 0.55;
+                let dirX: number = (gx / gd) + this.boidX * 0.50;
+                let dirZ: number = (gz / gd) + this.boidZ * 0.50;
                 const dl: number = Math.sqrt(dirX * dirX + dirZ * dirZ);
                 if (dl > 0.05) {
                     desiredVx = (dirX / dl) * maxSpeed;
@@ -644,16 +771,21 @@ export class DinoHerdAI extends BehaviourComponent {
         }
 
         if (this.snapshot.behaviorState === 'patrol') {
-            const gx: number = this.goalX - this.snapshot.posX;
-            const gz: number = this.goalZ - this.snapshot.posZ;
-            const gd: number = Math.sqrt(gx * gx + gz * gz);
-            if (gd < 2.6 || this.snapshot.stateTimer <= 0.0) {
+            const goalDist: number = Math.sqrt(
+                (this.goalX - this.snapshot.posX) * (this.goalX - this.snapshot.posX)
+                + (this.goalZ - this.snapshot.posZ) * (this.goalZ - this.snapshot.posZ),
+            );
+            if (goalDist < 2.6 || this.snapshot.stateTimer <= 0.0) {
                 this.snapshot.behaviorState = 'graze';
                 this.snapshot.stateTimer = this.rng.range(4.5, 9.0);
             } else {
+                this.resolveActiveNavWaypoint(this.goalX, this.goalZ);
+                const gx: number = this.steerTargetX - this.snapshot.posX;
+                const gz: number = this.steerTargetZ - this.snapshot.posZ;
+                const gd: number = Math.sqrt(gx * gx + gz * gz) || 1.0;
                 this.computeHerdBoids(5.5, 22.0);
-                let dirX: number = (gx / gd) + this.boidX * 0.45;
-                let dirZ: number = (gz / gd) + this.boidZ * 0.45;
+                let dirX: number = (gx / gd) + this.boidX * 0.42;
+                let dirZ: number = (gz / gd) + this.boidZ * 0.42;
                 const dl: number = Math.sqrt(dirX * dirX + dirZ * dirZ);
                 if (dl > 0.05) {
                     desiredVx = (dirX / dl) * 2.6;
@@ -769,8 +901,11 @@ export class DinoHerdAI extends BehaviourComponent {
             const arcP: number = clamp(1.0 - this.snapshot.stateTimer / 0.52, 0.0, 1.0);
             const gy: number = sampleGroundY(this.snapshot.posX, this.snapshot.posZ);
             this.snapshot.posY = gy + Math.sin(arcP * Math.PI) * 1.65;
-            desiredVx = this.chargeDirX * 16.0;
-            desiredVz = this.chargeDirZ * 16.0;
+            // Never sail out over a pond/river during a pounce!
+            const aheadWater: boolean = RanchTerrainPhysics.hasActiveTerrain()
+                && RanchTerrainPhysics.isNearWater(this.snapshot.posX + this.chargeDirX * 3.5, this.snapshot.posZ + this.chargeDirZ * 3.5, 4.0);
+            desiredVx = aheadWater ? 0.0 : this.chargeDirX * 16.0;
+            desiredVz = aheadWater ? 0.0 : this.chargeDirZ * 16.0;
             if (this.snapshot.stateTimer <= 0.0) {
                 this.snapshot.posY = gy;
                 this.snapshot.behaviorState = 'recover';
@@ -803,7 +938,12 @@ export class DinoHerdAI extends BehaviourComponent {
             }
 
             // Pick a readable distance-appropriate Raptor attack (Bite / Claw Swipe / Airborne Jump Attack!)
-            if (playerOnFoot && this.snapshot.stateTimer <= 0.0 && !this.snapshot.snared) {
+            // Skip lunges whose path crosses a pond/river so Raptors stay cleanly on dry banks!
+            const lungeToWater: boolean = RanchTerrainPhysics.hasActiveTerrain() && (
+                RanchTerrainPhysics.isNearWater(tx, tz, 3.5)
+                || RanchTerrainPhysics.isNearWater((this.snapshot.posX + tx) * 0.5, (this.snapshot.posZ + tz) * 0.5, 4.0)
+            );
+            if (playerOnFoot && this.snapshot.stateTimer <= 0.0 && !this.snapshot.snared && !lungeToWater) {
                 const roll: number = this.rng.next();
                 if (dist < 4.0) {
                     // Punish greedy players hugging its face with quick Bite Snap or Claw Swipe!
@@ -867,13 +1007,18 @@ export class DinoHerdAI extends BehaviourComponent {
                 this.snapshot.stateTimer = this.rng.range(4.0, 7.0);
             }
             if (this.snapshot.behaviorState === 'patrol') {
-                const gx: number = this.goalX - this.snapshot.posX;
-                const gz: number = this.goalZ - this.snapshot.posZ;
-                const gd: number = Math.sqrt(gx * gx + gz * gz);
-                if (gd < 2.2 || this.snapshot.stateTimer <= 0.0) {
+                const goalDist: number = Math.sqrt(
+                    (this.goalX - this.snapshot.posX) * (this.goalX - this.snapshot.posX)
+                    + (this.goalZ - this.snapshot.posZ) * (this.goalZ - this.snapshot.posZ),
+                );
+                if (goalDist < 2.4 || this.snapshot.stateTimer <= 0.0) {
                     this.snapshot.behaviorState = 'graze';
                     this.snapshot.stateTimer = this.rng.range(2.0, 4.5);
                 } else {
+                    this.resolveActiveNavWaypoint(this.goalX, this.goalZ);
+                    const gx: number = this.steerTargetX - this.snapshot.posX;
+                    const gz: number = this.steerTargetZ - this.snapshot.posZ;
+                    const gd: number = Math.sqrt(gx * gx + gz * gz) || 1.0;
                     desiredVx = (gx / gd) * 4.4;
                     desiredVz = (gz / gd) * 4.4;
                 }
@@ -1009,7 +1154,7 @@ export class DinoHerdAI extends BehaviourComponent {
             this.stuckTimer = 0.0;
         }
 
-        if (desiredSpd > 0.25 && (this.obstacles.length > 0 || this.avoidRigActive)) {
+        if (desiredSpd > 0.25 && (this.obstacles.length > 0 || this.avoidRigActive || WorldFloraColliderManager.active !== null)) {
             const steerSpd: number = Math.sqrt(steerVx * steerVx + steerVz * steerVz) || desiredSpd;
             const dirX: number = steerVx / steerSpd;
             const dirZ: number = steerVz / steerSpd;
@@ -1123,6 +1268,29 @@ export class DinoHerdAI extends BehaviourComponent {
                 az += (tz * 1.85 + nz * 0.55) * weight;
             }
         }
+        // O(1) spatial query against nearby instanced forest trunks, boulders & logs!
+        const floraCols = WorldFloraColliderManager.active;
+        if (floraCols !== null) {
+            floraCols.queryNearbyObstacles(px, pz, pad + 2.2, (ox: number, oz: number, orad: number): void => {
+                const rx: number = px - ox;
+                const rz: number = pz - oz;
+                const avoidR: number = orad + pad;
+                const dSq: number = rx * rx + rz * rz;
+                if (dSq < avoidR * avoidR && dSq > 1e-4) {
+                    const d: number = Math.sqrt(dSq);
+                    const nx: number = rx / d;
+                    const nz: number = rz / d;
+                    const approach: number = -(dirX * nx + dirZ * nz);
+                    if (approach < -0.15) return;
+                    const urgency: number = (avoidR - d) / avoidR;
+                    const weight: number = urgency * (0.45 + Math.max(0.0, approach) * 1.15);
+                    const tanDot: number = -dirX * nz + dirZ * nx;
+                    const side: number = Math.abs(tanDot) < 0.30 ? this.flankSign : (tanDot > 0.0 ? 1.0 : -1.0);
+                    ax += (-nz * side * 1.85 + nx * 0.55) * weight;
+                    az += (nx * side * 1.85 + nz * 0.55) * weight;
+                }
+            });
+        }
         // Smoothly steer around the empty parked Safari Rig when chasing an on-foot Wrangler!
         if (this.avoidRigActive) {
             const rx: number = px - this.avoidRigX;
@@ -1171,6 +1339,29 @@ export class DinoHerdAI extends BehaviourComponent {
             }
         }
 
+        // Hard circle push-out against nearby instanced forest trunks, boulders & logs (O(1) spatial hash)
+        const floraCols = WorldFloraColliderManager.active;
+        if (floraCols !== null) {
+            floraCols.queryNearbyObstacles(this.snapshot.posX, this.snapshot.posZ, this.bodyRadius + 0.6, (ox: number, oz: number, orad: number): void => {
+                const dx: number = this.snapshot.posX - ox;
+                const dz: number = this.snapshot.posZ - oz;
+                const minD: number = orad + this.bodyRadius;
+                const dSq: number = dx * dx + dz * dz;
+                if (dSq < minD * minD) {
+                    const d: number = dSq > 1e-6 ? Math.sqrt(dSq) : 0.001;
+                    const nx: number = dx / d;
+                    const nz: number = dz / d;
+                    this.snapshot.posX = ox + nx * minD;
+                    this.snapshot.posZ = oz + nz * minD;
+                    const vn: number = this.snapshot.velX * nx + this.snapshot.velZ * nz;
+                    if (vn < 0.0) {
+                        this.snapshot.velX -= nx * vn;
+                        this.snapshot.velZ -= nz * vn;
+                    }
+                }
+            });
+        }
+
         // Also prevent clipping straight through the Safari Rig chassis!
         if (hasThreat) {
             const dx: number = this.snapshot.posX - tx;
@@ -1190,9 +1381,10 @@ export class DinoHerdAI extends BehaviourComponent {
                 }
             }
         }
-        // Hard dry-shore & steep-cliff safety clamp so no dino ever wades onto water surfaces!
+        // Hard dry-shore & steep-cliff safety clamp so no dino ever wades or floats over water surfaces!
         if (RanchTerrainPhysics.hasActiveTerrain()) {
-            const curWater: boolean = RanchTerrainPhysics.isNearWater(this.snapshot.posX, this.snapshot.posZ, 5.5);
+            const onWater: boolean = RanchTerrainPhysics.isWaterSurface(this.snapshot.posX, this.snapshot.posZ);
+            const curWater: boolean = onWater || RanchTerrainPhysics.isNearWater(this.snapshot.posX, this.snapshot.posZ, 5.5);
             const curSteep: boolean = RanchTerrainPhysics.sampleSlope(this.snapshot.posX, this.snapshot.posZ) > 0.64;
             if (curWater || curSteep) {
                 const prevDry: boolean = !RanchTerrainPhysics.isNearWater(this.prevPosX, this.prevPosZ, 5.5)
@@ -1202,23 +1394,51 @@ export class DinoHerdAI extends BehaviourComponent {
                     this.snapshot.posZ = this.prevPosZ;
                     this.snapshot.velX *= -0.25;
                     this.snapshot.velZ *= -0.25;
+                } else if (onWater) {
+                    // Immediate NavGrid dry-bank escape if somehow displaced onto water!
+                    if (WorldNavigationManager.sampleNearestDry(this.snapshot.posX, this.snapshot.posZ, 30.0, this.navDryScratch)) {
+                        this.snapshot.posX = this.navDryScratch.x;
+                        this.snapshot.posZ = this.navDryScratch.z;
+                        this.snapshot.posY = sampleGroundY(this.navDryScratch.x, this.navDryScratch.z);
+                        this.snapshot.velX = 0.0;
+                        this.snapshot.velZ = 0.0;
+                    } else {
+                        let rescued: boolean = false;
+                        for (let ring: number = 1; ring <= 6 && !rescued; ring++) {
+                            const dist: number = ring * 6.0;
+                            for (let k: number = 0; k < 12; k++) {
+                                const a: number = k * (Math.PI / 6.0);
+                                const txw: number = this.snapshot.posX + Math.cos(a) * dist;
+                                const tzw: number = this.snapshot.posZ + Math.sin(a) * dist;
+                                if (!RanchTerrainPhysics.isNearWater(txw, tzw, 6.0) && RanchTerrainPhysics.sampleSlope(txw, tzw) < 0.50) {
+                                    this.snapshot.posX = txw;
+                                    this.snapshot.posZ = tzw;
+                                    this.snapshot.posY = sampleGroundY(txw, tzw);
+                                    this.snapshot.velX = 0.0;
+                                    this.snapshot.velZ = 0.0;
+                                    rescued = true;
+                                    break;
+                                }
+                            }
+                        }
+                    }
                 } else {
-                    // Gently push toward the nearest dry shore if somehow displaced into a pond!
+                    // Decisively push toward the nearest dry shore if in the shallow shoreline margin!
                     let pushX: number = 0.0;
                     let pushZ: number = 0.0;
-                    for (let k: number = 0; k < 8; k++) {
-                        const a: number = k * (Math.PI * 0.25);
+                    for (let k: number = 0; k < 12; k++) {
+                        const a: number = k * (Math.PI / 6.0);
                         const dx: number = Math.cos(a);
                         const dz: number = Math.sin(a);
-                        if (!RanchTerrainPhysics.isNearWater(this.snapshot.posX + dx * 9.0, this.snapshot.posZ + dz * 9.0, 5.0)) {
+                        if (!RanchTerrainPhysics.isNearWater(this.snapshot.posX + dx * 10.0, this.snapshot.posZ + dz * 10.0, 5.5)) {
                             pushX += dx;
                             pushZ += dz;
                         }
                     }
                     const pl: number = Math.sqrt(pushX * pushX + pushZ * pushZ);
                     if (pl > 0.1) {
-                        this.snapshot.posX += (pushX / pl) * 0.35;
-                        this.snapshot.posZ += (pushZ / pl) * 0.35;
+                        this.snapshot.posX += (pushX / pl) * 1.1;
+                        this.snapshot.posZ += (pushZ / pl) * 1.1;
                     }
                 }
             }
@@ -1227,12 +1447,16 @@ export class DinoHerdAI extends BehaviourComponent {
 
     private pickNewPatrolPoint(): void {
         const hasTerr: boolean = RanchTerrainPhysics.hasActiveTerrain();
-        const boundR: number = hasTerr ? 660.0 : 104.0;
+        const boundR: number = hasTerr ? 620.0 : 104.0;
         for (let attempt: number = 0; attempt < 14; attempt++) {
             const ang: number = this.rng.range(0.0, Math.PI * 2.0);
-            const r: number = this.rng.range(4.0, this.territoryRadius);
-            const gx: number = clamp(this.homeX + Math.cos(ang) * r, -boundR, boundR);
-            const gz: number = clamp(this.homeZ + Math.sin(ang) * r, -boundR, boundR);
+            const r: number = this.rng.range(5.0, this.territoryRadius);
+            let gx: number = clamp(this.homeX + Math.cos(ang) * r, -boundR, boundR);
+            let gz: number = clamp(this.homeZ + Math.sin(ang) * r, -boundR, boundR);
+            if (WorldNavigationManager.sampleNearestDry(gx, gz, 10.0, this.navDryScratch)) {
+                gx = this.navDryScratch.x;
+                gz = this.navDryScratch.z;
+            }
             let blocked: boolean = false;
             if (hasTerr) {
                 const slope: number = RanchTerrainPhysics.sampleSlope(gx, gz);
@@ -1250,8 +1474,42 @@ export class DinoHerdAI extends BehaviourComponent {
             }
             this.goalX = gx;
             this.goalZ = gz;
-            if (!blocked) return;
+            if (!blocked) {
+                this.computePatrolPath(gx, gz);
+                return;
+            }
         }
+        this.navWaypoints.length = 0;
+        this.navWpIndex = 0;
+    }
+
+    private computePatrolPath(gx: number, gz: number): void {
+        this.navWaypoints.length = 0;
+        this.navWpIndex = 0;
+        if (!WorldNavigationManager.isReady()) return;
+        const res = WorldNavigationManager.findLandPath(this.snapshot.posX, this.snapshot.posZ, gx, gz, true, 1600);
+        if (res === null || !res.found || res.points.length < 2) return;
+        for (let i: number = 0; i < res.points.length; i++) {
+            this.navWaypoints.push(res.points[i]!);
+        }
+        this.navWpIndex = 1;
+    }
+
+    private resolveActiveNavWaypoint(fallbackX: number, fallbackZ: number): void {
+        while (this.navWpIndex < this.navWaypoints.length) {
+            const wp = this.navWaypoints[this.navWpIndex]!;
+            const dx: number = wp.x - this.snapshot.posX;
+            const dz: number = wp.z - this.snapshot.posZ;
+            if (dx * dx + dz * dz < 6.25) {
+                this.navWpIndex++;
+            } else {
+                this.steerTargetX = wp.x;
+                this.steerTargetZ = wp.z;
+                return;
+            }
+        }
+        this.steerTargetX = fallbackX;
+        this.steerTargetZ = fallbackZ;
     }
 
     private pushToMeshAndTransform(): void {
@@ -1267,15 +1525,22 @@ export class DinoHerdAI extends BehaviourComponent {
     private writeVisualTransform(wx: number, wy: number, wz: number, yaw: number): void {
         const node = this.node;
         if (node === null) return;
+        this.qYaw.setFromAxisAngle(AXIS_Y, yaw);
         const parent = node.parent;
         if (parent !== null) {
-            const pwp = getWorldPos(parent);
-            node.transform.position.set(wx - pwp.x, wy - pwp.y, wz - pwp.z);
+            getWorldPos(parent, this.parentPosScratch);
+            getWorldRot(parent, this.invParentRotScratch);
+            this.invParentRotScratch.conjugate();
+            this.localPosScratch
+                .set(wx - this.parentPosScratch.x, wy - this.parentPosScratch.y, wz - this.parentPosScratch.z)
+                .applyQuaternion(this.invParentRotScratch);
+            node.transform.position.copy(this.localPosScratch);
+            this.invParentRotScratch.multiply(this.qYaw);
+            node.transform.rotation.copy(this.invParentRotScratch);
         } else {
             node.transform.position.set(wx, wy, wz);
+            node.transform.rotation.copy(this.qYaw);
         }
-        this.qYaw.setFromAxisAngle(AXIS_Y, yaw);
-        node.transform.rotation.copy(this.qYaw);
     }
 
     private parseSpecies(raw: string): DinoSpeciesId {

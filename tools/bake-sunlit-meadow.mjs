@@ -70,12 +70,14 @@ const SUNLIT_MEADOW_SPEC = {
     ],
 
     aprons: [
-        { cx: 0, cz: -520, rx: 28, rz: 22, rot: 0.0 }, // South Ridge Extraction Outpost gravel yard
+        { cx:   0, cz: -520, rx: 28, rz: 22, rot: 0.0 },  // South Ridge Extraction Outpost gravel yard
+        { cx: -55, cz:  315, rx: 14, rz: 12, rot: 2.65 }, // Northern Field Outpost gravel staging pad
     ],
 
-    // 3 Large Sunlit Clearings + South Outpost Wooded Bluff + Secret Waterfall Meadow + 4 Outer-Corner Backcountry Watering Holes!
+    // 3 Large Sunlit Clearings + South & North Outpost Pads + Secret Waterfall Meadow + 4 Outer-Corner Backcountry Watering Holes!
     terraces: [
         { id: 'south_outpost',       wing: 'south_outpost',       biome: 'pine_highland', cx:    0, cz: -520, rx: 64, rz: 52, elevation: 10.5, shape: 'ellipse', flatInnerRatio: 0.62, blendMeters: 48, organicAmp: 0.22, openRatio: 0.72 },
+        { id: 'north_field_outpost', wing: 'boulder_glade',       biome: 'meadow',        cx:  -55, cz:  315, rx: 22, rz: 20, elevation:  7.2, shape: 'ellipse', flatInnerRatio: 0.78, blendMeters: 24, organicAmp: 0.08, openRatio: 0.85 },
         { id: 'clearing_gallimimus', wing: 'wildflower_clearing', biome: 'meadow',        cx:  -95, cz: -220, rx: 92, rz: 78, elevation:  4.2, flatInnerRatio: 0.72, blendMeters: 38, organicAmp: 0.16, openRatio: 0.78 },
         { id: 'clearing_riverbend',  wing: 'riverbend',           biome: 'meadow',        cx:  155, cz:  -35, rx: 94, rz: 82, elevation:  1.4, flatInnerRatio: 0.70, blendMeters: 38, organicAmp: 0.16, openRatio: 0.76 },
         { id: 'clearing_trike',      wing: 'boulder_glade',       biome: 'meadow',        cx: -145, cz:  255, rx: 90, rz: 80, elevation:  6.8, flatInnerRatio: 0.72, blendMeters: 38, organicAmp: 0.16, openRatio: 0.78 },
@@ -215,8 +217,8 @@ const heroFloraProps = [
     { key: 'giant_redwood', x:  32, z: -458, yaw: 2.1, scale: 1.24 },
     { key: 'giant_redwood', x: -32, z: -386, yaw: 1.2, scale: 1.32 },
     { key: 'giant_redwood', x:  24, z: -382, yaw: 4.5, scale: 1.26 },
-    { key: 'giant_redwood', x: -58, z: -292, yaw: 0.8, scale: 1.22 },
-    { key: 'giant_redwood', x:  18, z: -265, yaw: 3.3, scale: 1.30 },
+    { key: 'giant_redwood', x: -82, z: -304, yaw: 0.8, scale: 1.22 },
+    { key: 'giant_redwood', x:  22, z: -262, yaw: 3.3, scale: 1.30 },
     // Fallen mossy nurse logs flanking the Gallimimus pond clearing
     { key: 'fallen_mossy_log', x: -52, z: -188, yaw: 0.72, scale: 1.25 },
     { key: 'fallen_mossy_log', x: -135, z: -242, yaw: 2.15, scale: 1.20 },
@@ -247,7 +249,7 @@ const heroFloraProps = [
     { key: 'basalt_column',    x:  412, z: -378, yaw: 2.3, scale: 1.85 },
 ];
 
-const { activeLayers: floraLayers, grandTotal: totalFloraInstances } = scatterWorldFlora(
+const { activeLayers: floraLayers, grandTotal: totalFloraInstances, buckets: floraBuckets } = scatterWorldFlora(
     world,
     {
         mode: 'sunlit_meadow',
@@ -256,7 +258,9 @@ const { activeLayers: floraLayers, grandTotal: totalFloraInstances } = scatterWo
         clearZones: [
             { cx:   0, cz: -520, radius: 40 }, // South Outpost
             { cx: -10, cz: -390, radius: 17 }, // Hollow Redwood Tunnel
-            { cx:  25, cz:   55, radius: 22 }, // Timber Safari Bridge
+            { cx:  25, cz:   55, radius: 22 }, // Center Timber Safari Bridge
+            { cx: -155, cz: -55, radius: 22 }, // West Timber Safari Bridge
+            { cx: 170, cz: -120, radius: 22 }, // East Timber Safari Bridge
             { cx: -25, cz:   95, radius: 22 }, // Limestone River Arch
             { cx:  38, cz:  -48, radius: 15 }, // Ranger Watchtower knoll
             { cx: 135, cz:  115, radius: 15 }, // Fossil Ribcage
@@ -277,6 +281,61 @@ await validateGlbsWithGate(gateEngineDir, path.join(projectRoot, '.cache', 'glb-
     path.join(terrainOutDir, 'water', 'water_riverbend_main.glb'),
     horizonPath,
 ]);
+
+// Export spatial-streamed static BoxCollider3D table for all playable-basin trees, boulders, basalt columns & fallen logs!
+const SOLID_FLORA_COLLIDER_SPECS = {
+    giant_redwood:    { sx: 3.00, sy: 14.0, sz: 3.00, cy: 6.2 },
+    alpine_pine:      { sx: 1.10, sy:  9.0, sz: 1.10, cy: 4.2 },
+    drooping_spruce:  { sx: 1.10, sy:  9.0, sz: 1.10, cy: 4.2 },
+    silver_snag_pine: { sx: 0.96, sy:  8.0, sz: 0.96, cy: 3.8 },
+    weeping_willow:   { sx: 1.25, sy:  6.5, sz: 1.25, cy: 3.0 },
+    mossy_boulder:    { sx: 4.10, sy:  2.3, sz: 3.50, cy: 1.0 },
+    fallen_mossy_log: { sx: 6.30, sy:  1.1, sz: 1.18, cy: 0.48 },
+    basalt_column:    { sx: 3.10, sy:  4.5, sz: 3.10, cy: 2.0 },
+};
+const trikeStaggerSkip = [
+    [-178, 240], [-165, 292], [-112, 288], [-108, 235], [-145, 212], [-182, 274],
+];
+const packedPropColliders = [];
+let solidColliderCount = 0;
+for (const [key, spec] of Object.entries(SOLID_FLORA_COLLIDER_SPECS)) {
+    const arr = floraBuckets[key] ?? [];
+    for (const it of arr) {
+        if (Math.abs(it.x) > 670 || Math.abs(it.z) > 670 || it.y > 38) continue;
+        if (key === 'mossy_boulder') {
+            let isDedicated = false;
+            for (const [bx, bz] of trikeStaggerSkip) {
+                if (Math.hypot(it.x - bx, it.z - bz) < 1.2) { isDedicated = true; break; }
+            }
+            if (isDedicated) continue;
+        }
+        const s = it.scale ?? 1.0;
+        packedPropColliders.push(
+            Number(it.x.toFixed(2)),
+            Number((it.y + spec.cy * s).toFixed(2)),
+            Number(it.z.toFixed(2)),
+            Number((it.yaw ?? 0).toFixed(3)),
+            Number((spec.sx * s).toFixed(2)),
+            Number((spec.sy * s).toFixed(2)),
+            Number((spec.sz * s).toFixed(2)),
+        );
+        solidColliderCount++;
+    }
+}
+const collidersTsPath = path.join(projectRoot, 'assets', 'scripts', 'world', 'sunlit_meadow_colliders.ts');
+fs.writeFileSync(
+    collidersTsPath,
+    `/**\n` +
+    ` * Auto-generated by tools/bake-sunlit-meadow.mjs — DO NOT EDIT MANUALLY.\n` +
+    ` * Packed [cx, cy, cz, yaw, sx, sy, sz] static BoxCollider3D records (${solidColliderCount} playable-basin flora/geology props)\n` +
+    ` * streamed in O(1) by WorldFloraColliderManager.\n` +
+    ` */\n` +
+    `export const SUNLIT_MEADOW_PROP_COLLIDERS: readonly number[] = [\n` +
+    `    ${packedPropColliders.join(',')}\n` +
+    `];\n`,
+    'utf8',
+);
+console.log(`Exported ${solidColliderCount} playable-basin flora/geology colliders -> ${path.relative(projectRoot, collidersTsPath)}`);
 
 // ============================================================================
 // 3. Assemble Complete Playable Expedition Scene (`assets/scenes/main.node`)
@@ -363,7 +422,7 @@ const terrainChunkNodes = chunkFiles.map((cf) =>
 
 const yOutpost = world.sampleHeight(0, -520);
 const outpostNode = makeNode('n_dropoff_pad', 'SouthRidgeExtractionOutpost', {
-    position: { x: 0, y: yOutpost, z: -520 },
+    position: { x: 0, y: yOutpost - 0.08, z: -520 },
     components: [
         comp('c_outpost_m', 'Mesh3D', { asset: 'assets/models/world/landmarks/extraction_outpost.glb', castShadows: true, receiveShadows: true }),
         boxCol('c_outpost_deck', 0, 0.16, 0, 10.2, 0.36, 8.2, 'tarmac'),
@@ -403,19 +462,33 @@ const riverArchNode = makeNode('n_limestone_arch', 'LimestoneRiverArch', {
     ],
 });
 
-// Drivable Timber Safari Bridge spanning cleanly PERPENDICULAR across Riverbend at (25, 55) onto BOTH dry banks!
-const yBridge = Math.max(world.sampleHeight(25, 55), 0.85);
-const safariBridgeNode = makeNode('n_safari_bridge', 'RiverbendSafariBridge', {
-    position: { x: 25, y: yBridge + 0.55, z: 55 },
-    rotation: quatY(0.72),
-    scale: { x: 1.05, y: 1.0, z: 1.48 },
-    components: [
-        comp('c_sbr_m', 'Mesh3D', { asset: 'assets/models/world/landmarks/timber_safari_bridge.glb', castShadows: true, receiveShadows: true }),
-        boxCol('c_sbr_deck', 0, 0.08, 0, 7.1, 0.32, 20.6, 'dirt'),
-        boxCol('c_sbr_rl', -3.5, 1.25, 0, 0.4, 2.2, 19.6),
-        boxCol('c_sbr_rr',  3.5, 1.25, 0, 0.4, 2.2, 19.6),
-    ],
-});
+// Drivable Timber Safari Bridges spanning ALL THREE crossings of main_game_trail across Riverbend!
+const makeTimberBridge = (id, name, cx, cz, yawRad, scaleZ = 1.48) => {
+    const sampleCenter = world.sample(cx, cz);
+    const dirX = Math.sin(yawRad);
+    const dirZ = Math.cos(yawRad);
+    const bankA = world.sampleHeight(cx - dirX * 14.0, cz - dirZ * 14.0);
+    const bankB = world.sampleHeight(cx + dirX * 14.0, cz + dirZ * 14.0);
+    const deckY = Math.max((bankA + bankB) * 0.5, (sampleCenter.waterY > -100 ? sampleCenter.waterY + 1.05 : sampleCenter.h + 0.65));
+    return makeNode(id, name, {
+        position: { x: Number(cx.toFixed(2)), y: Number(deckY.toFixed(2)), z: Number(cz.toFixed(2)) },
+        rotation: quatY(yawRad),
+        scale: { x: 1.08, y: 1.0, z: scaleZ },
+        components: [
+            comp(`c_${id}_m`, 'Mesh3D', { asset: 'assets/models/world/landmarks/timber_safari_bridge.glb', castShadows: true, receiveShadows: true }),
+            boxCol(`c_${id}_deck`, 0, 0.08, 0, 7.1, 0.36, 21.0, 'dirt'),
+            boxCol(`c_${id}_rl`, -3.5, 1.25, 0, 0.4, 2.2, 19.8),
+            boxCol(`c_${id}_rr`,  3.5, 1.25, 0, 0.4, 2.2, 19.8),
+        ],
+    });
+};
+
+// 1. Central Riverbend Timber Safari Bridge at (25, 55)
+const safariBridgeNode = makeTimberBridge('n_safari_bridge', 'RiverbendSafariBridge', 25, 55, 0.72, 1.48);
+// 2. West Riverbend Timber Safari Bridge where main_game_trail [-162,-95 -> -145,-5] crosses riverbend_main at (-154, -52)!
+const westBridgeNode = makeTimberBridge('n_west_bridge', 'WestRiverbendBridge', -154, -52, 0.19, 1.62);
+// 3. East Riverbend Timber Safari Bridge where main_game_trail [145,-55 -> 178,-145] crosses riverbend_main at (168, -120)!
+const eastBridgeNode = makeTimberBridge('n_east_bridge', 'EastRiverbendBridge', 168, -120, -0.35, 1.62);
 
 // Ranger Fire-Lookout Watchtower overlooking Riverbend from central forested knoll at (38, -48)
 const yTower = world.sampleHeight(38, -48);
@@ -511,14 +584,15 @@ const waterfallNode = makeNode('n_secret_waterfall', 'SecretMeadowWaterfall', {
     ],
 });
 
-// Northern Field Extraction Pad beside the Triceratops Boulder Glade
+// Northern Field Extraction Pad beside the Triceratops Boulder Glade (sits flush on graded north_field_outpost terrace!)
 const yNorthPad = world.sampleHeight(-55, 315);
 const northPadNode = makeNode('n_north_field_pad', 'NorthernFieldOutpost', {
-    position: { x: -55, y: yNorthPad, z: 315 },
+    position: { x: -55, y: yNorthPad - 0.08, z: 315 },
     rotation: quatY(2.65),
     components: [
         comp('c_npad_m', 'Mesh3D', { asset: 'assets/models/world/landmarks/extraction_outpost.glb', castShadows: true, receiveShadows: true }),
         boxCol('c_npad_deck', 0, 0.16, 0, 10.2, 0.36, 8.2, 'tarmac'),
+        boxCol('c_npad_tower', 4.25, 4.5, -3.05, 1.5, 9.0, 1.5),
     ],
 });
 
@@ -544,17 +618,17 @@ const trikeBoulderCols = trikeBoulderCoords.map(([bx, bz, rad], i) =>
 //   - 3 Calm 3-Star Photo Gallimimus inside the On-Foot-Only Secret Hidden Meadow!
 
 const dinoSpawns = [
-    // SW Wildflower Pond Gallimimus Flock (6)
-    { id: 'galli_sw_1', name: 'Gallimimus_SW_1', prefab: 'assets/prefabs/dinos/gallimimus.node', x: -72,  z: -232, yaw: 0.5 },
-    { id: 'galli_sw_2', name: 'Gallimimus_SW_2', prefab: 'assets/prefabs/dinos/gallimimus.node', x: -118, z: -244, yaw: 1.9 },
-    { id: 'galli_sw_3', name: 'Gallimimus_SW_3', prefab: 'assets/prefabs/dinos/gallimimus.node', x: -132, z: -206, yaw: 2.8 },
-    { id: 'galli_sw_4', name: 'Gallimimus_SW_4', prefab: 'assets/prefabs/dinos/gallimimus.node', x: -64,  z: -195, yaw: -0.9 },
-    { id: 'galli_sw_5', name: 'Gallimimus_SW_5', prefab: 'assets/prefabs/dinos/gallimimus.node', x: -94,  z: -176, yaw: -2.1 },
-    { id: 'galli_sw_6', name: 'Gallimimus_SW_6', prefab: 'assets/prefabs/dinos/gallimimus.node', x: -112, z: -182, yaw: 0.2 },
-    // NW Mossy-Boulder Glade Triceratops Herd (3)
-    { id: 'trike_nw_1', name: 'Triceratops_NW_1', prefab: 'assets/prefabs/dinos/triceratops.node', x: -124, z: 248, yaw: 1.1 },
-    { id: 'trike_nw_2', name: 'Triceratops_NW_2', prefab: 'assets/prefabs/dinos/triceratops.node', x: -162, z: 226, yaw: -0.6 },
-    { id: 'trike_nw_3', name: 'Triceratops_NW_3', prefab: 'assets/prefabs/dinos/triceratops.node', x: -138, z: 292, yaw: 2.4 },
+    // SW Wildflower Pond Gallimimus Flock (6 — all strictly on dry wildflower meadow banks outside pond!)
+    { id: 'galli_sw_1', name: 'Gallimimus_SW_1', prefab: 'assets/prefabs/dinos/gallimimus.node', x: -52,  z: -236, yaw: 0.5 },
+    { id: 'galli_sw_2', name: 'Gallimimus_SW_2', prefab: 'assets/prefabs/dinos/gallimimus.node', x: -124, z: -252, yaw: 1.9 },
+    { id: 'galli_sw_3', name: 'Gallimimus_SW_3', prefab: 'assets/prefabs/dinos/gallimimus.node', x: -140, z: -206, yaw: 2.8 },
+    { id: 'galli_sw_4', name: 'Gallimimus_SW_4', prefab: 'assets/prefabs/dinos/gallimimus.node', x: -48,  z: -194, yaw: -0.9 },
+    { id: 'galli_sw_5', name: 'Gallimimus_SW_5', prefab: 'assets/prefabs/dinos/gallimimus.node', x: -94,  z: -172, yaw: -2.1 },
+    { id: 'galli_sw_6', name: 'Gallimimus_SW_6', prefab: 'assets/prefabs/dinos/gallimimus.node', x: -120, z: -174, yaw: 0.2 },
+    // NW Mossy-Boulder Glade Triceratops Herd (3 — all cleanly on dry glade outside NW pond!)
+    { id: 'trike_nw_1', name: 'Triceratops_NW_1', prefab: 'assets/prefabs/dinos/triceratops.node', x: -102, z: 248, yaw: 1.1 },
+    { id: 'trike_nw_2', name: 'Triceratops_NW_2', prefab: 'assets/prefabs/dinos/triceratops.node', x: -168, z: 218, yaw: -0.6 },
+    { id: 'trike_nw_3', name: 'Triceratops_NW_3', prefab: 'assets/prefabs/dinos/triceratops.node', x: -138, z: 296, yaw: 2.4 },
     // Central Riverbend & Fossil Ribcage Velociraptor Pack (4)
     { id: 'raptor_rb_1', name: 'Velociraptor_RB_1', prefab: 'assets/prefabs/dinos/velociraptor.node', x: 118, z: -22,  yaw: 0.8 },
     { id: 'raptor_rb_2', name: 'Velociraptor_RB_2', prefab: 'assets/prefabs/dinos/velociraptor.node', x: 146, z:  28,  yaw: 2.2 },
@@ -563,19 +637,48 @@ const dinoSpawns = [
     // On-Foot Secret Hidden Meadow Peaceful Photo Herd (3)
     { id: 'galli_sec_1', name: 'Gallimimus_Secret_1', prefab: 'assets/prefabs/dinos/gallimimus.node', x: 356, z: 215, yaw: 0.6 },
     { id: 'galli_sec_2', name: 'Gallimimus_Secret_2', prefab: 'assets/prefabs/dinos/gallimimus.node', x: 374, z: 254, yaw: 2.1 },
-    { id: 'galli_sec_3', name: 'Gallimimus_Secret_3', prefab: 'assets/prefabs/dinos/gallimimus.node', x: 392, z: 192, yaw: -1.1 },
-    // Outer-Corner Off-Trail Backcountry Watering Hole Herds (10 extra wild dinos rewarding exploration!)
-    { id: 'galli_csw_1', name: 'Gallimimus_FernSpring_1', prefab: 'assets/prefabs/dinos/gallimimus.node', x: -432, z: -328, yaw: 0.9 },
-    { id: 'galli_csw_2', name: 'Gallimimus_FernSpring_2', prefab: 'assets/prefabs/dinos/gallimimus.node', x: -478, z: -362, yaw: -1.4 },
-    { id: 'galli_csw_3', name: 'Gallimimus_FernSpring_3', prefab: 'assets/prefabs/dinos/gallimimus.node', x: -442, z: -376, yaw: 2.2 },
-    { id: 'trike_csw_1', name: 'Triceratops_FernSpring_1', prefab: 'assets/prefabs/dinos/triceratops.node', x: -484, z: -332, yaw: 0.3 },
-    { id: 'trike_cnw_1', name: 'Triceratops_ElderPond_1', prefab: 'assets/prefabs/dinos/triceratops.node', x: -422, z: 406, yaw: -0.8 },
-    { id: 'trike_cnw_2', name: 'Triceratops_ElderPond_2', prefab: 'assets/prefabs/dinos/triceratops.node', x: -472, z: 368, yaw: 1.7 },
-    { id: 'raptor_cse_1', name: 'Velociraptor_BasaltSpring_1', prefab: 'assets/prefabs/dinos/velociraptor.node', x: 424, z: -322, yaw: 2.5 },
-    { id: 'raptor_cse_2', name: 'Velociraptor_BasaltSpring_2', prefab: 'assets/prefabs/dinos/velociraptor.node', x: 468, z: -360, yaw: -0.6 },
-    { id: 'galli_cn_1', name: 'Gallimimus_HighlandTarn_1', prefab: 'assets/prefabs/dinos/gallimimus.node', x: 16, z: 504, yaw: 1.1 },
-    { id: 'galli_cn_2', name: 'Gallimimus_HighlandTarn_2', prefab: 'assets/prefabs/dinos/gallimimus.node', x: 54, z: 508, yaw: -1.9 },
+    { id: 'galli_sec_3', name: 'Gallimimus_Secret_3', prefab: 'assets/prefabs/dinos/gallimimus.node', x: 392, z: 188, yaw: -1.1 },
+    // Outer-Corner Off-Trail Backcountry Watering Hole Herds (10 extra wild dinos — guaranteed dry banks!)
+    { id: 'galli_csw_1', name: 'Gallimimus_FernSpring_1', prefab: 'assets/prefabs/dinos/gallimimus.node', x: -414, z: -318, yaw: 0.9 },
+    { id: 'galli_csw_2', name: 'Gallimimus_FernSpring_2', prefab: 'assets/prefabs/dinos/gallimimus.node', x: -486, z: -372, yaw: -1.4 },
+    { id: 'galli_csw_3', name: 'Gallimimus_FernSpring_3', prefab: 'assets/prefabs/dinos/gallimimus.node', x: -440, z: -384, yaw: 2.2 },
+    { id: 'trike_csw_1', name: 'Triceratops_FernSpring_1', prefab: 'assets/prefabs/dinos/triceratops.node', x: -498, z: -332, yaw: 0.3 },
+    { id: 'trike_cnw_1', name: 'Triceratops_ElderPond_1', prefab: 'assets/prefabs/dinos/triceratops.node', x: -404, z: 412, yaw: -0.8 },
+    { id: 'trike_cnw_2', name: 'Triceratops_ElderPond_2', prefab: 'assets/prefabs/dinos/triceratops.node', x: -490, z: 364, yaw: 1.7 },
+    { id: 'raptor_cse_1', name: 'Velociraptor_BasaltSpring_1', prefab: 'assets/prefabs/dinos/velociraptor.node', x: 406, z: -312, yaw: 2.5 },
+    { id: 'raptor_cse_2', name: 'Velociraptor_BasaltSpring_2', prefab: 'assets/prefabs/dinos/velociraptor.node', x: 492, z: -358, yaw: -0.6 },
+    { id: 'galli_cn_1', name: 'Gallimimus_HighlandTarn_1', prefab: 'assets/prefabs/dinos/gallimimus.node', x: -2, z: 496, yaw: 1.1 },
+    { id: 'galli_cn_2', name: 'Gallimimus_HighlandTarn_2', prefab: 'assets/prefabs/dinos/gallimimus.node', x: 70, z: 498, yaw: -1.9 },
 ];
+
+// Validate every dino spawn is guaranteed dry (>= 10m outside every pond & river)!
+const isSpawnWet = (x, z) => {
+    const s = world.sample(x, z);
+    if (s.waterDepth > 0.01 || s.bankWetness > 0.25 || s.surface === 'water') return true;
+    for (const w of SUNLIT_MEADOW_SPEC.waterways) {
+        if (w.cx !== undefined && Math.hypot((x - w.cx) / (w.rx + 10), (z - w.cz) / (w.rz + 10)) < 1.0) return true;
+    }
+    return false;
+};
+for (const d of dinoSpawns) {
+    if (isSpawnWet(d.x, d.z)) {
+        let fixed = false;
+        for (let r = 8; r <= 48 && !fixed; r += 6) {
+            for (let k = 0; k < 16; k++) {
+                const a = (k / 16) * Math.PI * 2;
+                const tx = d.x + Math.cos(a) * r;
+                const tz = d.z + Math.sin(a) * r;
+                if (!isSpawnWet(tx, tz)) {
+                    console.log(`[DinoSpawn dry-fix] ${d.name}: (${d.x},${d.z}) -> (${tx.toFixed(1)},${tz.toFixed(1)})`);
+                    d.x = Number(tx.toFixed(1));
+                    d.z = Number(tz.toFixed(1));
+                    fixed = true;
+                    break;
+                }
+            }
+        }
+    }
+}
 
 const dinoNodes = dinoSpawns.map((d) =>
     prefabNode(`n_dino_${d.id}`, d.name, d.prefab, d.x, world.sampleHeight(d.x, d.z), d.z, d.yaw),
@@ -682,6 +785,8 @@ const mainScene = {
                 hollowRedwoodNode,
                 riverArchNode,
                 safariBridgeNode,
+                westBridgeNode,
+                eastBridgeNode,
                 watchtowerNode,
                 fossilNode,
                 secretSqueezeNode,
@@ -693,7 +798,12 @@ const mainScene = {
                 ...trikeBoulderCols,
             ],
         }),
-        makeNode('n_sm_flora', 'SunlitMeadowForestFlora', { children: floraLayerNodes }),
+        makeNode('n_sm_flora', 'SunlitMeadowForestFlora', {
+            components: [
+                comp('c_sm_flora_cols', 'WorldFloraColliderManager', { worldId: 'sunlit_meadow' }),
+            ],
+            children: floraLayerNodes,
+        }),
         makeNode('n_sm_grass', 'SunlitMeadowGrassAndWildflowers', {
             components: [
                 comp('c_sm_grass_near', 'InstancedMesh3D', { asset: '', castShadows: false, receiveShadows: true, material: { path: 'assets/materials/sunlit_meadow_grass.material' } }),

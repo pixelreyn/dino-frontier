@@ -1,11 +1,19 @@
 import { Label2D } from '@engine/component/label_2d';
+import { InputSystem } from '@engine/input/input_system';
 import { Vector4 } from '@engine/math/Vector4';
 import type { Node } from '@engine/node/node';
 import type { ServiceProvider } from '@engine/services/service_provider';
 import { UIBuilder } from '@engine/ui/ui_builder';
+import { GameAudioManager } from '../audio/game_audio_manager';
+import { DINO_FRONTIER_ACTIONS, ensureGameInputActions } from '../input/game_input_actions';
 import { GameSettingsStore } from '../settings/game_settings_store';
 
 export interface SoundSettingsPanelHandle {
+    readonly root: Node;
+    sync(): void;
+}
+
+export interface KeybindsPanelHandle {
     readonly root: Node;
     sync(): void;
 }
@@ -48,13 +56,25 @@ export function buildSoundSettingsPanel(
             width: 32, height: 28, fontSize: 15, fontWeight: 700,
             color: new Vector4(0.12, 0.18, 0.24, 0.96), hoverColor: new Vector4(0.20, 0.30, 0.38, 1.0),
             borderColor: subtleBorder, hoverBorderColor: textGold, borderWidth: 1, cornerRadius: 6, uiLayer,
-            onClick: (): void => { onDec(); GameSettingsStore.saveGameplay(services); syncFn(); },
+            onClick: (): void => {
+                GameAudioManager.unlock(services);
+                onDec();
+                GameSettingsStore.saveAudio(services);
+                GameAudioManager.playUiClick(services);
+                syncFn();
+            },
         });
         const inc = ui.button('+', {
             width: 32, height: 28, fontSize: 15, fontWeight: 700,
             color: new Vector4(0.12, 0.18, 0.24, 0.96), hoverColor: new Vector4(0.20, 0.30, 0.38, 1.0),
             borderColor: subtleBorder, hoverBorderColor: textGold, borderWidth: 1, cornerRadius: 6, uiLayer,
-            onClick: (): void => { onInc(); GameSettingsStore.saveGameplay(services); syncFn(); },
+            onClick: (): void => {
+                GameAudioManager.unlock(services);
+                onInc();
+                GameSettingsStore.saveAudio(services);
+                GameAudioManager.playUiClick(services);
+                syncFn();
+            },
         });
         const valBox = ui.panel(
             { width: 66, height: 28, padding: 0, borderWidth: 0, justify: 'center', align: 'center', color: new Vector4(0, 0, 0, 0), uiLayer },
@@ -100,8 +120,12 @@ export function buildSoundSettingsPanel(
         color: new Vector4(0.11, 0.21, 0.28, 0.96), hoverColor: new Vector4(0.17, 0.33, 0.42, 1.0),
         borderColor: tealBorder, hoverBorderColor: textGold, borderWidth: 1, cornerRadius: 6, uiLayer,
         onClick: (): void => {
+            GameAudioManager.unlock(services);
             GameSettingsStore.gameplay.muted = !GameSettingsStore.gameplay.muted;
-            GameSettingsStore.saveGameplay(services);
+            GameSettingsStore.saveAudio(services);
+            if (!GameSettingsStore.gameplay.muted) {
+                GameAudioManager.playUiClick(services);
+            }
             syncFn();
         },
     });
@@ -220,4 +244,232 @@ export function buildControlsReferenceGrid(ui: UIBuilder, width: number, uiLayer
             ]),
         ],
     );
+}
+
+/**
+ * Interactive Keyboard, Mouse & Gamepad Rebinding panel powered by `InputSystem.beginRebindCapture`
+ * and persisted automatically to `settings/input.json` via `GameSettingsStore`.
+ */
+export function buildInteractiveKeybindsPanel(
+    ui: UIBuilder,
+    services: ServiceProvider,
+    width: number,
+    uiLayer: string,
+): KeybindsPanelHandle {
+    const subCardBg = new Vector4(0.08, 0.12, 0.17, 0.88);
+    const goldBorder = new Vector4(0.92, 0.74, 0.30, 0.78);
+    const tealBorder = new Vector4(0.24, 0.86, 0.74, 0.72);
+    const subtleBorder = new Vector4(0.50, 0.62, 0.72, 0.42);
+    const bevelHighlight = new Vector4(1.0, 1.0, 1.0, 0.14);
+    const textCream = new Vector4(0.97, 0.95, 0.88, 1.0);
+    const textMuted = new Vector4(0.72, 0.80, 0.88, 1.0);
+    const textGold = new Vector4(0.99, 0.82, 0.30, 1.0);
+    const textTeal = new Vector4(0.28, 0.90, 0.76, 1.0);
+
+    ensureGameInputActions(services);
+
+    const statusNode = ui.label('Click any Key or Controller button to rebind (Esc cancels)', {
+        fontSize: 11,
+        color: textMuted,
+        uiLayer,
+    });
+    const statusLbl = statusNode.getComponent(Label2D);
+
+    const primaryLabels: (Label2D | null)[] = [];
+    const padLabels: (Label2D | null)[] = [];
+    let capturingKey: string = '';
+
+    const syncLabels = (): void => {
+        const input = services.find(InputSystem);
+        if (input === null) return;
+        for (let i: number = 0; i < DINO_FRONTIER_ACTIONS.length; i++) {
+            const meta = DINO_FRONTIER_ACTIONS[i]!;
+            const act = input.getAction(meta.action);
+            const pLbl = primaryLabels[i] ?? null;
+            const gLbl = padLabels[i] ?? null;
+            const pCap: string = `${meta.action}:0`;
+            const gCap: string = `${meta.action}:1`;
+            if (pLbl !== null) {
+                if (capturingKey === pCap) {
+                    pLbl.text = 'Press Key...';
+                } else {
+                    const b0 = act !== null && act.bindings.length > 0 ? act.bindings[0]! : meta.primary;
+                    pLbl.text = input.getBindingDisplayName(b0);
+                }
+            }
+            if (gLbl !== null) {
+                if (capturingKey === gCap) {
+                    gLbl.text = 'Press Btn...';
+                } else {
+                    const b1 = act !== null && act.bindings.length > 1 ? act.bindings[1]! : meta.gamepad;
+                    gLbl.text = input.getBindingDisplayName(b1);
+                }
+            }
+        }
+    };
+
+    const startCapture = (actionName: string, slot: number, allowMouse: boolean, allowGamepad: boolean): void => {
+        const input = ensureGameInputActions(services);
+        if (input === null) return;
+        GameAudioManager.playUiClick(services);
+        capturingKey = `${actionName}:${slot}`;
+        if (statusLbl !== null) {
+            statusLbl.text = slot === 0
+                ? `Listening for Keyboard / Mouse input for "${actionName}" (Esc cancels)...`
+                : `Listening for Controller button for "${actionName}" (Esc cancels)...`;
+        }
+        syncLabels();
+        input.beginRebindCapture(
+            (binding): void => {
+                capturingKey = '';
+                if (binding !== null) {
+                    input.replaceActionBinding(actionName, slot, binding);
+                    GameSettingsStore.saveInput(services);
+                    GameAudioManager.playUiClick(services);
+                    if (statusLbl !== null) {
+                        statusLbl.text = `Bound "${actionName}" to ${input.getBindingDisplayName(binding)} (Saved!)`;
+                    }
+                } else if (statusLbl !== null) {
+                    statusLbl.text = 'Rebind cancelled.';
+                }
+                syncLabels();
+            },
+            { allowMouse, allowGamepad, cancelKey: 'Escape' },
+        );
+    };
+
+    const resetBtn = ui.button('Reset Default Bindings', {
+        width: 176,
+        height: 28,
+        fontSize: 11,
+        fontWeight: 700,
+        color: new Vector4(0.24, 0.12, 0.13, 0.94),
+        hoverColor: new Vector4(0.38, 0.16, 0.17, 1.0),
+        borderColor: new Vector4(0.92, 0.44, 0.34, 0.72),
+        hoverBorderColor: textCream,
+        borderWidth: 1,
+        cornerRadius: 6,
+        uiLayer,
+        onClick: (): void => {
+            const input = ensureGameInputActions(services);
+            if (input === null) return;
+            input.cancelRebindCapture();
+            capturingKey = '';
+            input.resetAllBindings();
+            GameSettingsStore.saveInput(services);
+            GameAudioManager.playUiClick(services);
+            if (statusLbl !== null) statusLbl.text = 'All keyboard & controller bindings restored to defaults.';
+            syncLabels();
+        },
+    });
+
+    const headerRow = ui.panel(
+        {
+            width,
+            padding: 0,
+            borderWidth: 0,
+            gap: 10,
+            direction: 'row',
+            align: 'center',
+            color: new Vector4(0, 0, 0, 0),
+            uiLayer,
+        },
+        [
+            ui.panel(
+                { padding: 0, borderWidth: 0, gap: 2, direction: 'column', flexGrow: 1, color: new Vector4(0, 0, 0, 0), uiLayer },
+                [
+                    ui.label('REBIND KEYBOARD, MOUSE & CONTROLLER', { fontSize: 12, fontWeight: 700, color: textGold, uiLayer }),
+                    statusNode,
+                ],
+            ),
+            resetBtn,
+        ],
+    );
+
+    const rows: Node[] = [headerRow];
+    let lastGroup: string = '';
+    for (let i: number = 0; i < DINO_FRONTIER_ACTIONS.length; i++) {
+        const meta = DINO_FRONTIER_ACTIONS[i]!;
+        if (meta.group !== lastGroup) {
+            lastGroup = meta.group;
+            rows.push(ui.label(meta.group.toUpperCase(), {
+                fontSize: 11,
+                fontWeight: 700,
+                color: textTeal,
+                uiLayer,
+            }));
+        }
+
+        const kbBtn = ui.button('Key', {
+            width: 118,
+            height: 28,
+            fontSize: 11,
+            fontWeight: 700,
+            color: new Vector4(0.11, 0.18, 0.25, 0.96),
+            hoverColor: new Vector4(0.18, 0.30, 0.40, 1.0),
+            borderColor: goldBorder,
+            hoverBorderColor: textCream,
+            borderWidth: 1,
+            cornerRadius: 6,
+            uiLayer,
+            onClick: (): void => { startCapture(meta.action, 0, true, false); },
+        });
+        const gpBtn = ui.button('Pad', {
+            width: 108,
+            height: 28,
+            fontSize: 11,
+            fontWeight: 700,
+            color: new Vector4(0.10, 0.19, 0.22, 0.96),
+            hoverColor: new Vector4(0.16, 0.32, 0.36, 1.0),
+            borderColor: tealBorder,
+            hoverBorderColor: textCream,
+            borderWidth: 1,
+            cornerRadius: 6,
+            uiLayer,
+            onClick: (): void => { startCapture(meta.action, 1, false, true); },
+        });
+        primaryLabels.push(kbBtn.children.length > 0 ? kbBtn.children[0]!.getComponent(Label2D) : null);
+        padLabels.push(gpBtn.children.length > 0 ? gpBtn.children[0]!.getComponent(Label2D) : null);
+
+        rows.push(ui.panel(
+            {
+                width,
+                height: 42,
+                padding: new Vector4(6, 12, 6, 12),
+                gap: 8,
+                direction: 'row',
+                align: 'center',
+                color: subCardBg,
+                borderColor: subtleBorder,
+                borderWidth: 1,
+                cornerRadius: 7,
+                highlightColor: bevelHighlight,
+                uiLayer,
+            },
+            [
+                ui.panel(
+                    { padding: 0, borderWidth: 0, flexGrow: 1, color: new Vector4(0, 0, 0, 0), uiLayer },
+                    [ui.label(meta.label, { fontSize: 12, fontWeight: 600, color: textCream, uiLayer })],
+                ),
+                kbBtn,
+                gpBtn,
+            ],
+        ));
+    }
+
+    const root = ui.panel(
+        {
+            width,
+            padding: 0,
+            borderWidth: 0,
+            gap: 6,
+            direction: 'column',
+            color: new Vector4(0, 0, 0, 0),
+            uiLayer,
+        },
+        rows,
+    );
+
+    syncLabels();
+    return { root, sync: syncLabels };
 }

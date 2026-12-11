@@ -5,6 +5,7 @@ import { serializable, skipSerialize } from '@engine/metadata/fields';
 import type { DinoBehaviorState } from '../dino_snapshot';
 import { ProceduralDinoMesh } from '../procedural_dino_mesh';
 import { RanchTerrainPhysics } from '../world/ranch_terrain_physics';
+import { WorldNavigationManager } from '../world/world_navigation_manager';
 import { EnclosureInfo, PolygonVertex2D, pointInPolygonXZ } from './enclosure_solver';
 import {
     SavedRanchDino,
@@ -176,6 +177,10 @@ export class RanchDinoAI extends BehaviourComponent {
     @skipSerialize() private mesh: ProceduralDinoMesh | null = null;
     @skipSerialize() private targetX: number = 0.0;
     @skipSerialize() private targetZ: number = 0.0;
+    @skipSerialize() private readonly navWaypoints: Vector3[] = [];
+    @skipSerialize() private navWpIndex: number = 0;
+    @skipSerialize() private steerX: number = 0.0;
+    @skipSerialize() private steerZ: number = 0.0;
     @skipSerialize() private stateTimer: number = 2.0;
     @skipSerialize() private stuckTimer: number = 0.0;
     @skipSerialize() private stuckCheckX: number = 0.0;
@@ -335,12 +340,15 @@ export class RanchDinoAI extends BehaviourComponent {
         let animState: DinoBehaviorState = 'idle';
 
         if (this.activity === 'wander') {
-            const dx: number = this.targetX - this.posX;
-            const dz: number = this.targetZ - this.posZ;
-            const dist: number = Math.sqrt(dx * dx + dz * dz);
-            if (dist < 1.35 || this.stateTimer <= 0.0) {
+            const goalDx: number = this.targetX - this.posX;
+            const goalDz: number = this.targetZ - this.posZ;
+            const goalDist: number = Math.sqrt(goalDx * goalDx + goalDz * goalDz);
+            if (goalDist < 1.35 || this.stateTimer <= 0.0) {
                 this.arriveAtGoal();
             } else {
+                this.resolveNavWaypoint();
+                const dx: number = this.steerX - this.posX;
+                const dz: number = this.steerZ - this.posZ;
                 const desiredYaw: number = Math.atan2(dx, dz);
                 const diff: number = wrapAngle(desiredYaw - this.yaw);
                 const maxStep: number = turnSpd * safeDt;
@@ -629,6 +637,7 @@ export class RanchDinoAI extends BehaviourComponent {
                 if (this.isPointInsideAllowedArea(gx, gz) && this.isGoalClearOfMates(gx, gz)) {
                     this.targetX = gx;
                     this.targetZ = gz;
+                    this.planNavPathToTarget();
                     return;
                 }
             }
@@ -640,6 +649,7 @@ export class RanchDinoAI extends BehaviourComponent {
             const r: number = Math.max(0.8, (this.holdingPadRadius - 2.0) * (0.3 + 0.65 * this.nextRand()));
             this.targetX = this.holdingPadX + Math.cos(ang) * r;
             this.targetZ = this.holdingPadZ + Math.sin(ang) * r;
+            this.planNavPathToTarget();
             return;
         }
 
@@ -661,10 +671,41 @@ export class RanchDinoAI extends BehaviourComponent {
             if (this.isPointInsideAllowedArea(gx, gz) && this.isGoalClearOfMates(gx, gz)) {
                 this.targetX = gx;
                 this.targetZ = gz;
+                this.planNavPathToTarget();
                 return;
             }
         }
         this.targetX = enc.centerX;
         this.targetZ = enc.centerZ;
+        this.planNavPathToTarget();
+    }
+
+    private planNavPathToTarget(): void {
+        this.navWaypoints.length = 0;
+        this.navWpIndex = 0;
+        if (!WorldNavigationManager.isReady()) return;
+        const res = WorldNavigationManager.findLandPath(this.posX, this.posZ, this.targetX, this.targetZ, true, 900);
+        if (res === null || !res.found || res.points.length < 2) return;
+        for (let i: number = 0; i < res.points.length; i++) {
+            this.navWaypoints.push(res.points[i]!);
+        }
+        this.navWpIndex = 1;
+    }
+
+    private resolveNavWaypoint(): void {
+        while (this.navWpIndex < this.navWaypoints.length) {
+            const wp = this.navWaypoints[this.navWpIndex]!;
+            const dx: number = wp.x - this.posX;
+            const dz: number = wp.z - this.posZ;
+            if (dx * dx + dz * dz < 3.24) {
+                this.navWpIndex++;
+            } else {
+                this.steerX = wp.x;
+                this.steerZ = wp.z;
+                return;
+            }
+        }
+        this.steerX = this.targetX;
+        this.steerZ = this.targetZ;
     }
 }

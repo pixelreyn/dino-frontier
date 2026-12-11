@@ -278,10 +278,8 @@ export function decodeRanchSaveJson(rawText: string): RanchSaveData | null {
             data.rig.containmentTier = Math.max(1, Math.min(3, readNumber(readField(rawRig, 'containmentTier'))));
         }
 
-        const rawCargo = readField(root, 'pendingCargoSpecies');
-        if (typeof rawCargo === 'string') {
-            data.pendingCargoSpecies = rawCargo;
-        }
+        // Intentionally never restore pendingCargoSpecies from disk so quitting mid-expedition cannot cheese captures!
+        data.pendingCargoSpecies = '';
         const rawBonus = readField(root, 'pendingExpeditionBonus');
         if (typeof rawBonus === 'number' && Number.isFinite(rawBonus)) {
             data.pendingExpeditionBonus = rawBonus;

@@ -20,6 +20,32 @@ import { SCENE_EXPEDITION_MEADOW, SCENE_MAIN_MENU, SCENE_RANCH } from './scene_p
 @serializable()
 export class GameFlowController extends BehaviourComponent {
     @skipSerialize() public static instance: GameFlowController | null = null;
+    /** Ephemeral transition spawn mode: '' | 'menu' | 'portal_foot' | 'portal_vehicle'. */
+    @skipSerialize() public static pendingSpawnIntent: string = '';
+    /** Ephemeral in-memory carried dinosaur species transferred ONLY on legitimate Outpost extraction (never saved to disk). */
+    @skipSerialize() public static pendingReturnCargoSpecies: string = '';
+
+    public static setTransitionContext(spawnIntent: string, carrySpecies: string = ''): void {
+        GameFlowController.pendingSpawnIntent = spawnIntent;
+        GameFlowController.pendingReturnCargoSpecies = carrySpecies;
+    }
+
+    public static consumeSpawnIntent(): string {
+        const intent: string = GameFlowController.pendingSpawnIntent;
+        GameFlowController.pendingSpawnIntent = '';
+        return intent;
+    }
+
+    public static consumePendingReturnCargo(): string {
+        const species: string = GameFlowController.pendingReturnCargoSpecies;
+        GameFlowController.pendingReturnCargoSpecies = '';
+        return species;
+    }
+
+    public static clearTransitionState(): void {
+        GameFlowController.pendingSpawnIntent = '';
+        GameFlowController.pendingReturnCargoSpecies = '';
+    }
 
     @skipSerialize() public activeWorldScene: SceneContext | null = null;
     @skipSerialize() public activeWorldPath: string = '';
@@ -153,7 +179,8 @@ export class GameFlowController extends BehaviourComponent {
                 input.unlockPointer();
             }
         }
-        // Leave active Co-Op session cleanly if returning to Main Menu
+        // Leave active Co-Op session & discard any un-extracted expedition carry state cleanly
+        GameFlowController.clearTransitionState();
         if (CoopSessionState.isMultiplayer()) {
             CoopSessionState.resetToSolo();
         }

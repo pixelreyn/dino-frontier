@@ -8,7 +8,9 @@ import { PhysicsService } from '@engine/physics/physics_service';
 import type { QueryFilter3D } from '@engine/physics/queries_3d';
 import { CameraCaptureService, type CameraCaptureResult } from '@engine/render/camera_capture';
 import { StorageService } from '@engine/storage/storage_service';
+import { GameAudioManager } from '../audio/game_audio_manager';
 import { getWorldPos } from '../dino_snapshot';
+import { ensureGameInputActions } from '../input/game_input_actions';
 import type { DinoManager } from '../managers/dino_manager';
 import type { PlayerController } from '../player/player_controller';
 import type { RanchBuildSystem } from '../ranch/ranch_build_system';
@@ -394,19 +396,19 @@ export class FieldPhotoCamera extends BehaviourComponent {
             }
         }
 
-        const input = this.node?.scene?.services.find(InputSystem) ?? null;
-        if (input === null) return;
+        const input = ensureGameInputActions(this.node?.scene?.services ?? null);
+        if (input === null || input.isCapturingRebind) return;
 
         // Suppress [J]/[P] while another modal (e.g. Pause Menu) owns the screen
         const blockedByPause: boolean = this.player !== null && this.player.uiOverlayOpen && !this.isBestiaryOpen;
 
-        // [J] Toggles Field Bestiary & Photo Album anytime (unlocks mouse cursor for clicking species & photos!)
-        if (!blockedByPause && input.isKeyPressed('KeyJ')) {
+        // [bestiary] (default J) Toggles Field Bestiary & Photo Album anytime
+        if (!blockedByPause && input.isActionPressed('bestiary')) {
             this.setBestiaryOpen(!this.isBestiaryOpen);
         }
 
-        // [P] Toggles Field Photo Camera Mode!
-        if (!blockedByPause && input.isKeyPressed('KeyP')) {
+        // [photoMode] (default P) Toggles Field Photo Camera Mode!
+        if (!blockedByPause && input.isActionPressed('photoMode')) {
             if (this.isPhotoMode) {
                 this.setPhotoMode(false);
             } else {
@@ -487,6 +489,7 @@ export class FieldPhotoCamera extends BehaviourComponent {
             || input.isKeyPressed('Enter');
         if (snapPressed && this.snapCooldown <= 0.0) {
             this.snapCooldown = 0.45;
+            GameAudioManager.playCameraShutter(this.node?.scene?.services ?? null);
             this.capturePhoto(evalShot);
         }
     }
@@ -496,6 +499,7 @@ export class FieldPhotoCamera extends BehaviourComponent {
         if (this.player !== null) {
             this.player.photoModeActive = active;
         }
+        GameAudioManager.setMixSnapshot(this.node?.scene?.services ?? null, active ? 'photo' : '', 0.22);
         if (active) {
             this.currentZoom = Math.max(1.25, this.currentZoom);
         }

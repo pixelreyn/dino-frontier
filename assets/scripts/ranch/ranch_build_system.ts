@@ -13,9 +13,13 @@ import { Vector4 } from '@engine/math/Vector4';
 import { property, serializable, skipSerialize } from '@engine/metadata/fields';
 import { Node } from '@engine/node/node';
 import { StorageService } from '@engine/storage/storage_service';
+import { GameAudioManager } from '../audio/game_audio_manager';
 import { getWorldPos } from '../dino_snapshot';
+import { ensureGameInputActions } from '../input/game_input_actions';
 import { PlayerController } from '../player/player_controller';
+import { WorldVfxManager } from '../vfx/world_vfx_manager';
 import { RanchTerrainPhysics } from '../world/ranch_terrain_physics';
+import { WorldNavigationManager } from '../world/world_navigation_manager';
 import { EnclosureInfo, EnclosureSolver } from './enclosure_solver';
 import {
     BuildItemDef,
@@ -194,6 +198,8 @@ export class RanchBuildSystem extends BehaviourComponent {
     @skipSerialize() private walkAimYawInit: boolean = false;
 
     @skipSerialize() private readonly undoStack: RanchSaveData[] = [];
+    @skipSerialize() private readonly navObstacleKeys: string[] = [];
+    @skipSerialize() private navCarvedOnce: boolean = false;
     @skipSerialize() private droneTargetX: number = -46.0;
     @skipSerialize() private droneTargetZ: number = -280.0;
     @skipSerialize() private droneHeight: number = 34.0;
@@ -434,16 +440,18 @@ export class RanchBuildSystem extends BehaviourComponent {
         if (!this.snappedToBinaryHf && RanchTerrainPhysics.isBinaryHeightfieldReady()) {
             this.snappedToBinaryHf = true;
             this.rebuildVisualsAndSolve();
+        } else if (!this.navCarvedOnce && WorldNavigationManager.isReady()) {
+            this.rebuildVisualsAndSolve();
         }
         if (this.lastActionTimer > 0.0) {
             this.lastActionTimer = Math.max(0.0, this.lastActionTimer - dt);
         }
 
-        const input = this.node?.scene?.services.find(InputSystem) ?? null;
-        if (input === null) return;
+        const input = ensureGameInputActions(this.node?.scene?.services ?? null);
+        if (input === null || input.isCapturingRebind) return;
 
-        // Toggle Build Mode with [B] (requires being on foot and no UI modal open!)
-        if (input.isKeyPressed('KeyB') && !(this.player !== null && this.player.uiOverlayOpen)) {
+        // Toggle Build Mode with named action [buildMode] (default B; requires being on foot and no UI modal open!)
+        if (input.isActionPressed('buildMode') && !(this.player !== null && this.player.uiOverlayOpen)) {
             if (this.player !== null && this.player.isSeated) {
                 this.pushAction('Dismount Safari Rig [E] first to open Build Tablet [B]!', 3.2);
                 this.player.pushBanner('Dismount Safari Rig [E] to open Build Tablet [B]!', 3.2);
@@ -1277,6 +1285,9 @@ export class RanchBuildSystem extends BehaviourComponent {
         ));
         this.rebuildVisualsAndSolve();
         this.triggerAsyncSave();
+        const fxPos = new Vector3(this.aimX, this.aimY + 0.5, this.aimZ);
+        WorldVfxManager.emitGoldSparkles(fxPos, 10);
+        GameAudioManager.playBuildPlace(this.node?.scene?.services ?? null, fxPos);
         this.pushAction(`Placed ${item.label} (-${item.cost} Cr).`, 2.4);
         return true;
     }
@@ -1296,6 +1307,9 @@ export class RanchBuildSystem extends BehaviourComponent {
                 this.triggerAsyncSave();
             }
             this.pendingStartPostId = targetPost.netId;
+            const postPos = new Vector3(targetPost.x, this.aimY + 0.4, targetPost.z);
+            WorldVfxManager.emitDustPuff(postPos, 3);
+            GameAudioManager.playBuildPost(this.node?.scene?.services ?? null, postPos);
             this.pushAction(`Anchored Post #${targetPost.netId} — aim & click to stretch ${item.label}!`, 2.6);
             return true;
         }
@@ -1335,9 +1349,14 @@ export class RanchBuildSystem extends BehaviourComponent {
 
         if (this.enclosures.length > prevPenCount) {
             const newest = this.enclosures[this.enclosures.length - 1]!;
+            GameAudioManager.playCaptureChime(this.node?.scene?.services ?? null);
+            WorldVfxManager.emitGoldSparkles(new Vector3(this.aimX, this.aimY + 1.0, this.aimZ), 18);
             this.pushAction(`ENCLOSURE COMPLETE! ${newest.summaryLine()}`, 4.8);
             this.player?.pushBanner(`New Enclosure Ready! ${Math.round(newest.areaSqm)} m2 (Tier ${newest.minFenceTier})`, 4.5);
         } else {
+            const fxPos = new Vector3(this.aimX, this.aimY + 0.5, this.aimZ);
+            WorldVfxManager.emitGoldSparkles(fxPos, 8);
+            GameAudioManager.playBuildPlace(this.node?.scene?.services ?? null, fxPos);
             this.pushAction(`Built ${item.label} (-${item.cost} Cr).`, 2.2);
         }
         return true;
@@ -1534,6 +1553,9 @@ export class RanchBuildSystem extends BehaviourComponent {
 
         this.rebuildVisualsAndSolve();
         this.triggerAsyncSave();
+        const delPos = new Vector3(this.demolishTargetX, this.demolishTargetY + 0.5, this.demolishTargetZ);
+        WorldVfxManager.emitDustPuff(delPos, 8);
+        GameAudioManager.playBuildDemolish(this.node?.scene?.services ?? null, delPos);
         this.scanDemolishTarget();
         this.pushAction(refund > 0 ? `Deleted ${label} (+${refund} Cr).` : `Deleted ${label}.`, 2.2);
         return true;
@@ -1573,6 +1595,16 @@ export class RanchBuildSystem extends BehaviourComponent {
 
     /** Rebuilds all dynamic Ranch fence/prop colliders & GPU-instanced visual pools and re-runs `EnclosureSolver`! */
     public rebuildVisualsAndSolve(): void {
+        // Clear previous dynamic NavGrid obstacles before re-carving current fences & solid props
+        for (let i: number = 0; i < this.navObstacleKeys.length; i++) {
+            WorldNavigationManager.removeDynamicObstacle(this.navObstacleKeys[i]!);
+        }
+        this.navObstacleKeys.length = 0;
+        const navReady: boolean = WorldNavigationManager.isReady();
+        if (navReady) {
+            this.navCarvedOnce = true;
+        }
+
         const root = this.builtRoot;
         if (root !== null) {
             // Detach & destroy previous collider child nodes cleanly (destroy() is deferred via DestructionQueue!)
@@ -1624,6 +1656,22 @@ export class RanchBuildSystem extends BehaviourComponent {
                     def.colliderY,
                     def.colliderZ,
                 );
+                if (navReady && def.colliderX > 0.25 && def.colliderZ > 0.25 && def.colliderY > 0.45) {
+                    const obsKey: string = `ranch_prop_${pr.netId}`;
+                    WorldNavigationManager.setDynamicBoxObstacle(
+                        obsKey,
+                        pr.x,
+                        pr.y + def.colliderY * 0.5,
+                        pr.z,
+                        def.colliderX * 0.5,
+                        def.colliderY * 0.5,
+                        def.colliderZ * 0.5,
+                        pr.yaw,
+                        true,
+                        0.35,
+                    );
+                    this.navObstacleKeys.push(obsKey);
+                }
             }
 
             // 4. Flush all collected visuals into persistent GPU-instanced InstancedMesh3D pools (1 draw group per GLB!)
@@ -1731,6 +1779,22 @@ export class RanchBuildSystem extends BehaviourComponent {
             col.offset.set(0.0, wallH * 0.5, 0.0);
             col.size.set(panelLen, wallH + Math.abs(dy) * 0.5, 0.34);
             col.surfaceTag = 'default';
+            if (WorldNavigationManager.isReady()) {
+                const segObsKey: string = `ranch_seg_${prefix}_${k}`;
+                WorldNavigationManager.setDynamicBoxObstacle(
+                    segObsKey,
+                    wx,
+                    wy + wallH * 0.5,
+                    wz,
+                    panelLen * 0.5,
+                    (wallH + Math.abs(dy) * 0.5) * 0.5,
+                    0.34,
+                    yaw,
+                    true,
+                    0.45,
+                );
+                this.navObstacleKeys.push(segObsKey);
+            }
             root.addChild(colNode);
         }
     }
