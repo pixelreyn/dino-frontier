@@ -18,6 +18,8 @@ import { Node } from '@engine/node/node';
 import { SceneManager } from '@engine/scene/scene_manager';
 import { CreatureSnapshot, getWorldPos } from '../dino_snapshot';
 import type { DinoManager } from '../managers/dino_manager';
+import { GameFlowController } from '../managers/game_flow_controller';
+import { SCENE_RANCH } from '../managers/scene_paths';
 import type { FieldPhotoCamera } from '../photo/field_photo_camera';
 import type { PlayerController } from '../player/player_controller';
 import type { RanchBuildSystem } from '../ranch/ranch_build_system';
@@ -102,7 +104,7 @@ export class CoopNetworkManager extends BehaviourComponent {
     @skipSerialize() public ranchBuild: RanchBuildSystem | null = null;
     @skipSerialize() public sanctuary: RanchSanctuaryManager | null = null;
     @skipSerialize() public photoCamera: FieldPhotoCamera | null = null;
-    @skipSerialize() public currentScenePath: string = 'assets/scenes/ranch.node';
+    @skipSerialize() public currentScenePath: string = SCENE_RANCH;
 
     // Live UI & diagnostics state read by GameHud
     @skipSerialize() public isLobbyMenuOpen: boolean = false;
@@ -798,15 +800,8 @@ export class CoopNetworkManager extends BehaviourComponent {
         if (this.sceneTransitioning) return;
         const scene = this.node?.scene ?? null;
         if (scene === null) return;
-        const sceneMgr = scene.services.find(SceneManager);
-        if (sceneMgr === null) return;
         this.sceneTransitioning = true;
-        void sceneMgr.transitionTo(scenePath, {
-            from: scene,
-            type: 'fade',
-            duration: 0.45,
-            unloadFrom: true,
-        });
+        GameFlowController.requestWorldTransition(scene, scenePath, 0.45);
     }
 
     private ensureRemoteAvatar(): void {

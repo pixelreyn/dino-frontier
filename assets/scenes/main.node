@@ -2,209 +2,8 @@
   "version": 1,
   "roots": [
     {
-      "id": "n_gm",
-      "name": "GameManager",
-      "active": true,
-      "visible": true,
-      "renderSpace": "world",
-      "position": {
-        "x": 0,
-        "y": 0,
-        "z": 0
-      },
-      "rotation": {
-        "x": 0,
-        "y": 0,
-        "z": 0,
-        "w": 1
-      },
-      "scale": {
-        "x": 1,
-        "y": 1,
-        "z": 1
-      },
-      "components": [
-        {
-          "id": "c_gm",
-          "type": "GameManager",
-          "active": true,
-          "visible": true,
-          "fields": {
-            "playerManager": "c_pm",
-            "vehicleManager": "c_vm",
-            "dinoManager": "c_dm",
-            "worldManager": "c_wm",
-            "hud": "c_hud",
-            "actionRecorder": "c_rec"
-          }
-        },
-        {
-          "id": "c_rec",
-          "type": "ActionRecorder",
-          "active": true,
-          "visible": true,
-          "fields": {
-            "autoRecord": true,
-            "sampleHz": 10,
-            "maxFrames": 2400,
-            "maxEvents": 600
-          }
-        }
-      ],
-      "children": [
-        {
-          "id": "n_pm",
-          "name": "PlayerManager",
-          "active": true,
-          "visible": true,
-          "renderSpace": "world",
-          "position": {
-            "x": 0,
-            "y": 0,
-            "z": 0
-          },
-          "rotation": {
-            "x": 0,
-            "y": 0,
-            "z": 0,
-            "w": 1
-          },
-          "scale": {
-            "x": 1,
-            "y": 1,
-            "z": 1
-          },
-          "components": [
-            {
-              "id": "c_pm",
-              "type": "PlayerManager",
-              "active": true,
-              "visible": true,
-              "fields": {
-                "playerPrefab": "assets/prefabs/player/player.node",
-                "playerInstance": "n_player_inst",
-                "mainCamera": "c_cam",
-                "startInVehicle": true
-              }
-            }
-          ],
-          "children": []
-        },
-        {
-          "id": "n_vm",
-          "name": "VehicleManager",
-          "active": true,
-          "visible": true,
-          "renderSpace": "world",
-          "position": {
-            "x": 0,
-            "y": 0,
-            "z": 0
-          },
-          "rotation": {
-            "x": 0,
-            "y": 0,
-            "z": 0,
-            "w": 1
-          },
-          "scale": {
-            "x": 1,
-            "y": 1,
-            "z": 1
-          },
-          "components": [
-            {
-              "id": "c_vm",
-              "type": "VehicleManager",
-              "active": true,
-              "visible": true,
-              "fields": {
-                "safariRigPrefab": "assets/prefabs/vehicles/safari_rig.node",
-                "safariRigInstance": "n_rig_inst"
-              }
-            }
-          ],
-          "children": []
-        },
-        {
-          "id": "n_dm",
-          "name": "DinoManager",
-          "active": true,
-          "visible": true,
-          "renderSpace": "world",
-          "position": {
-            "x": 0,
-            "y": 0,
-            "z": 0
-          },
-          "rotation": {
-            "x": 0,
-            "y": 0,
-            "z": 0,
-            "w": 1
-          },
-          "scale": {
-            "x": 1,
-            "y": 1,
-            "z": 1
-          },
-          "components": [
-            {
-              "id": "c_dm",
-              "type": "DinoManager",
-              "active": true,
-              "visible": true,
-              "fields": {
-                "velociraptorPrefab": "assets/prefabs/dinos/velociraptor.node",
-                "triceratopsPrefab": "assets/prefabs/dinos/triceratops.node",
-                "gallimimusPrefab": "assets/prefabs/dinos/gallimimus.node"
-              }
-            }
-          ],
-          "children": []
-        },
-        {
-          "id": "n_wm",
-          "name": "WorldManager",
-          "active": true,
-          "visible": true,
-          "renderSpace": "world",
-          "position": {
-            "x": 0,
-            "y": 0,
-            "z": 0
-          },
-          "rotation": {
-            "x": 0,
-            "y": 0,
-            "z": 0,
-            "w": 1
-          },
-          "scale": {
-            "x": 1,
-            "y": 1,
-            "z": 1
-          },
-          "components": [
-            {
-              "id": "c_wm",
-              "type": "WorldManager",
-              "active": true,
-              "visible": true,
-              "fields": {
-                "dropoffPadNode": "n_dropoff_pad",
-                "dropoffRadius": 7,
-                "defaultHaulMode": "lively"
-              }
-            }
-          ],
-          "children": []
-        }
-      ]
-    },
-    {
-      "id": "n_hud",
-      "name": "HudController",
+      "id": "n_flow_root",
+      "name": "GameFlowController",
       "active": true,
       "visible": true,
       "renderSpace": "screen",
@@ -226,31 +25,41 @@
       },
       "components": [
         {
-          "id": "c_hud",
-          "type": "GameHud",
+          "id": "c_flow",
+          "type": "GameFlowController",
           "active": true,
           "visible": true,
           "fields": {}
+        },
+        {
+          "id": "c_menu_ctrl",
+          "type": "MainMenuController",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "flowController": "c_flow",
+            "vistaCameraNode": "n_menu_cam"
+          }
         }
       ],
       "children": []
     },
     {
-      "id": "n_cam",
-      "name": "MainCamera",
+      "id": "n_menu_settings",
+      "name": "SceneSettings",
       "active": true,
       "visible": true,
       "renderSpace": "world",
       "position": {
         "x": 0,
-        "y": 4.2,
-        "z": -22.5
+        "y": 0,
+        "z": 0
       },
       "rotation": {
-        "x": 0.08,
+        "x": 0,
         "y": 0,
         "z": 0,
-        "w": 0.9968
+        "w": 1
       },
       "scale": {
         "x": 1,
@@ -259,44 +68,258 @@
       },
       "components": [
         {
-          "id": "c_cam",
+          "id": "c_menu_ss",
+          "type": "SceneSettings3D",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "lightingQuality": "inherit",
+            "ambientColor": {
+              "x": 1,
+              "y": 0.96,
+              "z": 0.9,
+              "w": 1
+            },
+            "ambientIntensity": 0.16,
+            "skyLightMode": "inherit",
+            "skyLightIntensity": 1,
+            "specularIblIntensity": 1,
+            "skyLightSource": "skybox",
+            "skyZenithColor": {
+              "x": 0.22,
+              "y": 0.46,
+              "z": 0.86,
+              "w": 1
+            },
+            "skyHorizonColor": {
+              "x": 0.86,
+              "y": 0.82,
+              "z": 0.72,
+              "w": 1
+            },
+            "skyGroundColor": {
+              "x": 0.22,
+              "y": 0.24,
+              "z": 0.16,
+              "w": 1
+            },
+            "multiBounceAo": 1,
+            "backgroundMode": "default",
+            "backgroundColor": {
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 1
+            },
+            "fogMode": "height",
+            "fogColor": {
+              "x": 0.82,
+              "y": 0.84,
+              "z": 0.78,
+              "w": 1
+            },
+            "fogNear": 1,
+            "fogFar": 600,
+            "fogDensity": 0.0042,
+            "fogHeight": 4.5,
+            "fogHeightFalloff": 0.08,
+            "fogMaxOpacity": 0.48,
+            "fogStartDistance": 24,
+            "fogInscatteringColor": {
+              "x": 1,
+              "y": 0.8,
+              "z": 0.48,
+              "w": 1
+            },
+            "fogInscatteringExponent": 6,
+            "fogInscatteringIntensity": 0.78,
+            "toneMapping": "aces",
+            "toneMappingExposure": 1.04,
+            "postProcessMode": "inherit",
+            "antiAliasing": "inherit",
+            "autoExposure": "inherit",
+            "autoExposureMinEv": -1.5,
+            "autoExposureMaxEv": 2,
+            "autoExposureSpeed": 2.5,
+            "saturation": 1.05,
+            "contrast": 1.03,
+            "vignetteIntensity": 0.12,
+            "ssrQuality": "inherit",
+            "ssrIntensity": 0.8,
+            "ssrMaxDistance": 40,
+            "ssgiQuality": "inherit",
+            "ssgiIntensity": 0.7,
+            "ssgiRadius": 8,
+            "bloomEnabled": "inherit",
+            "bloomThreshold": 0.82,
+            "bloomSoftKnee": 0.5,
+            "bloomIntensity": 0.3,
+            "bloomRadius": 1,
+            "aoQuality": "inherit",
+            "aoRadius": 1.6,
+            "aoIntensity": 1,
+            "aoBias": 0.03,
+            "shadowMapSize": null,
+            "shadowBias": null,
+            "shadowNormalBias": null,
+            "shadowIntensity": 1,
+            "shadowRadius": 1,
+            "shadowDistance": null,
+            "shadowFit": "inherit",
+            "shadowQuality": "inherit",
+            "shadowCascades": null,
+            "contactShadows": "inherit",
+            "contactShadowLength": 0.45,
+            "contactShadowIntensity": 0.65
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": "n_menu_sky",
+      "name": "MenuSkybox",
+      "active": true,
+      "visible": true,
+      "renderSpace": "world",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "components": [
+        {
+          "id": "c_menu_sky",
+          "type": "Skybox3D",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "drawOrder": 0,
+            "mode": "procedural",
+            "exposure": 1.06,
+            "rotation": 0,
+            "positiveX": "",
+            "negativeX": "",
+            "positiveY": "",
+            "negativeY": "",
+            "positiveZ": "",
+            "negativeZ": "",
+            "sunSync": "auto",
+            "cloudCoverage": 0.85,
+            "sunDirection": {
+              "x": 0.56,
+              "y": 0.48,
+              "z": -0.67
+            },
+            "sunColor": {
+              "x": 1,
+              "y": 0.86,
+              "z": 0.62,
+              "w": 1
+            },
+            "sunIntensity": 1.45,
+            "skyTint": {
+              "x": 0.42,
+              "y": 0.7,
+              "z": 0.96,
+              "w": 1
+            },
+            "groundColor": {
+              "x": 0.3,
+              "y": 0.42,
+              "z": 0.24,
+              "w": 1
+            },
+            "horizonSharpness": 1.4,
+            "atmosphereThickness": 1.35,
+            "mieCoefficient": 0.007,
+            "mieDirectionalG": 0.84,
+            "rayleighCoefficient": 2,
+            "topColor": {
+              "x": 0.42,
+              "y": 0.66,
+              "z": 0.96,
+              "w": 1
+            },
+            "bottomColor": {
+              "x": 1,
+              "y": 0.92,
+              "z": 0.8,
+              "w": 1
+            },
+            "gradientExponent": 1,
+            "backgroundColor": {
+              "x": 0.5,
+              "y": 0.5,
+              "z": 0.5,
+              "w": 1
+            }
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": "n_menu_cam",
+      "name": "MainMenuCamera",
+      "active": true,
+      "visible": true,
+      "renderSpace": "world",
+      "position": {
+        "x": -11.5,
+        "y": 6.2,
+        "z": -20.1
+      },
+      "rotation": {
+        "x": 0.05,
+        "y": 0.16,
+        "z": -0.01,
+        "w": 0.985
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "components": [
+        {
+          "id": "c_menu_cam",
           "type": "Camera",
           "active": true,
           "visible": true,
           "fields": {
             "isMain": true,
             "orthographic": false,
-            "verticalFov": 0.96,
-            "near": 0.12,
-            "far": 450,
+            "verticalFov": 0.84,
+            "near": 0.2,
+            "far": 1200,
             "resizeMode": "hor-plus"
           }
-        },
-        {
-          "id": "c_chase",
-          "type": "VehicleChaseCamera",
-          "active": true,
-          "visible": true,
-          "fields": {
-            "followDistance": 7.6,
-            "followHeight": 2.9,
-            "lookAheadDistance": 4.4,
-            "lookTargetHeight": 1.1
-          }
         }
       ],
       "children": []
     },
     {
-      "id": "n_player_inst",
-      "name": "Player",
+      "id": "n_menu_ground",
+      "name": "MenuVistaGround",
       "active": true,
       "visible": true,
       "renderSpace": "world",
       "position": {
-        "x": -2.5,
-        "y": 1,
-        "z": -14
+        "x": 0,
+        "y": 0,
+        "z": 0
       },
       "rotation": {
         "x": 0,
@@ -311,83 +334,13 @@
       },
       "components": [
         {
-          "id": "pi_300",
-          "type": "PrefabInstance",
-          "active": true,
-          "visible": true,
-          "fields": {
-            "prefabPath": "assets/prefabs/player/player.node"
-          }
-        }
-      ],
-      "children": []
-    },
-    {
-      "id": "n_rig_inst",
-      "name": "SafariRig",
-      "active": true,
-      "visible": true,
-      "renderSpace": "world",
-      "position": {
-        "x": 0,
-        "y": 1.05,
-        "z": -14
-      },
-      "rotation": {
-        "x": 0,
-        "y": 0,
-        "z": 0,
-        "w": 1
-      },
-      "scale": {
-        "x": 1,
-        "y": 1,
-        "z": 1
-      },
-      "components": [
-        {
-          "id": "pi_301",
-          "type": "PrefabInstance",
-          "active": true,
-          "visible": true,
-          "fields": {
-            "prefabPath": "assets/prefabs/vehicles/safari_rig.node"
-          }
-        }
-      ],
-      "children": []
-    },
-    {
-      "id": "n_dropoff_pad",
-      "name": "SanctuaryDropoffPad",
-      "active": true,
-      "visible": true,
-      "renderSpace": "world",
-      "position": {
-        "x": 0,
-        "y": 0,
-        "z": -32
-      },
-      "rotation": {
-        "x": 0,
-        "y": 0,
-        "z": 0,
-        "w": 1
-      },
-      "scale": {
-        "x": 1,
-        "y": 1,
-        "z": 1
-      },
-      "components": [
-        {
-          "id": "c_pad_mesh",
+          "id": "c_menu_ground",
           "type": "Mesh3D",
           "active": true,
           "visible": true,
           "fields": {
-            "asset": "assets/models/props/ranch_dropoff_pad.glb",
-            "castShadows": true,
+            "asset": "assets/models/world/landmarks/menu_vista_ground.glb",
+            "castShadows": false,
             "receiveShadows": true
           }
         }
@@ -395,8 +348,48 @@
       "children": []
     },
     {
-      "id": "n_env",
-      "name": "Environment",
+      "id": "n_menu_water",
+      "name": "MenuVistaWater",
+      "active": true,
+      "visible": true,
+      "renderSpace": "world",
+      "position": {
+        "x": 6.5,
+        "y": 0,
+        "z": 9.5
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "components": [
+        {
+          "id": "c_menu_water",
+          "type": "Mesh3D",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "asset": "assets/models/world/landmarks/menu_vista_water.glb",
+            "material": {
+              "path": "assets/materials/stylized_water.material"
+            },
+            "castShadows": false,
+            "receiveShadows": true
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": "n_menu_diorama",
+      "name": "MenuFrontierDiorama",
       "active": true,
       "visible": true,
       "renderSpace": "world",
@@ -419,15 +412,201 @@
       "components": [],
       "children": [
         {
-          "id": "n_course_vis",
-          "name": "MeadowCourseMesh",
+          "id": "n_menu_rig",
+          "name": "MenuHeroSafariRig",
           "active": true,
           "visible": true,
           "renderSpace": "world",
           "position": {
+            "x": -3.2,
+            "y": 1.03,
+            "z": -5.5
+          },
+          "rotation": {
             "x": 0,
-            "y": 0,
-            "z": 0
+            "y": 0.28595222510483553,
+            "z": 0,
+            "w": 0.9582438755126972
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_menu_rig_m",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/safari_rig_chassis.glb",
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [
+            {
+              "id": "n_mw_fl",
+              "name": "WheelFL",
+              "active": true,
+              "visible": true,
+              "renderSpace": "world",
+              "position": {
+                "x": -0.92,
+                "y": -0.26,
+                "z": 1.34
+              },
+              "rotation": {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1
+              },
+              "scale": {
+                "x": 1,
+                "y": 1,
+                "z": 1
+              },
+              "components": [
+                {
+                  "id": "c_mw_fl",
+                  "type": "Mesh3D",
+                  "active": true,
+                  "visible": true,
+                  "fields": {
+                    "asset": "assets/models/safari_wheel.glb",
+                    "castShadows": true,
+                    "receiveShadows": true
+                  }
+                }
+              ],
+              "children": []
+            },
+            {
+              "id": "n_mw_fr",
+              "name": "WheelFR",
+              "active": true,
+              "visible": true,
+              "renderSpace": "world",
+              "position": {
+                "x": 0.92,
+                "y": -0.26,
+                "z": 1.34
+              },
+              "rotation": {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1
+              },
+              "scale": {
+                "x": 1,
+                "y": 1,
+                "z": 1
+              },
+              "components": [
+                {
+                  "id": "c_mw_fr",
+                  "type": "Mesh3D",
+                  "active": true,
+                  "visible": true,
+                  "fields": {
+                    "asset": "assets/models/safari_wheel.glb",
+                    "castShadows": true,
+                    "receiveShadows": true
+                  }
+                }
+              ],
+              "children": []
+            },
+            {
+              "id": "n_mw_rl",
+              "name": "WheelRL",
+              "active": true,
+              "visible": true,
+              "renderSpace": "world",
+              "position": {
+                "x": -0.92,
+                "y": -0.26,
+                "z": -1.34
+              },
+              "rotation": {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1
+              },
+              "scale": {
+                "x": 1,
+                "y": 1,
+                "z": 1
+              },
+              "components": [
+                {
+                  "id": "c_mw_rl",
+                  "type": "Mesh3D",
+                  "active": true,
+                  "visible": true,
+                  "fields": {
+                    "asset": "assets/models/safari_wheel.glb",
+                    "castShadows": true,
+                    "receiveShadows": true
+                  }
+                }
+              ],
+              "children": []
+            },
+            {
+              "id": "n_mw_rr",
+              "name": "WheelRR",
+              "active": true,
+              "visible": true,
+              "renderSpace": "world",
+              "position": {
+                "x": 0.92,
+                "y": -0.26,
+                "z": -1.34
+              },
+              "rotation": {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1
+              },
+              "scale": {
+                "x": 1,
+                "y": 1,
+                "z": 1
+              },
+              "components": [
+                {
+                  "id": "c_mw_rr",
+                  "type": "Mesh3D",
+                  "active": true,
+                  "visible": true,
+                  "fields": {
+                    "asset": "assets/models/safari_wheel.glb",
+                    "castShadows": true,
+                    "receiveShadows": true
+                  }
+                }
+              ],
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "n_menu_campfire",
+          "name": "MenuCampfire",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -7.8,
+            "y": 0.35,
+            "z": -2.5
           },
           "rotation": {
             "x": 0,
@@ -442,52 +621,27 @@
           },
           "components": [
             {
-              "id": "c_course_mesh",
+              "id": "c_mcf_m",
               "type": "Mesh3D",
               "active": true,
               "visible": true,
               "fields": {
-                "asset": "assets/models/test_meadow_course.glb",
-                "castShadows": false,
+                "asset": "assets/models/world/landmarks/stone_campfire.glb",
+                "castShadows": true,
                 "receiveShadows": true
               }
             }
           ],
-          "children": []
-        },
-        {
-          "id": "n_colliders",
-          "name": "CourseColliders",
-          "active": true,
-          "visible": true,
-          "renderSpace": "world",
-          "position": {
-            "x": 0,
-            "y": 0,
-            "z": 0
-          },
-          "rotation": {
-            "x": 0,
-            "y": 0,
-            "z": 0,
-            "w": 1
-          },
-          "scale": {
-            "x": 1,
-            "y": 1,
-            "z": 1
-          },
-          "components": [],
           "children": [
             {
-              "id": "col_100",
-              "name": "Col_Grass",
+              "id": "n_menu_fire_light",
+              "name": "CampfireWarmLight",
               "active": true,
               "visible": true,
               "renderSpace": "world",
               "position": {
                 "x": 0,
-                "y": -0.5,
+                "y": 1.15,
                 "z": 0
               },
               "rotation": {
@@ -503,1166 +657,21 @@
               },
               "components": [
                 {
-                  "id": "box_101",
-                  "type": "BoxCollider3D",
+                  "id": "c_mcf_l",
+                  "type": "Light3D",
                   "active": true,
                   "visible": true,
                   "fields": {
-                    "size": {
-                      "x": 280,
-                      "y": 1,
-                      "z": 280
+                    "lightType": "point",
+                    "color": {
+                      "x": 1,
+                      "y": 0.62,
+                      "z": 0.24,
+                      "w": 1
                     },
-                    "surfaceTag": "grass",
-                    "friction": 0.85
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "col_102",
-              "name": "Col_Tarmac",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 0,
-                "y": -0.498,
-                "z": 25
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0,
-                "z": 0,
-                "w": 1
-              },
-              "scale": {
-                "x": 1,
-                "y": 1,
-                "z": 1
-              },
-              "components": [
-                {
-                  "id": "box_103",
-                  "type": "BoxCollider3D",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "size": {
-                      "x": 16,
-                      "y": 1,
-                      "z": 130
-                    },
-                    "surfaceTag": "tarmac",
-                    "friction": 0.85
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "col_104",
-              "name": "Col_DirtW",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": -46,
-                "y": -0.497,
-                "z": 20
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0,
-                "z": 0,
-                "w": 1
-              },
-              "scale": {
-                "x": 1,
-                "y": 1,
-                "z": 1
-              },
-              "components": [
-                {
-                  "id": "box_105",
-                  "type": "BoxCollider3D",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "size": {
-                      "x": 18,
-                      "y": 1,
-                      "z": 140
-                    },
-                    "surfaceTag": "dirt",
-                    "friction": 0.85
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "col_106",
-              "name": "Col_DirtE",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 46,
-                "y": -0.497,
-                "z": 20
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0,
-                "z": 0,
-                "w": 1
-              },
-              "scale": {
-                "x": 1,
-                "y": 1,
-                "z": 1
-              },
-              "components": [
-                {
-                  "id": "box_107",
-                  "type": "BoxCollider3D",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "size": {
-                      "x": 18,
-                      "y": 1,
-                      "z": 140
-                    },
-                    "surfaceTag": "dirt",
-                    "friction": 0.85
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "col_108",
-              "name": "Col_DirtN",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 0,
-                "y": -0.497,
-                "z": 92
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0,
-                "z": 0,
-                "w": 1
-              },
-              "scale": {
-                "x": 1,
-                "y": 1,
-                "z": 1
-              },
-              "components": [
-                {
-                  "id": "box_109",
-                  "type": "BoxCollider3D",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "size": {
-                      "x": 110,
-                      "y": 1,
-                      "z": 18
-                    },
-                    "surfaceTag": "dirt",
-                    "friction": 0.85
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "col_110",
-              "name": "Col_DirtS",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 0,
-                "y": -0.497,
-                "z": -48
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0,
-                "z": 0,
-                "w": 1
-              },
-              "scale": {
-                "x": 1,
-                "y": 1,
-                "z": 1
-              },
-              "components": [
-                {
-                  "id": "box_111",
-                  "type": "BoxCollider3D",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "size": {
-                      "x": 110,
-                      "y": 1,
-                      "z": 18
-                    },
-                    "surfaceTag": "dirt",
-                    "friction": 0.85
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "col_112",
-              "name": "Col_Mud",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": -46,
-                "y": -0.495,
-                "z": 30
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0,
-                "z": 0,
-                "w": 1
-              },
-              "scale": {
-                "x": 1,
-                "y": 1,
-                "z": 1
-              },
-              "components": [
-                {
-                  "id": "box_113",
-                  "type": "BoxCollider3D",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "size": {
-                      "x": 16,
-                      "y": 1,
-                      "z": 48
-                    },
-                    "surfaceTag": "mud",
-                    "friction": 0.85
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "col_114",
-              "name": "Col_Ice",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 46,
-                "y": -0.495,
-                "z": 30
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0,
-                "z": 0,
-                "w": 1
-              },
-              "scale": {
-                "x": 1,
-                "y": 1,
-                "z": 1
-              },
-              "components": [
-                {
-                  "id": "box_115",
-                  "type": "BoxCollider3D",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "size": {
-                      "x": 16,
-                      "y": 1,
-                      "z": 34
-                    },
-                    "surfaceTag": "ice",
-                    "friction": 0.85
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "col_116",
-              "name": "Col_Boost",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 0,
-                "y": -0.494,
-                "z": 34
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0,
-                "z": 0,
-                "w": 1
-              },
-              "scale": {
-                "x": 1,
-                "y": 1,
-                "z": 1
-              },
-              "components": [
-                {
-                  "id": "box_117",
-                  "type": "BoxCollider3D",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "size": {
-                      "x": 10,
-                      "y": 1,
-                      "z": 16
-                    },
-                    "surfaceTag": "boost",
-                    "friction": 0.85
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "col_118",
-              "name": "Col_JumpRamp",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 0,
-                "y": 0.78,
-                "z": 52
-              },
-              "rotation": {
-                "x": -0.07843424419538608,
-                "y": 0,
-                "z": 0,
-                "w": 0.9969192892794775
-              },
-              "scale": {
-                "x": 1,
-                "y": 1,
-                "z": 1
-              },
-              "components": [
-                {
-                  "id": "box_119",
-                  "type": "BoxCollider3D",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "size": {
-                      "x": 10,
-                      "y": 0.36,
-                      "z": 12.149485585818027
-                    },
-                    "surfaceTag": "dirt",
-                    "friction": 0.85
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "col_120",
-              "name": "Col_Bump_0",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 22,
-                "y": 0.14,
-                "z": 10
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0,
-                "z": 0,
-                "w": 1
-              },
-              "scale": {
-                "x": 1,
-                "y": 1,
-                "z": 1
-              },
-              "components": [
-                {
-                  "id": "box_121",
-                  "type": "BoxCollider3D",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "size": {
-                      "x": 9,
-                      "y": 0.28,
-                      "z": 1.1
-                    },
-                    "surfaceTag": "dirt",
-                    "friction": 0.85
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "col_122",
-              "name": "Col_Bump_1",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 22,
-                "y": 0.14,
-                "z": 15.2
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0,
-                "z": 0,
-                "w": 1
-              },
-              "scale": {
-                "x": 1,
-                "y": 1,
-                "z": 1
-              },
-              "components": [
-                {
-                  "id": "box_123",
-                  "type": "BoxCollider3D",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "size": {
-                      "x": 9,
-                      "y": 0.28,
-                      "z": 1.1
-                    },
-                    "surfaceTag": "dirt",
-                    "friction": 0.85
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "col_124",
-              "name": "Col_Bump_2",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 22,
-                "y": 0.14,
-                "z": 20.4
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0,
-                "z": 0,
-                "w": 1
-              },
-              "scale": {
-                "x": 1,
-                "y": 1,
-                "z": 1
-              },
-              "components": [
-                {
-                  "id": "box_125",
-                  "type": "BoxCollider3D",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "size": {
-                      "x": 9,
-                      "y": 0.28,
-                      "z": 1.1
-                    },
-                    "surfaceTag": "dirt",
-                    "friction": 0.85
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "col_126",
-              "name": "Col_Bump_3",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 22,
-                "y": 0.14,
-                "z": 25.6
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0,
-                "z": 0,
-                "w": 1
-              },
-              "scale": {
-                "x": 1,
-                "y": 1,
-                "z": 1
-              },
-              "components": [
-                {
-                  "id": "box_127",
-                  "type": "BoxCollider3D",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "size": {
-                      "x": 9,
-                      "y": 0.28,
-                      "z": 1.1
-                    },
-                    "surfaceTag": "dirt",
-                    "friction": 0.85
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "col_128",
-              "name": "Col_Bump_4",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 22,
-                "y": 0.14,
-                "z": 30.8
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0,
-                "z": 0,
-                "w": 1
-              },
-              "scale": {
-                "x": 1,
-                "y": 1,
-                "z": 1
-              },
-              "components": [
-                {
-                  "id": "box_129",
-                  "type": "BoxCollider3D",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "size": {
-                      "x": 9,
-                      "y": 0.28,
-                      "z": 1.1
-                    },
-                    "surfaceTag": "dirt",
-                    "friction": 0.85
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "col_130",
-              "name": "Col_Bump_5",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 22,
-                "y": 0.14,
-                "z": 36
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0,
-                "z": 0,
-                "w": 1
-              },
-              "scale": {
-                "x": 1,
-                "y": 1,
-                "z": 1
-              },
-              "components": [
-                {
-                  "id": "box_131",
-                  "type": "BoxCollider3D",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "size": {
-                      "x": 9,
-                      "y": 0.28,
-                      "z": 1.1
-                    },
-                    "surfaceTag": "dirt",
-                    "friction": 0.85
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "col_132",
-              "name": "Col_WallN",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 0,
-                "y": 8,
-                "z": 134
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0,
-                "z": 0,
-                "w": 1
-              },
-              "scale": {
-                "x": 1,
-                "y": 1,
-                "z": 1
-              },
-              "components": [
-                {
-                  "id": "box_133",
-                  "type": "BoxCollider3D",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "size": {
-                      "x": 252,
-                      "y": 16,
-                      "z": 3
-                    },
-                    "surfaceTag": "default",
-                    "friction": 0.85
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "col_134",
-              "name": "Col_WallS",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 0,
-                "y": 8,
-                "z": -104
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0,
-                "z": 0,
-                "w": 1
-              },
-              "scale": {
-                "x": 1,
-                "y": 1,
-                "z": 1
-              },
-              "components": [
-                {
-                  "id": "box_135",
-                  "type": "BoxCollider3D",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "size": {
-                      "x": 252,
-                      "y": 16,
-                      "z": 3
-                    },
-                    "surfaceTag": "default",
-                    "friction": 0.85
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "col_136",
-              "name": "Col_WallW",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": -124,
-                "y": 8,
-                "z": 15
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0,
-                "z": 0,
-                "w": 1
-              },
-              "scale": {
-                "x": 1,
-                "y": 1,
-                "z": 1
-              },
-              "components": [
-                {
-                  "id": "box_137",
-                  "type": "BoxCollider3D",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "size": {
-                      "x": 3,
-                      "y": 16,
-                      "z": 242
-                    },
-                    "surfaceTag": "default",
-                    "friction": 0.85
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "col_138",
-              "name": "Col_WallE",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 124,
-                "y": 8,
-                "z": 15
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0,
-                "z": 0,
-                "w": 1
-              },
-              "scale": {
-                "x": 1,
-                "y": 1,
-                "z": 1
-              },
-              "components": [
-                {
-                  "id": "box_139",
-                  "type": "BoxCollider3D",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "size": {
-                      "x": 3,
-                      "y": 16,
-                      "z": 242
-                    },
-                    "surfaceTag": "default",
-                    "friction": 0.85
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "col_140",
-              "name": "Col_ArchL",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": -7.2,
-                "y": 3,
-                "z": 14
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0,
-                "z": 0,
-                "w": 1
-              },
-              "scale": {
-                "x": 1,
-                "y": 1,
-                "z": 1
-              },
-              "components": [
-                {
-                  "id": "box_141",
-                  "type": "BoxCollider3D",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "size": {
-                      "x": 0.9,
-                      "y": 6,
-                      "z": 0.9
-                    },
-                    "surfaceTag": "default",
-                    "friction": 0.85
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "col_142",
-              "name": "Col_ArchR",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 7.2,
-                "y": 3,
-                "z": 14
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0,
-                "z": 0,
-                "w": 1
-              },
-              "scale": {
-                "x": 1,
-                "y": 1,
-                "z": 1
-              },
-              "components": [
-                {
-                  "id": "box_143",
-                  "type": "BoxCollider3D",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "size": {
-                      "x": 0.9,
-                      "y": 6,
-                      "z": 0.9
-                    },
-                    "surfaceTag": "default",
-                    "friction": 0.85
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "col_144",
-              "name": "Col_RimBoulder1",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": -75,
-                "y": 4.5,
-                "z": 95
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.14943813247359922,
-                "z": 0,
-                "w": 0.9887710779360422
-              },
-              "scale": {
-                "x": 1,
-                "y": 1,
-                "z": 1
-              },
-              "components": [
-                {
-                  "id": "box_145",
-                  "type": "BoxCollider3D",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "size": {
-                      "x": 16,
-                      "y": 9,
-                      "z": 14
-                    },
-                    "surfaceTag": "default",
-                    "friction": 0.85
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "col_146",
-              "name": "Col_RimBoulder2",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 78,
-                "y": 5,
-                "z": 100
-              },
-              "rotation": {
-                "x": 0,
-                "y": -0.19866933079506122,
-                "z": 0,
-                "w": 0.9800665778412416
-              },
-              "scale": {
-                "x": 1,
-                "y": 1,
-                "z": 1
-              },
-              "components": [
-                {
-                  "id": "box_147",
-                  "type": "BoxCollider3D",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "size": {
-                      "x": 18,
-                      "y": 10,
-                      "z": 16
-                    },
-                    "surfaceTag": "default",
-                    "friction": 0.85
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "col_148",
-              "name": "Col_RimBoulder3",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": -84,
-                "y": 3.8,
-                "z": -10
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.29552020666133955,
-                "z": 0,
-                "w": 0.955336489125606
-              },
-              "scale": {
-                "x": 1,
-                "y": 1,
-                "z": 1
-              },
-              "components": [
-                {
-                  "id": "box_149",
-                  "type": "BoxCollider3D",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "size": {
-                      "x": 14,
-                      "y": 7.6,
-                      "z": 18
-                    },
-                    "surfaceTag": "default",
-                    "friction": 0.85
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "col_150",
-              "name": "Col_RimBoulder4",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 86,
-                "y": 4.2,
-                "z": 15
-              },
-              "rotation": {
-                "x": 0,
-                "y": -0.09983341664682815,
-                "z": 0,
-                "w": 0.9950041652780257
-              },
-              "scale": {
-                "x": 1,
-                "y": 1,
-                "z": 1
-              },
-              "components": [
-                {
-                  "id": "box_151",
-                  "type": "BoxCollider3D",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "size": {
-                      "x": 15,
-                      "y": 8.4,
-                      "z": 16
-                    },
-                    "surfaceTag": "default",
-                    "friction": 0.85
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "col_152",
-              "name": "Col_RimBoulder5",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 0,
-                "y": 6,
-                "z": 126
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.04997916927067833,
-                "z": 0,
-                "w": 0.9987502603949663
-              },
-              "scale": {
-                "x": 1,
-                "y": 1,
-                "z": 1
-              },
-              "components": [
-                {
-                  "id": "box_153",
-                  "type": "BoxCollider3D",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "size": {
-                      "x": 26,
-                      "y": 12,
-                      "z": 14
-                    },
-                    "surfaceTag": "default",
-                    "friction": 0.85
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "col_154",
-              "name": "Col_BoulderA",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": -22,
-                "y": 2.2,
-                "z": 35
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.24740395925452294,
-                "z": 0,
-                "w": 0.9689124217106447
-              },
-              "scale": {
-                "x": 1,
-                "y": 1,
-                "z": 1
-              },
-              "components": [
-                {
-                  "id": "box_155",
-                  "type": "BoxCollider3D",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "size": {
-                      "x": 5.4,
-                      "y": 4.4,
-                      "z": 4.9
-                    },
-                    "surfaceTag": "default",
-                    "friction": 0.85
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "col_156",
-              "name": "Col_BoulderB",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 24,
-                "y": 1.8,
-                "z": -22
-              },
-              "rotation": {
-                "x": 0,
-                "y": -0.24740395925452294,
-                "z": 0,
-                "w": 0.9689124217106447
-              },
-              "scale": {
-                "x": 1,
-                "y": 1,
-                "z": 1
-              },
-              "components": [
-                {
-                  "id": "box_157",
-                  "type": "BoxCollider3D",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "size": {
-                      "x": 4.7,
-                      "y": 3.6,
-                      "z": 4.5
-                    },
-                    "surfaceTag": "default",
-                    "friction": 0.85
+                    "intensity": 4.5,
+                    "range": 16,
+                    "castShadows": false
                   }
                 }
               ],
@@ -1671,2537 +680,1342 @@
           ]
         },
         {
-          "id": "n_foliage",
-          "name": "PrehistoricFoliage",
+          "id": "n_menu_crates",
+          "name": "MenuSupplyKit",
           "active": true,
           "visible": true,
           "renderSpace": "world",
           "position": {
-            "x": 0,
-            "y": 0,
-            "z": 0
+            "x": -9.4,
+            "y": 0.35,
+            "z": -5.8
           },
           "rotation": {
             "x": 0,
-            "y": 0,
+            "y": 0.41232078174342474,
             "z": 0,
-            "w": 1
+            "w": 0.9110387329540337
           },
           "scale": {
-            "x": 1,
-            "y": 1,
-            "z": 1
-          },
-          "components": [],
-          "children": [
-            {
-              "id": "palm_158",
-              "name": "Palm_0",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": -26,
-                "y": 0,
-                "z": 12
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.4180503065585549,
-                "z": 0,
-                "w": 0.9084238774857794
-              },
-              "scale": {
-                "x": 0.9871941600739956,
-                "y": 0.9871941600739956,
-                "z": 0.9871941600739956
-              },
-              "components": [
-                {
-                  "id": "pi_159",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/palm_tree.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "palm_160",
-              "name": "Palm_1",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": -30,
-                "y": 0,
-                "z": 48
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.9812349628884894,
-                "z": 0,
-                "w": 0.19281583857459597
-              },
-              "scale": {
-                "x": 1.1779071776382626,
-                "y": 1.1779071776382626,
-                "z": 1.1779071776382626
-              },
-              "components": [
-                {
-                  "id": "pi_161",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/palm_tree.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "palm_162",
-              "name": "Palm_2",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": -64,
-                "y": 0,
-                "z": 18
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.8112857364848414,
-                "z": 0,
-                "w": 0.5846498557053176
-              },
-              "scale": {
-                "x": 1.0827247937582434,
-                "y": 1.0827247937582434,
-                "z": 1.0827247937582434
-              },
-              "components": [
-                {
-                  "id": "pi_163",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/palm_tree.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "palm_164",
-              "name": "Palm_3",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": -66,
-                "y": 0,
-                "z": 56
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.10384305317398312,
-                "z": 0,
-                "w": -0.994593696092784
-              },
-              "scale": {
-                "x": 0.890232745660469,
-                "y": 0.890232745660469,
-                "z": 0.890232745660469
-              },
-              "components": [
-                {
-                  "id": "pi_165",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/palm_tree.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "palm_166",
-              "name": "Palm_4",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": -58,
-                "y": 0,
-                "z": -14
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.9098429645924186,
-                "z": 0,
-                "w": -0.41495274403440074
-              },
-              "scale": {
-                "x": 1.0513345932867377,
-                "y": 1.0513345932867377,
-                "z": 1.0513345932867377
-              },
-              "components": [
-                {
-                  "id": "pi_167",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/palm_tree.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "palm_168",
-              "name": "Palm_5",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 28,
-                "y": 0,
-                "z": -8
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.5941363275700605,
-                "z": 0,
-                "w": 0.8043643603874812
-              },
-              "scale": {
-                "x": 1.0940837035141886,
-                "y": 1.0940837035141886,
-                "z": 1.0940837035141886
-              },
-              "components": [
-                {
-                  "id": "pi_169",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/palm_tree.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "palm_170",
-              "name": "Palm_6",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 30,
-                "y": 0,
-                "z": 62
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.1430098146743796,
-                "z": 0,
-                "w": -0.9897212703113941
-              },
-              "scale": {
-                "x": 1.1015021414496005,
-                "y": 1.1015021414496005,
-                "z": 1.1015021414496005
-              },
-              "components": [
-                {
-                  "id": "pi_171",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/palm_tree.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "palm_172",
-              "name": "Palm_7",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 64,
-                "y": 0,
-                "z": 12
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.09363453763866561,
-                "z": 0,
-                "w": 0.9956066358563473
-              },
-              "scale": {
-                "x": 1.1494481474813074,
-                "y": 1.1494481474813074,
-                "z": 1.1494481474813074
-              },
-              "components": [
-                {
-                  "id": "pi_173",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/palm_tree.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "palm_174",
-              "name": "Palm_8",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 66,
-                "y": 0,
-                "z": 52
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.9225371951656723,
-                "z": 0,
-                "w": 0.3859081801877931
-              },
-              "scale": {
-                "x": 1.236764379767701,
-                "y": 1.236764379767701,
-                "z": 1.236764379767701
-              },
-              "components": [
-                {
-                  "id": "pi_175",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/palm_tree.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "palm_176",
-              "name": "Palm_9",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 62,
-                "y": 0,
-                "z": -26
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.6311328505830633,
-                "z": 0,
-                "w": -0.7756747545942801
-              },
-              "scale": {
-                "x": 1.2348446935229003,
-                "y": 1.2348446935229003,
-                "z": 1.2348446935229003
-              },
-              "components": [
-                {
-                  "id": "pi_177",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/palm_tree.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "palm_178",
-              "name": "Palm_10",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": -18,
-                "y": 0,
-                "z": 74
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.27617767512508695,
-                "z": 0,
-                "w": 0.961106597502328
-              },
-              "scale": {
-                "x": 1.0252640004362912,
-                "y": 1.0252640004362912,
-                "z": 1.0252640004362912
-              },
-              "components": [
-                {
-                  "id": "pi_179",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/palm_tree.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "palm_180",
-              "name": "Palm_11",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 20,
-                "y": 0,
-                "z": 74
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.9892797050587716,
-                "z": 0,
-                "w": 0.14603309610779994
-              },
-              "scale": {
-                "x": 1.027228697584942,
-                "y": 1.027228697584942,
-                "z": 1.027228697584942
-              },
-              "components": [
-                {
-                  "id": "pi_181",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/palm_tree.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "palm_182",
-              "name": "Palm_12",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": -16,
-                "y": 0,
-                "z": -68
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.9995536542617333,
-                "z": 0,
-                "w": -0.02987460881778024
-              },
-              "scale": {
-                "x": 0.9461997505649924,
-                "y": 0.9461997505649924,
-                "z": 0.9461997505649924
-              },
-              "components": [
-                {
-                  "id": "pi_183",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/palm_tree.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "palm_184",
-              "name": "Palm_13",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 22,
-                "y": 0,
-                "z": -66
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.6950396627254989,
-                "z": 0,
-                "w": 0.7189713952852539
-              },
-              "scale": {
-                "x": 0.9377835518307984,
-                "y": 0.9377835518307984,
-                "z": 0.9377835518307984
-              },
-              "components": [
-                {
-                  "id": "pi_185",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/palm_tree.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "pine_186",
-              "name": "Redwood_0",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": -92,
-                "y": 0,
-                "z": 68
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.8532040330143663,
-                "z": 0,
-                "w": 0.521577298248323
-              },
-              "scale": {
-                "x": 1.1117565799318254,
-                "y": 1.1117565799318254,
-                "z": 1.1117565799318254
-              },
-              "components": [
-                {
-                  "id": "pi_187",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/redwood_pine.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "pine_188",
-              "name": "Redwood_1",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": -98,
-                "y": 0,
-                "z": 22
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.1641112478265097,
-                "z": 0,
-                "w": 0.9864418372802453
-              },
-              "scale": {
-                "x": 1.1062497232854367,
-                "y": 1.1062497232854367,
-                "z": 1.1062497232854367
-              },
-              "components": [
-                {
-                  "id": "pi_189",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/redwood_pine.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "pine_190",
-              "name": "Redwood_2",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": -94,
-                "y": 0,
-                "z": -42
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.755122400650627,
-                "z": 0,
-                "w": -0.655583831432437
-              },
-              "scale": {
-                "x": 1.245433482695371,
-                "y": 1.245433482695371,
-                "z": 1.245433482695371
-              },
-              "components": [
-                {
-                  "id": "pi_191",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/redwood_pine.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "pine_192",
-              "name": "Redwood_3",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": -62,
-                "y": 0,
-                "z": 110
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.9778549852036881,
-                "z": 0,
-                "w": -0.2092836064107624
-              },
-              "scale": {
-                "x": 1.1016220617853105,
-                "y": 1.1016220617853105,
-                "z": 1.1016220617853105
-              },
-              "components": [
-                {
-                  "id": "pi_193",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/redwood_pine.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "pine_194",
-              "name": "Redwood_4",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": -28,
-                "y": 0,
-                "z": 114
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.7764512734672168,
-                "z": 0,
-                "w": 0.6301772924591439
-              },
-              "scale": {
-                "x": 0.9294958280213178,
-                "y": 0.9294958280213178,
-                "z": 0.9294958280213178
-              },
-              "components": [
-                {
-                  "id": "pi_195",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/redwood_pine.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "pine_196",
-              "name": "Redwood_5",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 92,
-                "y": 0,
-                "z": 72
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.9848545464426727,
-                "z": 0,
-                "w": -0.17338258952731536
-              },
-              "scale": {
-                "x": 1.1640755663439633,
-                "y": 1.1640755663439633,
-                "z": 1.1640755663439633
-              },
-              "components": [
-                {
-                  "id": "pi_197",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/redwood_pine.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "pine_198",
-              "name": "Redwood_6",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 96,
-                "y": 0,
-                "z": 28
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.2489132347857492,
-                "z": 0,
-                "w": 0.9685257877560589
-              },
-              "scale": {
-                "x": 1.049237056709826,
-                "y": 1.049237056709826,
-                "z": 1.049237056709826
-              },
-              "components": [
-                {
-                  "id": "pi_199",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/redwood_pine.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "pine_200",
-              "name": "Redwood_7",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 94,
-                "y": 0,
-                "z": -38
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.17648263605898035,
-                "z": 0,
-                "w": 0.9843037535078658
-              },
-              "scale": {
-                "x": 1.2271333387866616,
-                "y": 1.2271333387866616,
-                "z": 1.2271333387866616
-              },
-              "components": [
-                {
-                  "id": "pi_201",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/redwood_pine.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "pine_202",
-              "name": "Redwood_8",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 62,
-                "y": 0,
-                "z": 112
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.5621296205387957,
-                "z": 0,
-                "w": 0.8270491458872983
-              },
-              "scale": {
-                "x": 1.2520488878525793,
-                "y": 1.2520488878525793,
-                "z": 1.2520488878525793
-              },
-              "components": [
-                {
-                  "id": "pi_203",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/redwood_pine.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "pine_204",
-              "name": "Redwood_9",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 30,
-                "y": 0,
-                "z": 114
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.686374806195702,
-                "z": 0,
-                "w": 0.7272479806914643
-              },
-              "scale": {
-                "x": 1.011715642809868,
-                "y": 1.011715642809868,
-                "z": 1.011715642809868
-              },
-              "components": [
-                {
-                  "id": "pi_205",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/redwood_pine.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "pine_206",
-              "name": "Redwood_10",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": -78,
-                "y": 0,
-                "z": -78
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.887060098790845,
-                "z": 0,
-                "w": 0.4616539625446491
-              },
-              "scale": {
-                "x": 1.2737266285158695,
-                "y": 1.2737266285158695,
-                "z": 1.2737266285158695
-              },
-              "components": [
-                {
-                  "id": "pi_207",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/redwood_pine.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "pine_208",
-              "name": "Redwood_11",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 78,
-                "y": 0,
-                "z": -78
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.9324078270734032,
-                "z": 0,
-                "w": 0.3614078637941552
-              },
-              "scale": {
-                "x": 1.2681308692134916,
-                "y": 1.2681308692134916,
-                "z": 1.2681308692134916
-              },
-              "components": [
-                {
-                  "id": "pi_209",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/redwood_pine.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "cycad_210",
-              "name": "Cycad_0",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": -21,
-                "y": 0,
-                "z": 28
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.9890694337505185,
-                "z": 0,
-                "w": 0.14745051787100882
-              },
-              "scale": {
-                "x": 0.9645249136723578,
-                "y": 0.9645249136723578,
-                "z": 0.9645249136723578
-              },
-              "components": [
-                {
-                  "id": "pi_211",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/cycad_bush.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "cycad_212",
-              "name": "Cycad_1",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": -28,
-                "y": 0,
-                "z": 18
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.6419229760766643,
-                "z": 0,
-                "w": -0.7667691261291617
-              },
-              "scale": {
-                "x": 0.9894086278043688,
-                "y": 0.9894086278043688,
-                "z": 0.9894086278043688
-              },
-              "components": [
-                {
-                  "id": "pi_213",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/cycad_bush.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "cycad_214",
-              "name": "Cycad_2",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": -62,
-                "y": 0,
-                "z": 34
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.35570169022316095,
-                "z": 0,
-                "w": 0.9345995439611483
-              },
-              "scale": {
-                "x": 1.1547013479284942,
-                "y": 1.1547013479284942,
-                "z": 1.1547013479284942
-              },
-              "components": [
-                {
-                  "id": "pi_215",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/cycad_bush.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "cycad_216",
-              "name": "Cycad_3",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": -60,
-                "y": 0,
-                "z": 44
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.256295220344331,
-                "z": 0,
-                "w": 0.9665985516379852
-              },
-              "scale": {
-                "x": 1.1162954221479595,
-                "y": 1.1162954221479595,
-                "z": 1.1162954221479595
-              },
-              "components": [
-                {
-                  "id": "pi_217",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/cycad_bush.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "cycad_218",
-              "name": "Cycad_4",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 29,
-                "y": 0,
-                "z": 48
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.8605142932189318,
-                "z": 0,
-                "w": 0.5094262961076139
-              },
-              "scale": {
-                "x": 0.8614881828427314,
-                "y": 0.8614881828427314,
-                "z": 0.8614881828427314
-              },
-              "components": [
-                {
-                  "id": "pi_219",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/cycad_bush.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "cycad_220",
-              "name": "Cycad_5",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 62,
-                "y": 0,
-                "z": 34
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.9632254941406762,
-                "z": 0,
-                "w": -0.2686943383055369
-              },
-              "scale": {
-                "x": 1.1179780034348368,
-                "y": 1.1179780034348368,
-                "z": 1.1179780034348368
-              },
-              "components": [
-                {
-                  "id": "pi_221",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/cycad_bush.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "cycad_222",
-              "name": "Cycad_6",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 60,
-                "y": 0,
-                "z": 44
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.8785523750277823,
-                "z": 0,
-                "w": 0.47764602409424817
-              },
-              "scale": {
-                "x": 1.0456839098595083,
-                "y": 1.0456839098595083,
-                "z": 1.0456839098595083
-              },
-              "components": [
-                {
-                  "id": "pi_223",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/cycad_bush.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "cycad_224",
-              "name": "Cycad_7",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": -16,
-                "y": 0,
-                "z": -24
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.4386227514971215,
-                "z": 0,
-                "w": 0.8986712868836382
-              },
-              "scale": {
-                "x": 1.0989190612919628,
-                "y": 1.0989190612919628,
-                "z": 1.0989190612919628
-              },
-              "components": [
-                {
-                  "id": "pi_225",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/cycad_bush.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "cycad_226",
-              "name": "Cycad_8",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 18,
-                "y": 0,
-                "z": -28
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.42668627238491186,
-                "z": 0,
-                "w": -0.9043997042006752
-              },
-              "scale": {
-                "x": 1.0159453633241355,
-                "y": 1.0159453633241355,
-                "z": 1.0159453633241355
-              },
-              "components": [
-                {
-                  "id": "pi_227",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/cycad_bush.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "cycad_228",
-              "name": "Cycad_9",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": -32,
-                "y": 0,
-                "z": 74
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.5868149616515641,
-                "z": 0,
-                "w": -0.8097210635656413
-              },
-              "scale": {
-                "x": 0.8750369406305253,
-                "y": 0.8750369406305253,
-                "z": 0.8750369406305253
-              },
-              "components": [
-                {
-                  "id": "pi_229",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/cycad_bush.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "cycad_230",
-              "name": "Cycad_10",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 32,
-                "y": 0,
-                "z": 74
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.9508365964350375,
-                "z": 0,
-                "w": 0.3096930203925068
-              },
-              "scale": {
-                "x": 0.8879356547258794,
-                "y": 0.8879356547258794,
-                "z": 0.8879356547258794
-              },
-              "components": [
-                {
-                  "id": "pi_231",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/cycad_bush.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "cycad_232",
-              "name": "Cycad_11",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": -14,
-                "y": 0,
-                "z": 62
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.02589350424835377,
-                "z": 0,
-                "w": 0.9996647070081751
-              },
-              "scale": {
-                "x": 0.8615031193010508,
-                "y": 0.8615031193010508,
-                "z": 0.8615031193010508
-              },
-              "components": [
-                {
-                  "id": "pi_233",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/cycad_bush.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "fern_234",
-              "name": "Fern_0",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": -25,
-                "y": 0,
-                "z": 34
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.9505769792198792,
-                "z": 0,
-                "w": 0.3104889797999431
-              },
-              "scale": {
-                "x": 1.2112925368361176,
-                "y": 1.2112925368361176,
-                "z": 1.2112925368361176
-              },
-              "components": [
-                {
-                  "id": "pi_235",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/fern_cluster.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "fern_236",
-              "name": "Fern_1",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": -19,
-                "y": 0,
-                "z": 39
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.06353299997947504,
-                "z": 0,
-                "w": -0.9979797382279902
-              },
-              "scale": {
-                "x": 1.2389476588228718,
-                "y": 1.2389476588228718,
-                "z": 1.2389476588228718
-              },
-              "components": [
-                {
-                  "id": "pi_237",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/fern_cluster.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "fern_238",
-              "name": "Fern_2",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": -29,
-                "y": 0,
-                "z": 44
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.24769759736686983,
-                "z": 0,
-                "w": 0.9688373961912701
-              },
-              "scale": {
-                "x": 0.9944415698060766,
-                "y": 0.9944415698060766,
-                "z": 0.9944415698060766
-              },
-              "components": [
-                {
-                  "id": "pi_239",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/fern_cluster.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "fern_240",
-              "name": "Fern_3",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": -61,
-                "y": 0,
-                "z": 24
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.9999879085263642,
-                "z": 0,
-                "w": 0.004917601149727102
-              },
-              "scale": {
-                "x": 1.1175218916265295,
-                "y": 1.1175218916265295,
-                "z": 1.1175218916265295
-              },
-              "components": [
-                {
-                  "id": "pi_241",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/fern_cluster.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "fern_242",
-              "name": "Fern_4",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": -63,
-                "y": 0,
-                "z": 40
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.5266181243940613,
-                "z": 0,
-                "w": 0.8501019650957649
-              },
-              "scale": {
-                "x": 0.8707394642056897,
-                "y": 0.8707394642056897,
-                "z": 0.8707394642056897
-              },
-              "components": [
-                {
-                  "id": "pi_243",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/fern_cluster.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "fern_244",
-              "name": "Fern_5",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": -59,
-                "y": 0,
-                "z": 50
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.9767417489756539,
-                "z": 0,
-                "w": -0.21441911250627996
-              },
-              "scale": {
-                "x": 1.163354997895658,
-                "y": 1.163354997895658,
-                "z": 1.163354997895658
-              },
-              "components": [
-                {
-                  "id": "pi_245",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/fern_cluster.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "fern_246",
-              "name": "Fern_6",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 26,
-                "y": 0,
-                "z": -18
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.9984073396519362,
-                "z": 0,
-                "w": -0.056416169039941975
-              },
-              "scale": {
-                "x": 1.3338142322842033,
-                "y": 1.3338142322842033,
-                "z": 1.3338142322842033
-              },
-              "components": [
-                {
-                  "id": "pi_247",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/fern_cluster.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "fern_248",
-              "name": "Fern_7",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 29,
-                "y": 0,
-                "z": -24
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.2370391221057065,
-                "z": 0,
-                "w": 0.9715001052966263
-              },
-              "scale": {
-                "x": 1.3183410585857929,
-                "y": 1.3183410585857929,
-                "z": 1.3183410585857929
-              },
-              "components": [
-                {
-                  "id": "pi_249",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/fern_cluster.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "fern_250",
-              "name": "Fern_8",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 61,
-                "y": 0,
-                "z": 20
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.7965469378199062,
-                "z": 0,
-                "w": 0.6045766914542196
-              },
-              "scale": {
-                "x": 1.3459762394428254,
-                "y": 1.3459762394428254,
-                "z": 1.3459762394428254
-              },
-              "components": [
-                {
-                  "id": "pi_251",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/fern_cluster.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "fern_252",
-              "name": "Fern_9",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 63,
-                "y": 0,
-                "z": 38
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.999853054460963,
-                "z": 0,
-                "w": 0.017142621884727927
-              },
-              "scale": {
-                "x": 1.3068169516278432,
-                "y": 1.3068169516278432,
-                "z": 1.3068169516278432
-              },
-              "components": [
-                {
-                  "id": "pi_253",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/fern_cluster.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "fern_254",
-              "name": "Fern_10",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 60,
-                "y": 0,
-                "z": 48
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.6252378398318394,
-                "z": 0,
-                "w": 0.7804342660611558
-              },
-              "scale": {
-                "x": 1.0969025142490865,
-                "y": 1.0969025142490865,
-                "z": 1.0969025142490865
-              },
-              "components": [
-                {
-                  "id": "pi_255",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/fern_cluster.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "fern_256",
-              "name": "Fern_11",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 29,
-                "y": 0,
-                "z": 54
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.8221719157016788,
-                "z": 0,
-                "w": 0.5692392651876991
-              },
-              "scale": {
-                "x": 0.9743776023620739,
-                "y": 0.9743776023620739,
-                "z": 0.9743776023620739
-              },
-              "components": [
-                {
-                  "id": "pi_257",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/fern_cluster.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "fern_258",
-              "name": "Fern_12",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": -14,
-                "y": 0,
-                "z": 16
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.9908883074487347,
-                "z": 0,
-                "w": 0.13468616172933995
-              },
-              "scale": {
-                "x": 0.8550083454698324,
-                "y": 0.8550083454698324,
-                "z": 0.8550083454698324
-              },
-              "components": [
-                {
-                  "id": "pi_259",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/fern_cluster.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "fern_260",
-              "name": "Fern_13",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 14,
-                "y": 0,
-                "z": 16
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.7562682487114268,
-                "z": 0,
-                "w": 0.6542616724147545
-              },
-              "scale": {
-                "x": 0.9929281862219795,
-                "y": 0.9929281862219795,
-                "z": 0.9929281862219795
-              },
-              "components": [
-                {
-                  "id": "pi_261",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/fern_cluster.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "fern_262",
-              "name": "Fern_14",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": -16,
-                "y": 0,
-                "z": 70
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.9547745508544375,
-                "z": 0,
-                "w": 0.2973307199747566
-              },
-              "scale": {
-                "x": 1.2030349679058419,
-                "y": 1.2030349679058419,
-                "z": 1.2030349679058419
-              },
-              "components": [
-                {
-                  "id": "pi_263",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/fern_cluster.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "fern_264",
-              "name": "Fern_15",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 16,
-                "y": 0,
-                "z": 70
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.9197931073501909,
-                "z": 0,
-                "w": 0.3924036692885021
-              },
-              "scale": {
-                "x": 1.0420256919693203,
-                "y": 1.0420256919693203,
-                "z": 1.0420256919693203
-              },
-              "components": [
-                {
-                  "id": "pi_265",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/fern_cluster.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "fern_266",
-              "name": "Fern_16",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": -34,
-                "y": 0,
-                "z": -22
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.05704206079117055,
-                "z": 0,
-                "w": -0.9983717760938039
-              },
-              "scale": {
-                "x": 1.1750817228108645,
-                "y": 1.1750817228108645,
-                "z": 1.1750817228108645
-              },
-              "components": [
-                {
-                  "id": "pi_267",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/fern_cluster.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "fern_268",
-              "name": "Fern_17",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 34,
-                "y": 0,
-                "z": 66
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.964628153325761,
-                "z": 0,
-                "w": 0.26361435054133925
-              },
-              "scale": {
-                "x": 1.103431569901295,
-                "y": 1.103431569901295,
-                "z": 1.103431569901295
-              },
-              "components": [
-                {
-                  "id": "pi_269",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/fern_cluster.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "moss_270",
-              "name": "MossyBoulder_0",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": -31,
-                "y": 0,
-                "z": 62
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.9970812104667143,
-                "z": 0,
-                "w": 0.07634827918317348
-              },
-              "scale": {
-                "x": 1.2001343416981398,
-                "y": 1.2001343416981398,
-                "z": 1.2001343416981398
-              },
-              "components": [
-                {
-                  "id": "pi_271",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/boulder_mossy.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "moss_272",
-              "name": "MossyBoulder_1",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 32,
-                "y": 0,
-                "z": -32
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.265962306228551,
-                "z": 0,
-                "w": -0.9639834291447081
-              },
-              "scale": {
-                "x": 0.9649547030217945,
-                "y": 0.9649547030217945,
-                "z": 0.9649547030217945
-              },
-              "components": [
-                {
-                  "id": "pi_273",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/boulder_mossy.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "moss_274",
-              "name": "MossyBoulder_2",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": -68,
-                "y": 0,
-                "z": -2
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.8649409328885308,
-                "z": 0,
-                "w": -0.5018736719672771
-              },
-              "scale": {
-                "x": 0.9946669859811663,
-                "y": 0.9946669859811663,
-                "z": 0.9946669859811663
-              },
-              "components": [
-                {
-                  "id": "pi_275",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/boulder_mossy.node"
-                  }
-                }
-              ],
-              "children": []
-            },
-            {
-              "id": "moss_276",
-              "name": "MossyBoulder_3",
-              "active": true,
-              "visible": true,
-              "renderSpace": "world",
-              "position": {
-                "x": 70,
-                "y": 0,
-                "z": -8
-              },
-              "rotation": {
-                "x": 0,
-                "y": 0.9758040901965994,
-                "z": 0,
-                "w": -0.21864669573443543
-              },
-              "scale": {
-                "x": 0.9551974392728879,
-                "y": 0.9551974392728879,
-                "z": 0.9551974392728879
-              },
-              "components": [
-                {
-                  "id": "pi_277",
-                  "type": "PrefabInstance",
-                  "active": true,
-                  "visible": true,
-                  "fields": {
-                    "prefabPath": "assets/prefabs/foliage/boulder_mossy.node"
-                  }
-                }
-              ],
-              "children": []
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "n_herds",
-      "name": "DinoHerds",
-      "active": true,
-      "visible": true,
-      "renderSpace": "world",
-      "position": {
-        "x": 0,
-        "y": 0,
-        "z": 0
-      },
-      "rotation": {
-        "x": 0,
-        "y": 0,
-        "z": 0,
-        "w": 1
-      },
-      "scale": {
-        "x": 1,
-        "y": 1,
-        "z": 1
-      },
-      "components": [],
-      "children": [
-        {
-          "id": "galli_278",
-          "name": "Gallimimus_1",
-          "active": true,
-          "visible": true,
-          "renderSpace": "world",
-          "position": {
-            "x": 19,
-            "y": 0,
-            "z": 65
-          },
-          "rotation": {
-            "x": 0,
-            "y": 0,
-            "z": 0,
-            "w": 1
-          },
-          "scale": {
-            "x": 1,
-            "y": 1,
-            "z": 1
+            "x": 1.05,
+            "y": 1.05,
+            "z": 1.05
           },
           "components": [
             {
-              "id": "pi_279",
-              "type": "PrefabInstance",
+              "id": "c_n_menu_crates",
+              "type": "Mesh3D",
               "active": true,
               "visible": true,
               "fields": {
-                "prefabPath": "assets/prefabs/dinos/gallimimus.node"
+                "asset": "assets/models/world/landmarks/homestead_supply_kit.glb",
+                "castShadows": true,
+                "receiveShadows": true
               }
             }
           ],
           "children": []
         },
         {
-          "id": "galli_280",
-          "name": "Gallimimus_2",
+          "id": "n_menu_arch",
+          "name": "MenuWelcomeArch",
           "active": true,
           "visible": true,
           "renderSpace": "world",
           "position": {
-            "x": 24,
-            "y": 0,
-            "z": 68
+            "x": -14.5,
+            "y": 0.056600412554938605,
+            "z": 16.5
           },
           "rotation": {
             "x": 0,
-            "y": 0,
+            "y": 0.17410813759359595,
             "z": 0,
-            "w": 1
+            "w": 0.9847265389049334
           },
           "scale": {
-            "x": 1,
-            "y": 1,
-            "z": 1
+            "x": 1.05,
+            "y": 1.05,
+            "z": 1.05
           },
           "components": [
             {
-              "id": "pi_281",
-              "type": "PrefabInstance",
+              "id": "c_n_menu_arch",
+              "type": "Mesh3D",
               "active": true,
               "visible": true,
               "fields": {
-                "prefabPath": "assets/prefabs/dinos/gallimimus.node"
+                "asset": "assets/models/world/landmarks/ranch_welcome_arch.glb",
+                "castShadows": true,
+                "receiveShadows": true
               }
             }
           ],
           "children": []
         },
         {
-          "id": "galli_282",
-          "name": "Gallimimus_3",
-          "active": true,
-          "visible": true,
-          "renderSpace": "world",
-          "position": {
-            "x": 29.5,
-            "y": 0,
-            "z": 65.5
-          },
-          "rotation": {
-            "x": 0,
-            "y": 0,
-            "z": 0,
-            "w": 1
-          },
-          "scale": {
-            "x": 1,
-            "y": 1,
-            "z": 1
-          },
-          "components": [
-            {
-              "id": "pi_283",
-              "type": "PrefabInstance",
-              "active": true,
-              "visible": true,
-              "fields": {
-                "prefabPath": "assets/prefabs/dinos/gallimimus.node"
-              }
-            }
-          ],
-          "children": []
-        },
-        {
-          "id": "galli_284",
-          "name": "Gallimimus_4",
-          "active": true,
-          "visible": true,
-          "renderSpace": "world",
-          "position": {
-            "x": 21.5,
-            "y": 0,
-            "z": 73
-          },
-          "rotation": {
-            "x": 0,
-            "y": 0,
-            "z": 0,
-            "w": 1
-          },
-          "scale": {
-            "x": 1,
-            "y": 1,
-            "z": 1
-          },
-          "components": [
-            {
-              "id": "pi_285",
-              "type": "PrefabInstance",
-              "active": true,
-              "visible": true,
-              "fields": {
-                "prefabPath": "assets/prefabs/dinos/gallimimus.node"
-              }
-            }
-          ],
-          "children": []
-        },
-        {
-          "id": "galli_286",
-          "name": "Gallimimus_5",
-          "active": true,
-          "visible": true,
-          "renderSpace": "world",
-          "position": {
-            "x": 28,
-            "y": 0,
-            "z": 72.5
-          },
-          "rotation": {
-            "x": 0,
-            "y": 0,
-            "z": 0,
-            "w": 1
-          },
-          "scale": {
-            "x": 1,
-            "y": 1,
-            "z": 1
-          },
-          "components": [
-            {
-              "id": "pi_287",
-              "type": "PrefabInstance",
-              "active": true,
-              "visible": true,
-              "fields": {
-                "prefabPath": "assets/prefabs/dinos/gallimimus.node"
-              }
-            }
-          ],
-          "children": []
-        },
-        {
-          "id": "trike_288",
-          "name": "Triceratops_1",
-          "active": true,
-          "visible": true,
-          "renderSpace": "world",
-          "position": {
-            "x": -32,
-            "y": 0,
-            "z": 0
-          },
-          "rotation": {
-            "x": 0,
-            "y": 0,
-            "z": 0,
-            "w": 1
-          },
-          "scale": {
-            "x": 1,
-            "y": 1,
-            "z": 1
-          },
-          "components": [
-            {
-              "id": "pi_289",
-              "type": "PrefabInstance",
-              "active": true,
-              "visible": true,
-              "fields": {
-                "prefabPath": "assets/prefabs/dinos/triceratops.node"
-              }
-            }
-          ],
-          "children": []
-        },
-        {
-          "id": "trike_290",
-          "name": "Triceratops_2",
+          "id": "n_menu_windmill",
+          "name": "MenuHorizonWindmill",
           "active": true,
           "visible": true,
           "renderSpace": "world",
           "position": {
             "x": -24,
-            "y": 0,
-            "z": 6
+            "y": 0.08069667455150697,
+            "z": 34
           },
           "rotation": {
             "x": 0,
-            "y": 0,
+            "y": 0.22310636213174545,
             "z": 0,
-            "w": 1
+            "w": 0.9747941070689433
           },
           "scale": {
-            "x": 1,
-            "y": 1,
-            "z": 1
+            "x": 1.15,
+            "y": 1.15,
+            "z": 1.15
           },
           "components": [
             {
-              "id": "pi_291",
-              "type": "PrefabInstance",
+              "id": "c_mwm_m",
+              "type": "Mesh3D",
               "active": true,
               "visible": true,
               "fields": {
-                "prefabPath": "assets/prefabs/dinos/triceratops.node"
+                "asset": "assets/models/world/landmarks/homestead_windmill.glb",
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": [
+            {
+              "id": "n_menu_wm_blades",
+              "name": "MenuWindmillBlades",
+              "active": true,
+              "visible": true,
+              "renderSpace": "world",
+              "position": {
+                "x": 0,
+                "y": 11.4,
+                "z": 1.05
+              },
+              "rotation": {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1
+              },
+              "scale": {
+                "x": 1,
+                "y": 1,
+                "z": 1
+              },
+              "components": [
+                {
+                  "id": "c_mwm_bm",
+                  "type": "Mesh3D",
+                  "active": true,
+                  "visible": true,
+                  "fields": {
+                    "asset": "assets/models/world/landmarks/homestead_windmill_blades.glb",
+                    "castShadows": true,
+                    "receiveShadows": true
+                  }
+                },
+                {
+                  "id": "c_mwm_sp",
+                  "type": "WindmillSpinner",
+                  "active": true,
+                  "visible": true,
+                  "fields": {
+                    "spinSpeed": 1.05
+                  }
+                }
+              ],
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "n_menu_trike",
+          "name": "MenuHeroTriceratops",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 11.5,
+            "y": 0.5512586032577909,
+            "z": 0.5
+          },
+          "rotation": {
+            "x": 0,
+            "y": -0.7986207631988143,
+            "z": 0,
+            "w": 0.6018345923821126
+          },
+          "scale": {
+            "x": 1.12,
+            "y": 1.12,
+            "z": 1.12
+          },
+          "components": [
+            {
+              "id": "c_n_menu_trike",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/dinos/triceratops.glb",
+                "castShadows": true,
+                "receiveShadows": true
               }
             }
           ],
           "children": []
         },
         {
-          "id": "trike_292",
-          "name": "Triceratops_3",
+          "id": "n_menu_galli1",
+          "name": "MenuHeroGallimimus_1",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 1.8,
+            "y": -0.34194895077268894,
+            "z": 2.2
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.35227423327508994,
+            "z": 0,
+            "w": 0.9358968236779348
+          },
+          "scale": {
+            "x": 1.05,
+            "y": 1.05,
+            "z": 1.05
+          },
+          "components": [
+            {
+              "id": "c_n_menu_galli1",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/dinos/gallimimus.glb",
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_menu_galli2",
+          "name": "MenuHeroGallimimus_2",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 4.6,
+            "y": -0.009678407906485609,
+            "z": 0.4
+          },
+          "rotation": {
+            "x": 0,
+            "y": -0.22310636213174545,
+            "z": 0,
+            "w": 0.9747941070689433
+          },
+          "scale": {
+            "x": 0.96,
+            "y": 0.96,
+            "z": 0.96
+          },
+          "components": [
+            {
+              "id": "c_n_menu_galli2",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/dinos/gallimimus.glb",
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_menu_raptor",
+          "name": "MenuHeroRaptor",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 19.5,
+            "y": 0.7960813235262105,
+            "z": 15.5
+          },
+          "rotation": {
+            "x": 0,
+            "y": -0.922689838671033,
+            "z": 0,
+            "w": 0.385543073615936
+          },
+          "scale": {
+            "x": 1.08,
+            "y": 1.08,
+            "z": 1.08
+          },
+          "components": [
+            {
+              "id": "c_n_menu_raptor",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/dinos/velociraptor.glb",
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_mt_rw1",
+          "name": "VistaRedwood_1",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 14,
+            "y": 0.16361605244326105,
+            "z": 29
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.19866933079506122,
+            "z": 0,
+            "w": 0.9800665778412416
+          },
+          "scale": {
+            "x": 1.18,
+            "y": 1.18,
+            "z": 1.18
+          },
+          "components": [
+            {
+              "id": "c_n_mt_rw1",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/flora/giant_redwood.glb",
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_mt_rw2",
+          "name": "VistaRedwood_2",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 24,
+            "y": 0.2017010642674667,
+            "z": 24
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.8134155047893737,
+            "z": 0,
+            "w": 0.5816830894638835
+          },
+          "scale": {
+            "x": 1.24,
+            "y": 1.24,
+            "z": 1.24
+          },
+          "components": [
+            {
+              "id": "c_n_mt_rw2",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/flora/giant_redwood.glb",
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_mt_rw3",
+          "name": "VistaRedwood_3",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 2.5,
+            "y": 0.24271324234273317,
+            "z": 34
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.999783764189357,
+            "z": 0,
+            "w": 0.020794827803092428
+          },
+          "scale": {
+            "x": 1.15,
+            "y": 1.15,
+            "z": 1.15
+          },
+          "components": [
+            {
+              "id": "c_n_mt_rw3",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/flora/giant_redwood.glb",
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_mt_rw4",
+          "name": "VistaRedwood_4",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -10,
+            "y": 0.14412454811478137,
+            "z": 36
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.8084964038195901,
+            "z": 0,
+            "w": -0.5885011172553458
+          },
+          "scale": {
+            "x": 1.2,
+            "y": 1.2,
+            "z": 1.2
+          },
+          "components": [
+            {
+              "id": "c_n_mt_rw4",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/flora/giant_redwood.glb",
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_mt_rw5",
+          "name": "VistaRedwood_5",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 34,
+            "y": 0.5290755693882163,
+            "z": 34
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.963558185417193,
+            "z": 0,
+            "w": 0.26749882862458735
+          },
+          "scale": {
+            "x": 1.28,
+            "y": 1.28,
+            "z": 1.28
+          },
+          "components": [
+            {
+              "id": "c_n_mt_rw5",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/flora/giant_redwood.glb",
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_mt_rw6",
+          "name": "VistaRedwood_6",
           "active": true,
           "visible": true,
           "renderSpace": "world",
           "position": {
             "x": -28,
-            "y": 0,
-            "z": 11
+            "y": -0.7187004133933299,
+            "z": 26
           },
           "rotation": {
             "x": 0,
-            "y": 0,
+            "y": 0.43496553411123023,
             "z": 0,
-            "w": 1
+            "w": 0.9004471023526769
           },
           "scale": {
-            "x": 1,
-            "y": 1,
-            "z": 1
+            "x": 1.16,
+            "y": 1.16,
+            "z": 1.16
           },
           "components": [
             {
-              "id": "pi_293",
-              "type": "PrefabInstance",
+              "id": "c_n_mt_rw6",
+              "type": "Mesh3D",
               "active": true,
               "visible": true,
               "fields": {
-                "prefabPath": "assets/prefabs/dinos/triceratops.node"
+                "asset": "assets/models/world/flora/giant_redwood.glb",
+                "castShadows": true,
+                "receiveShadows": true
               }
             }
           ],
           "children": []
         },
         {
-          "id": "raptor_294",
-          "name": "Velociraptor_1",
+          "id": "n_mt_ap1",
+          "name": "VistaPine_1",
           "active": true,
           "visible": true,
           "renderSpace": "world",
           "position": {
-            "x": 22,
-            "y": 0,
-            "z": -17
+            "x": 8.5,
+            "y": 0.30111281098678166,
+            "z": 25
           },
           "rotation": {
             "x": 0,
-            "y": 0,
+            "y": 0.5226872289306592,
             "z": 0,
-            "w": 1
+            "w": 0.8525245220595057
           },
           "scale": {
-            "x": 1,
-            "y": 1,
-            "z": 1
+            "x": 1.18,
+            "y": 1.18,
+            "z": 1.18
           },
           "components": [
             {
-              "id": "pi_295",
-              "type": "PrefabInstance",
+              "id": "c_n_mt_ap1",
+              "type": "Mesh3D",
               "active": true,
               "visible": true,
               "fields": {
-                "prefabPath": "assets/prefabs/dinos/velociraptor.node"
+                "asset": "assets/models/world/flora/alpine_pine.glb",
+                "castShadows": true,
+                "receiveShadows": true
               }
             }
           ],
           "children": []
         },
         {
-          "id": "raptor_296",
-          "name": "Velociraptor_2",
+          "id": "n_mt_ap2",
+          "name": "VistaPine_2",
           "active": true,
           "visible": true,
           "renderSpace": "world",
           "position": {
-            "x": 29.5,
-            "y": 0,
-            "z": -12.5
+            "x": 20,
+            "y": 0.541454335398171,
+            "z": 18
           },
           "rotation": {
             "x": 0,
-            "y": 0,
+            "y": 0.9757233578266591,
             "z": 0,
-            "w": 1
+            "w": 0.2190066870930415
           },
           "scale": {
-            "x": 1,
-            "y": 1,
-            "z": 1
+            "x": 1.12,
+            "y": 1.12,
+            "z": 1.12
           },
           "components": [
             {
-              "id": "pi_297",
-              "type": "PrefabInstance",
+              "id": "c_n_mt_ap2",
+              "type": "Mesh3D",
               "active": true,
               "visible": true,
               "fields": {
-                "prefabPath": "assets/prefabs/dinos/velociraptor.node"
+                "asset": "assets/models/world/flora/alpine_pine.glb",
+                "castShadows": true,
+                "receiveShadows": true
               }
             }
           ],
           "children": []
         },
         {
-          "id": "raptor_298",
-          "name": "Velociraptor_3",
+          "id": "n_mt_ap3",
+          "name": "VistaPine_3",
           "active": true,
           "visible": true,
           "renderSpace": "world",
           "position": {
-            "x": 25,
-            "y": 0,
-            "z": -9
+            "x": -4.5,
+            "y": 0.10887492529461185,
+            "z": 28
           },
           "rotation": {
             "x": 0,
-            "y": 0,
+            "y": 0.09983341664682815,
             "z": 0,
-            "w": 1
+            "w": 0.9950041652780257
           },
           "scale": {
-            "x": 1,
-            "y": 1,
-            "z": 1
+            "x": 1.15,
+            "y": 1.15,
+            "z": 1.15
           },
           "components": [
             {
-              "id": "pi_299",
-              "type": "PrefabInstance",
+              "id": "c_n_mt_ap3",
+              "type": "Mesh3D",
               "active": true,
               "visible": true,
               "fields": {
-                "prefabPath": "assets/prefabs/dinos/velociraptor.node"
+                "asset": "assets/models/world/flora/alpine_pine.glb",
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_mt_ap4",
+          "name": "VistaPine_4",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -19,
+            "y": -0.32600141117069176,
+            "z": 22
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.9463000876874145,
+            "z": 0,
+            "w": -0.32328956686350335
+          },
+          "scale": {
+            "x": 1.1,
+            "y": 1.1,
+            "z": 1.1
+          },
+          "components": [
+            {
+              "id": "c_n_mt_ap4",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/flora/alpine_pine.glb",
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_mt_sp1",
+          "name": "VistaSpruce_1",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 17.5,
+            "y": 0.38928192652420535,
+            "z": 31
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.29552020666133955,
+            "z": 0,
+            "w": 0.955336489125606
+          },
+          "scale": {
+            "x": 1.18,
+            "y": 1.18,
+            "z": 1.18
+          },
+          "components": [
+            {
+              "id": "c_n_mt_sp1",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/flora/drooping_spruce.glb",
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_mt_sp2",
+          "name": "VistaSpruce_2",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -6,
+            "y": 0.14106127832028215,
+            "z": 31
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.867423225594017,
+            "z": 0,
+            "w": 0.49757104789172696
+          },
+          "scale": {
+            "x": 1.22,
+            "y": 1.22,
+            "z": 1.22
+          },
+          "components": [
+            {
+              "id": "c_n_mt_sp2",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/flora/drooping_spruce.glb",
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_mt_ac1",
+          "name": "VistaAcacia_1",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 21,
+            "y": 0.953091950698158,
+            "z": 2.5
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.43496553411123023,
+            "z": 0,
+            "w": 0.9004471023526769
+          },
+          "scale": {
+            "x": 1.28,
+            "y": 1.28,
+            "z": 1.28
+          },
+          "components": [
+            {
+              "id": "c_n_mt_ac1",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/flora/safari_acacia.glb",
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_mt_bb1",
+          "name": "VistaBaobab_1",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 28,
+            "y": 0.659955091571394,
+            "z": 12
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.7173560908995228,
+            "z": 0,
+            "w": 0.6967067093471654
+          },
+          "scale": {
+            "x": 1.15,
+            "y": 1.15,
+            "z": 1.15
+          },
+          "components": [
+            {
+              "id": "c_n_mt_bb1",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/flora/baobab_ancient.glb",
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_mp_b1",
+          "name": "VistaBoulder_1",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 14.5,
+            "y": -0.48750555614755714,
+            "z": 8.2
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.24740395925452294,
+            "z": 0,
+            "w": 0.9689124217106447
+          },
+          "scale": {
+            "x": 1.45,
+            "y": 1.45,
+            "z": 1.45
+          },
+          "components": [
+            {
+              "id": "c_n_mp_b1",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/flora/mossy_boulder.glb",
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_mp_b2",
+          "name": "VistaBoulder_2",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -2.5,
+            "y": -0.38524648916337384,
+            "z": 14.2
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.8912073600614354,
+            "z": 0,
+            "w": 0.4535961214255773
+          },
+          "scale": {
+            "x": 1.35,
+            "y": 1.35,
+            "z": 1.35
+          },
+          "components": [
+            {
+              "id": "c_n_mp_b2",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/flora/mossy_boulder.glb",
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_mp_b3",
+          "name": "VistaBoulder_3",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 16.8,
+            "y": 0.8570422653338666,
+            "z": -4.2
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.6051864057360395,
+            "z": 0,
+            "w": 0.7960837985490559
+          },
+          "scale": {
+            "x": 1.3,
+            "y": 1.3,
+            "z": 1.3
+          },
+          "components": [
+            {
+              "id": "c_n_mp_b3",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/flora/mossy_boulder.glb",
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_mp_lg",
+          "name": "VistaMossLog",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -1.2,
+            "y": 0.17904298129020954,
+            "z": 18
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.3050586364434435,
+            "z": 0,
+            "w": 0.9523335698857134
+          },
+          "scale": {
+            "x": 1.25,
+            "y": 1.25,
+            "z": 1.25
+          },
+          "components": [
+            {
+              "id": "c_n_mp_lg",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/flora/fallen_mossy_log.glb",
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_mp_f1",
+          "name": "VistaFern_1",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 12.2,
+            "y": -0.47906833907231977,
+            "z": 5.5
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.19866933079506122,
+            "z": 0,
+            "w": 0.9800665778412416
+          },
+          "scale": {
+            "x": 1.45,
+            "y": 1.45,
+            "z": 1.45
+          },
+          "components": [
+            {
+              "id": "c_n_mp_f1",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/flora/sword_fern_bank.glb",
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_mp_f2",
+          "name": "VistaFern_2",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -1.8,
+            "y": -0.8078075080624881,
+            "z": 9.5
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.8134155047893737,
+            "z": 0,
+            "w": 0.5816830894638835
+          },
+          "scale": {
+            "x": 1.5,
+            "y": 1.5,
+            "z": 1.5
+          },
+          "components": [
+            {
+              "id": "c_n_mp_f2",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/flora/sword_fern_bank.glb",
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_mp_f3",
+          "name": "VistaFern_3",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 9.5,
+            "y": 0.010206577529057445,
+            "z": 17.5
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.999783764189357,
+            "z": 0,
+            "w": 0.020794827803092428
+          },
+          "scale": {
+            "x": 1.55,
+            "y": 1.55,
+            "z": 1.55
+          },
+          "components": [
+            {
+              "id": "c_n_mp_f3",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/flora/sword_fern_bank.glb",
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_mp_f4",
+          "name": "VistaFern_4",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -8.8,
+            "y": 0.281677059595023,
+            "z": 2.4
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.3894183423086505,
+            "z": 0,
+            "w": 0.9210609940028851
+          },
+          "scale": {
+            "x": 1.4,
+            "y": 1.4,
+            "z": 1.4
+          },
+          "components": [
+            {
+              "id": "c_n_mp_f4",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/flora/sword_fern_bank.glb",
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_mp_r1",
+          "name": "VistaReeds_1",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -1,
+            "y": -0.8451485474919244,
+            "z": 6.5
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.14943813247359922,
+            "z": 0,
+            "w": 0.9887710779360422
+          },
+          "scale": {
+            "x": 1.25,
+            "y": 1.25,
+            "z": 1.25
+          },
+          "components": [
+            {
+              "id": "c_n_mp_r1",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/flora/cattail_reed.glb",
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_mp_r2",
+          "name": "VistaReeds_2",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 13.2,
+            "y": -0.40744981464980484,
+            "z": 13.5
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.867423225594017,
+            "z": 0,
+            "w": 0.49757104789172696
+          },
+          "scale": {
+            "x": 1.3,
+            "y": 1.3,
+            "z": 1.3
+          },
+          "components": [
+            {
+              "id": "c_n_mp_r2",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/flora/cattail_reed.glb",
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_mp_r3",
+          "name": "VistaReeds_3",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 2,
+            "y": -0.2921100572742455,
+            "z": 16.5
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.8632093666488737,
+            "z": 0,
+            "w": -0.5048461045998576
+          },
+          "scale": {
+            "x": 1.2,
+            "y": 1.2,
+            "z": 1.2
+          },
+          "components": [
+            {
+              "id": "c_n_mp_r3",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/flora/cattail_reed.glb",
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_mp_l1",
+          "name": "VistaLily_1",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 5.5,
+            "y": -0.47,
+            "z": 8.8
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.24740395925452294,
+            "z": 0,
+            "w": 0.9689124217106447
+          },
+          "scale": {
+            "x": 1.3,
+            "y": 1.3,
+            "z": 1.3
+          },
+          "components": [
+            {
+              "id": "c_mp_l1",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/flora/water_lily_pad.glb",
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_mp_l2",
+          "name": "VistaLily_2",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 8.8,
+            "y": -0.47,
+            "z": 11.4
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.912763940260521,
+            "z": 0,
+            "w": 0.4084874408841574
+          },
+          "scale": {
+            "x": 1.45,
+            "y": 1.45,
+            "z": 1.45
+          },
+          "components": [
+            {
+              "id": "c_mp_l2",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/flora/water_lily_pad.glb",
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_mp_l3",
+          "name": "VistaLily_3",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 3.4,
+            "y": -0.47,
+            "z": 11.8
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.8873623686333755,
+            "z": 0,
+            "w": -0.46107269137671275
+          },
+          "scale": {
+            "x": 1.15,
+            "y": 1.15,
+            "z": 1.15
+          },
+          "components": [
+            {
+              "id": "c_mp_l3",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/flora/water_lily_pad.glb",
+                "castShadows": false,
+                "receiveShadows": true
               }
             }
           ],
@@ -4210,15 +2024,15 @@
       ]
     },
     {
-      "id": "n_sky",
-      "name": "SunlitSky",
+      "id": "n_menu_atmo",
+      "name": "Atmo_MenuValleyMist",
       "active": true,
       "visible": true,
       "renderSpace": "world",
       "position": {
-        "x": 0,
-        "y": 0,
-        "z": 0
+        "x": 8,
+        "y": 7.5,
+        "z": 34
       },
       "rotation": {
         "x": 0,
@@ -4233,46 +2047,59 @@
       },
       "components": [
         {
-          "id": "c_sky",
-          "type": "Skybox3D",
+          "id": "c_menu_atmo",
+          "type": "AtmosphereVolume3D",
           "active": true,
           "visible": true,
           "fields": {
-            "mode": "gradient",
-            "topColor": {
-              "x": 0.24,
-              "y": 0.56,
-              "z": 0.92,
+            "shape": "ellipsoid",
+            "extents": {
+              "x": 48,
+              "y": 12,
+              "z": 24
+            },
+            "edgeFalloff": 0.45,
+            "heightFalloff": 0.72,
+            "blendWeight": 1,
+            "priority": 1,
+            "startDistance": 12,
+            "fogColor": {
+              "x": 0.96,
+              "y": 0.88,
+              "z": 0.7,
               "w": 1
             },
-            "bottomColor": {
-              "x": 0.86,
-              "y": 0.93,
-              "z": 0.98,
-              "w": 1
-            },
-            "gradientExponent": 0.85
+            "fogDensity": 0.0085,
+            "fogMaxOpacity": 0.44,
+            "sunScatter": 0.85,
+            "noiseScale": 0.055,
+            "noiseStrength": 0.5,
+            "driftVelocity": {
+              "x": 0.35,
+              "y": 0.04,
+              "z": -0.18
+            }
           }
         }
       ],
       "children": []
     },
     {
-      "id": "n_sun",
+      "id": "n_menu_sun",
       "name": "SunKeyLight",
       "active": true,
       "visible": true,
       "renderSpace": "world",
       "position": {
-        "x": -18,
-        "y": 32,
-        "z": -16
+        "x": -35,
+        "y": 55,
+        "z": -45
       },
       "rotation": {
-        "x": 0.35,
-        "y": 0.22,
-        "z": -0.08,
-        "w": 0.907
+        "x": 0.3,
+        "y": -0.38,
+        "z": 0.12,
+        "w": 0.866
       },
       "scale": {
         "x": 1,
@@ -4281,7 +2108,7 @@
       },
       "components": [
         {
-          "id": "c_sun",
+          "id": "c_menu_sun",
           "type": "Light3D",
           "active": true,
           "visible": true,
@@ -4289,55 +2116,24 @@
             "lightType": "directional",
             "color": {
               "x": 1,
-              "y": 0.96,
-              "z": 0.86,
+              "y": 0.89,
+              "z": 0.72,
               "w": 1
             },
-            "intensity": 2.1,
-            "castShadows": true
-          }
-        }
-      ],
-      "children": []
-    },
-    {
-      "id": "n_amb",
-      "name": "SkyAmbientLight",
-      "active": true,
-      "visible": true,
-      "renderSpace": "world",
-      "position": {
-        "x": 0,
-        "y": 10,
-        "z": 0
-      },
-      "rotation": {
-        "x": 0,
-        "y": 0,
-        "z": 0,
-        "w": 1
-      },
-      "scale": {
-        "x": 1,
-        "y": 1,
-        "z": 1
-      },
-      "components": [
-        {
-          "id": "c_amb",
-          "type": "Light3D",
-          "active": true,
-          "visible": true,
-          "fields": {
-            "lightType": "ambient",
-            "color": {
-              "x": 0.68,
-              "y": 0.78,
-              "z": 0.9,
-              "w": 1
-            },
-            "intensity": 0.95,
-            "castShadows": false
+            "intensity": 3.15,
+            "range": 10,
+            "angle": 45,
+            "affectsAllLayers": true,
+            "castShadows": true,
+            "shadowMapSize": null,
+            "shadowBias": -0.0005,
+            "shadowNormalBias": 0.025,
+            "shadowIntensity": 1,
+            "shadowRadius": null,
+            "shadowDistance": null,
+            "shadowFit": "camera",
+            "shadowQuality": "pcf-soft",
+            "shadowCascades": null
           }
         }
       ],

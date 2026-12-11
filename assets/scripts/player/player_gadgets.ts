@@ -6,6 +6,7 @@ import { property, serializable, skipSerialize } from '@engine/metadata/fields';
 import { Node } from '@engine/node/node';
 import { getWorldPos } from '../dino_snapshot';
 import type { DinoHurtbox } from '../dinos/dino_hurtbox';
+import { RanchTerrainPhysics } from '../world/ranch_terrain_physics';
 
 const AXIS_Y: Vector3 = new Vector3(0.0, 1.0, 0.0);
 
@@ -133,9 +134,10 @@ export class PlayerGadgets extends Component {
 
         const lx: number = ox + fwdX * 4.5;
         const lz: number = oz + fwdZ * 4.5;
+        const ly: number = RanchTerrainPhysics.sampleHeightOrZero(lx, lz);
         const n = new Node('Gadget_SonicLure');
         n.transform.renderSpace = 'world';
-        n.transform.position.set(lx, 0.0, lz);
+        n.transform.position.set(lx, ly, lz);
         const m = n.addComponent(new Mesh3D());
         m.asset = this.lureModel;
         m.castShadows = true;
@@ -157,9 +159,10 @@ export class PlayerGadgets extends Component {
 
         const tx: number = ox + fwdX * 2.4;
         const tz: number = oz + fwdZ * 2.4;
+        const ty: number = RanchTerrainPhysics.sampleHeightOrZero(tx, tz) + 0.02;
         const n = new Node('Gadget_NetTrap');
         n.transform.renderSpace = 'world';
-        n.transform.position.set(tx, 0.02, tz);
+        n.transform.position.set(tx, ty, tz);
         const m = n.addComponent(new Mesh3D());
         m.asset = this.trapModel;
         m.castShadows = true;
@@ -197,7 +200,7 @@ export class PlayerGadgets extends Component {
                 const dx: number = dwp.x - b.x;
                 const dz: number = dwp.z - b.z;
                 const hitR: number = hb.hitRadius + 0.75;
-                if (dx * dx + dz * dz <= hitR * hitR && b.y <= 2.6) {
+                if (dx * dx + dz * dz <= hitR * hitR && Math.abs(b.y - dwp.y) <= 2.6) {
                     hb.applySnare(this.bolaStaminaDrain, this.bolaSnareSeconds, b.x, b.z);
                     this.lastEventText = `Bolas tangled ${hb.displayName()}!`;
                     hit = true;
@@ -205,7 +208,8 @@ export class PlayerGadgets extends Component {
                 }
             }
 
-            if (hit || b.life <= 0.0 || b.y < 0.05) {
+            const gy: number = RanchTerrainPhysics.sampleHeightOrZero(b.x, b.z);
+            if (hit || b.life <= 0.0 || b.y < gy + 0.05) {
                 b.node.destroy();
                 this.activeBolas.splice(i, 1);
             }

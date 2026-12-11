@@ -1,0 +1,26 @@
+{
+  "type": "ShellGrassMaterial",
+  "shader": "assets/shaders/shell_grass.shaderasset",
+  "textures": {
+    "macroAlbedo": "assets/models/sunlit_meadow/terrain/sunlit_meadow_macro_albedo.png"
+  },
+  "samplers": {
+    "macroAlbedo": { "minFilter": "linear", "magFilter": "linear", "mipmapFilter": "linear", "wrapU": "clamp", "wrapV": "clamp" }
+  },
+  "parameters": {
+    "grassParams": { "x": 0.66, "y": 38.0, "z": 74.0, "w": 94.0 },
+    "windParams": { "x": 1.85, "y": 0.058, "z": 0.26, "w": 0.075 },
+    "rootColor": { "x": 0.78, "y": 0.85, "z": 0.72, "w": 1.0 },
+    "tipColor": { "x": 0.13, "y": 0.44, "z": 0.048, "w": 1.0 },
+    "dryTipColor": { "x": 0.34, "y": 0.30, "z": 0.072, "w": 1.0 },
+    "rimColor": { "x": 0.52, "y": 0.66, "z": 0.18, "w": 0.28 },
+    "trampleBounds": { "x": 0.0, "y": 0.0, "z": 0.015625, "w": 0.0 },
+    "worldBounds": { "x": -800.0, "y": -800.0, "z": 0.000625, "w": 0.000625 }
+  },
+  "state": {
+    "blend": "opaque",
+    "cull": "none",
+    "depthTest": true,
+    "depthWrite": true
+  }
+}

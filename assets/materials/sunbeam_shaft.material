@@ -1,0 +1,16 @@
+{
+  "type": "SunbeamShaftMaterial",
+  "shader": "assets/shaders/sunbeam_shaft.shaderasset",
+  "textures": {},
+  "samplers": {},
+  "parameters": {
+    "beamColor": { "x": 1.0, "y": 0.88, "z": 0.56, "w": 0.14 },
+    "beamParams": { "x": 0.45, "y": 95.0, "z": 185.0, "w": 1.0 }
+  },
+  "state": {
+    "blend": "additive",
+    "cull": "none",
+    "depthTest": true,
+    "depthWrite": false
+  }
+}

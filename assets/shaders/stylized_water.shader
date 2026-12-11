@@ -34,33 +34,40 @@ fragment {
     @main
     fn main() {
         let t: float = gate_frame.time * material.waveParams.x;
-        let p: vec2 = worldPos.xz * material.waveParams.z;
+        let p: vec2 = worldPos.xz * (material.waveParams.z * 0.42);
 
-        // Dual scrolling stylized wave ripples (Breath-of-the-Wild / Wind-Waker inspired!)
-        let w1: float = sin(p.x * 1.3 + p.y * 0.7 + t * 1.8) * cos(p.y * 1.1 - p.x * 0.5 + t * 1.3);
-        let w2: float = sin(p.x * 2.4 - p.y * 1.9 - t * 2.2) * cos(p.x * 1.6 + p.y * 2.1 + t * 1.5);
-        let ripple: float = (w1 * 0.6 + w2 * 0.4);
+        // Organic flowing multi-angle domain-warped water ribbons (ZERO polka-dot grid!)
+        let warpX: float = sin(p.y * 0.95 + t * 0.9) * 0.65 + cos(p.x * 0.55 - p.y * 0.72 + t * 0.65) * 0.45;
+        let warpY: float = cos(p.x * 0.88 - t * 0.8) * 0.65 + sin(p.x * 0.62 + p.y * 0.48 - t * 0.55) * 0.45;
+        let q: vec2 = p + vec2(warpX, warpY);
+        let w1: float = sin(q.x * 1.15 + q.y * 0.62 + t * 1.45);
+        let w2: float = sin(q.x * -0.78 + q.y * 1.38 - t * 1.15);
+        let w3: float = sin(q.x * 0.42 - q.y * 0.85 + t * 0.85);
+        let ripple: float = (w1 * 0.48 + w2 * 0.34 + w3 * 0.18);
 
         // Perturbed normal for crisp sunlit water sparkle & Fresnel sky sheen
-        let n: vec3 = normalize(vec3(worldNorm.x + w1 * 0.12, 1.0, worldNorm.z + w2 * 0.12));
+        let n: vec3 = normalize(vec3(worldNorm.x + (w1 - w2) * 0.09, 1.0, worldNorm.z + (w2 + w3) * 0.09));
         let viewDir: vec3 = normalize(gate_view.cameraPosition - worldPos);
         let ndotv: float = clamp(dot(n, viewDir), 0.0, 1.0);
         let fresnel: float = pow(1.0 - ndotv, 2.6);
 
-        // Blend deep lake teal with calmer sunlit shallow teal & fine crisp animated wave glints
-        let crest: float = smoothstep(0.56, 0.88, ripple);
-        let edgeFoam: float = smoothstep(0.42, 0.50, abs(uv.x - 0.5)) * material.waveParams.w;
-        let baseRgb: vec3 = mix(material.deepColor.rgb, material.shallowColor.rgb, clamp(fresnel * 0.55 + 0.22 + w1 * 0.10, 0.0, 1.0));
-        let foamMix: float = clamp(crest * 0.22 + edgeFoam * 0.35, 0.0, 0.65);
+        // Flowing ribbon highlights + HDR soft-depth shoreline foam & crystal shallow-to-deep transition!
+        let crest: float = smoothstep(0.68, 0.94, abs(w1 * 0.6 + w2 * 0.4)) * smoothstep(0.15, 0.85, w3 * 0.5 + 0.5);
+        let softEdge: float = gate_softDepthFade(1.05);
+        let depthShallow: float = gate_softDepthFade(3.6);
+        let shoreFoam: float = (1.0 - smoothstep(0.06, 0.80, softEdge)) * (0.62 + 0.38 * sin(q.x * 1.4 + q.y * 1.2 + t * 1.8));
+        let edgeFoam: float = max(smoothstep(0.43, 0.50, abs(uv.x - 0.5)) * material.waveParams.w, shoreFoam * 0.72);
+        let baseRgb: vec3 = mix(material.shallowColor.rgb, material.deepColor.rgb, clamp(depthShallow * 0.76 - fresnel * 0.35 - ripple * 0.08, 0.0, 1.0));
+        let foamMix: float = clamp(crest * 0.18 + edgeFoam * 0.50, 0.0, 0.76);
         let surfRgb: vec3 = mix(baseRgb, material.foamColor.rgb, foamMix);
 
         // Subtle sunlit specular glint + Gate scene lighting
         let sunDir: vec3 = normalize(vec3(0.42, 0.72, 0.55));
         let halfVec: vec3 = normalize(sunDir + viewDir);
-        let spec: float = pow(clamp(dot(n, halfVec), 0.0, 1.0), 80.0) * 0.32;
+        let spec: float = pow(clamp(dot(n, halfVec), 0.0, 1.0), 80.0) * 0.38;
         let lit: vec3 = gateLighting(surfRgb, worldPos, n) + vec3(spec, spec * 0.98, spec * 0.92);
 
-        let alpha: float = clamp(mix(material.deepColor.a, 0.90, fresnel * 0.50 + foamMix * 0.35) * gate_object.worldAlpha, 0.0, 1.0);
+        let alpha: float = clamp(mix(material.deepColor.a, 0.92, fresnel * 0.45 + foamMix * 0.42) * smoothstep(0.0, 0.28, softEdge) * gate_object.worldAlpha, 0.0, 1.0);
         // Gate's generated fragment wrapper premultiplies color.rgb * color.a automatically.
         return vec4(lit, alpha);
     }

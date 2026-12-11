@@ -12,28 +12,29 @@ export class StylizedRockMaterial extends Material {
     public capColor: Vector4 = new Vector4();
     public rockParams: Vector4 = new Vector4();
     private readonly _gateBytes0: ArrayBuffer = new ArrayBuffer(64);
-    private readonly _gateView0: DataView = new DataView(this._gateBytes0);
+    private readonly _gateF32_0: Float32Array = new Float32Array(this._gateBytes0);
+    private readonly _gateUniforms: readonly UniformBinding[] = [
+        { name: "material", data: new Uint8Array(this._gateBytes0) },
+    ];
 
     protected packUniforms(): readonly UniformBinding[] {
-        this._gateView0.setFloat32(0, this.rockBaseColor.x, true);
-        this._gateView0.setFloat32(4, this.rockBaseColor.y, true);
-        this._gateView0.setFloat32(8, this.rockBaseColor.z, true);
-        this._gateView0.setFloat32(12, this.rockBaseColor.w, true);
-        this._gateView0.setFloat32(16, this.strataColor.x, true);
-        this._gateView0.setFloat32(20, this.strataColor.y, true);
-        this._gateView0.setFloat32(24, this.strataColor.z, true);
-        this._gateView0.setFloat32(28, this.strataColor.w, true);
-        this._gateView0.setFloat32(32, this.capColor.x, true);
-        this._gateView0.setFloat32(36, this.capColor.y, true);
-        this._gateView0.setFloat32(40, this.capColor.z, true);
-        this._gateView0.setFloat32(44, this.capColor.w, true);
-        this._gateView0.setFloat32(48, this.rockParams.x, true);
-        this._gateView0.setFloat32(52, this.rockParams.y, true);
-        this._gateView0.setFloat32(56, this.rockParams.z, true);
-        this._gateView0.setFloat32(60, this.rockParams.w, true);
-        return [
-            { name: "material", data: new Uint8Array(this._gateBytes0) },
-        ];
+        this._gateF32_0[0] = this.rockBaseColor.x;
+        this._gateF32_0[1] = this.rockBaseColor.y;
+        this._gateF32_0[2] = this.rockBaseColor.z;
+        this._gateF32_0[3] = this.rockBaseColor.w;
+        this._gateF32_0[4] = this.strataColor.x;
+        this._gateF32_0[5] = this.strataColor.y;
+        this._gateF32_0[6] = this.strataColor.z;
+        this._gateF32_0[7] = this.strataColor.w;
+        this._gateF32_0[8] = this.capColor.x;
+        this._gateF32_0[9] = this.capColor.y;
+        this._gateF32_0[10] = this.capColor.z;
+        this._gateF32_0[11] = this.capColor.w;
+        this._gateF32_0[12] = this.rockParams.x;
+        this._gateF32_0[13] = this.rockParams.y;
+        this._gateF32_0[14] = this.rockParams.z;
+        this._gateF32_0[15] = this.rockParams.w;
+        return this._gateUniforms;
     }
 }
 

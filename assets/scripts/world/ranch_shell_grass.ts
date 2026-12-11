@@ -9,6 +9,7 @@ import { RenderDeviceService } from '@engine/render/render_device_service';
 import type { RenderDevice, TextureHandle } from '@engine/render/render_resources';
 import { getWorldPos } from '../dino_snapshot';
 import { ShellGrassMaterial } from '../materials/shell_grass_material';
+import { WildflowerGrassMaterial } from '../materials/wildflower_grass_material';
 import { PlayerController } from '../player/player_controller';
 import { RanchBuildSystem } from '../ranch/ranch_build_system';
 import { RanchSanctuaryManager } from '../ranch/ranch_sanctuary_manager';
@@ -51,6 +52,9 @@ function hash2D(ix: number, iz: number, salt: number): number {
  */
 @serializable()
 export class RanchShellGrass extends BehaviourComponent {
+    @property({ group: 'World', options: ['ranch', 'sunlit_meadow'], tooltip: 'Active world preset for clearances and wildflower clearings.' })
+    public worldId: string = 'ranch';
+
     @property({ group: 'Grass', min: 0.35, max: 1.5, step: 0.05, tooltip: 'Overall blade height multiplier (0.62 = ankle/shin height ranch grass).' })
     public maxGrassHeight: number = 0.62;
 
@@ -72,12 +76,18 @@ export class RanchShellGrass extends BehaviourComponent {
     @property({ group: 'Mesh', tooltip: 'Mid-ring InstancedMesh3D using shell_grass.material.' })
     public midMesh: InstancedMesh3D | null = null;
 
+    @property({ group: 'Mesh', tooltip: 'Optional Wildflower Carpet InstancedMesh3D using wildflower_grass.material.' })
+    public flowerMesh: InstancedMesh3D | null = null;
+
     @skipSerialize() private nearMeshBuilt: boolean = false;
     @skipSerialize() private midMeshBuilt: boolean = false;
+    @skipSerialize() private flowerMeshBuilt: boolean = false;
     @skipSerialize() private nearSnapX: number = 1e9;
     @skipSerialize() private nearSnapZ: number = 1e9;
     @skipSerialize() private midSnapX: number = 1e9;
     @skipSerialize() private midSnapZ: number = 1e9;
+    @skipSerialize() private flowerSnapX: number = 1e9;
+    @skipSerialize() private flowerSnapZ: number = 1e9;
     @skipSerialize() private builtWithBinaryHf: boolean = false;
 
     // Procedural GPU trample texture
@@ -85,6 +95,7 @@ export class RanchShellGrass extends BehaviourComponent {
     @skipSerialize() private trampleTex: TextureHandle | null = null;
     @skipSerialize() private boundNearMat: ShellGrassMaterial | null = null;
     @skipSerialize() private boundMidMat: ShellGrassMaterial | null = null;
+    @skipSerialize() private boundFlowerMat: WildflowerGrassMaterial | null = null;
 
     // Rolling 128x128 CPU trample trail grid (float buffers for silky decay + u8 upload buffer)
     @skipSerialize() private trampleCrush: Float32Array = new Float32Array(TRAMPLE_SIZE * TRAMPLE_SIZE);
@@ -109,26 +120,37 @@ export class RanchShellGrass extends BehaviourComponent {
     @skipSerialize() private cachedVehicleMgr: VehicleManager | null = null;
     @skipSerialize() private cachedSanctuary: RanchSanctuaryManager | null = null;
     @skipSerialize() private cachedRanchBuild: RanchBuildSystem | null = null;
+    @skipSerialize() private ranchRefsScanned: boolean = false;
     @skipSerialize() private readonly scratchPos: Vector3 = new Vector3();
 
     public override awake(): void {
         this.bindSceneHeightfield();
     }
 
+    private defaultFocusX(): number {
+        return this.worldId === 'sunlit_meadow' ? 0.0 : -12.0;
+    }
+
+    private defaultFocusZ(): number {
+        return this.worldId === 'sunlit_meadow' ? -504.0 : -290.0;
+    }
+
     public override onEnable(): void {
         this.bindSceneHeightfield();
         this.ensureGpuTextures();
         this.ensurePatchMeshes();
-        this.rebuildRingsCenteredAt(-12.0, -290.0, true);
+        this.rebuildRingsCenteredAt(this.defaultFocusX(), this.defaultFocusZ(), true);
     }
 
     public override prepareEditorPreview(): Promise<string> | null {
         this.ensureGpuTextures();
         const near = this.resolveShellMesh();
         const mid = this.resolveMidMesh();
+        const fl = this.resolveFlowerMesh();
         const promises: Promise<void>[] = [];
         if (near !== null) promises.push(near.materialReady().then(() => {}, () => {}));
         if (mid !== null) promises.push(mid.materialReady().then(() => {}, () => {}));
+        if (fl !== null) promises.push(fl.materialReady().then(() => {}, () => {}));
         if (promises.length === 0) return null;
         return Promise.all(promises).then(() => {
             this.bindMaterialTextures(false);
@@ -144,10 +166,11 @@ export class RanchShellGrass extends BehaviourComponent {
         this.ensureGpuTextures();
         this.nearMeshBuilt = false;
         this.midMeshBuilt = false;
+        this.flowerMeshBuilt = false;
         this.ensurePatchMeshes();
         this.bindMaterialTextures(false);
         this.uploadEditorPreviewClearances();
-        this.rebuildRingsCenteredAt(-12.0, -290.0, true, true);
+        this.rebuildRingsCenteredAt(this.defaultFocusX(), this.defaultFocusZ(), true, true);
     }
 
     public override onEditorPreviewRelease(): void {
@@ -175,8 +198,8 @@ export class RanchShellGrass extends BehaviourComponent {
         this.bindMaterialTextures(true);
 
         // Determine active camera / actor focus center in world XZ
-        let focusX: number = -12.0;
-        let focusZ: number = -290.0;
+        let focusX: number = this.defaultFocusX();
+        let focusZ: number = this.defaultFocusZ();
         if (this.cachedCamera !== null && this.cachedCamera.node !== null && !this.cachedCamera.node.destroyed) {
             const cp = getWorldPos(this.cachedCamera.node, this.scratchPos);
             focusX = cp.x;
@@ -208,13 +231,18 @@ export class RanchShellGrass extends BehaviourComponent {
         if (this.node !== null) {
             for (let i: number = 0; i < this.node.children.length; i++) {
                 const c = this.node.children[i]!.getComponent(InstancedMesh3D);
-                if (c !== null && c !== this.shellMesh) {
+                if (c !== null && c !== this.shellMesh && c !== this.flowerMesh) {
                     this.midMesh = c;
                     return c;
                 }
             }
         }
         return this.midMesh;
+    }
+
+    private resolveFlowerMesh(): InstancedMesh3D | null {
+        if (this.flowerMesh !== null && !this.flowerMesh.destroyed) return this.flowerMesh;
+        return null;
     }
 
     private bindSceneHeightfield(): HeightfieldCollider3D | null {
@@ -254,16 +282,19 @@ export class RanchShellGrass extends BehaviourComponent {
                 if (v !== null) { this.cachedVehicleMgr = v; break; }
             }
         }
-        if (this.cachedSanctuary === null || this.cachedSanctuary.destroyed) {
-            for (let i: number = 0; i < scene.roots.length; i++) {
-                const s = this.findSanctuary(scene.roots[i]!);
-                if (s !== null) { this.cachedSanctuary = s; break; }
+        if (this.worldId === 'ranch' && !this.ranchRefsScanned) {
+            this.ranchRefsScanned = true;
+            if (this.cachedSanctuary === null || this.cachedSanctuary.destroyed) {
+                for (let i: number = 0; i < scene.roots.length; i++) {
+                    const s = this.findSanctuary(scene.roots[i]!);
+                    if (s !== null) { this.cachedSanctuary = s; break; }
+                }
             }
-        }
-        if (this.cachedRanchBuild === null || this.cachedRanchBuild.destroyed) {
-            for (let i: number = 0; i < scene.roots.length; i++) {
-                const rb = this.findRanchBuild(scene.roots[i]!);
-                if (rb !== null) { this.cachedRanchBuild = rb; break; }
+            if (this.cachedRanchBuild === null || this.cachedRanchBuild.destroyed) {
+                for (let i: number = 0; i < scene.roots.length; i++) {
+                    const rb = this.findRanchBuild(scene.roots[i]!);
+                    if (rb !== null) { this.cachedRanchBuild = rb; break; }
+                }
             }
         }
     }
@@ -333,6 +364,99 @@ export class RanchShellGrass extends BehaviourComponent {
             this.buildWideMidPatchGeometry(mid);
             this.midMeshBuilt = true;
         }
+        const fl = this.resolveFlowerMesh();
+        if (fl !== null && !this.flowerMeshBuilt) {
+            fl.castShadows = false;
+            fl.receiveShadows = true;
+            this.buildWildflowerPatchGeometry(fl);
+            this.flowerMeshBuilt = true;
+        }
+    }
+
+    /**
+     * Builds an opaque, TAA-clean 14-stem curved wildflower clump with sculpted 4-petal tilted blossom crowns!
+     * Vertex color encodes: R = tipH (0..1), G = stemPhase (0..1), B = radialPetal (0 center..1 tip), A = isPetal (0 stem / 1 petal).
+     */
+    private buildWildflowerPatchGeometry(mesh: InstancedMesh3D): void {
+        const stemCount: number = 14;
+        // Each flower: 1 slender curved 2-tri stem (4 verts, 6 idx) + 4 sculpted petal diamonds around crown (13 verts, 24 idx) -> 17 verts, 30 idx
+        const vertsPerFlower: number = 17;
+        const idxPerFlower: number = 30;
+        const positions = new Float32Array(stemCount * vertsPerFlower * 3);
+        const normals = new Float32Array(stemCount * vertsPerFlower * 3);
+        const uvs = new Float32Array(stemCount * vertsPerFlower * 2);
+        const colors = new Float32Array(stemCount * vertsPerFlower * 4);
+        const indices = new Uint32Array(stemCount * idxPerFlower);
+
+        let rng: number = 0x77b4c2e1;
+        const nextRand = (): number => {
+            rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0;
+            return rng / 4294967296.0;
+        };
+
+        let vOff: number = 0;
+        let iOff: number = 0;
+        const pushV = (x: number, y: number, z: number, nx: number, ny: number, nz: number, u: number, v: number, r: number, g: number, b: number, a: number): number => {
+            const vi: number = vOff++;
+            positions[vi * 3] = x; positions[vi * 3 + 1] = y; positions[vi * 3 + 2] = z;
+            normals[vi * 3] = nx; normals[vi * 3 + 1] = ny; normals[vi * 3 + 2] = nz;
+            uvs[vi * 2] = u; uvs[vi * 2 + 1] = v;
+            colors[vi * 4] = r; colors[vi * 4 + 1] = g; colors[vi * 4 + 2] = b; colors[vi * 4 + 3] = a;
+            return vi;
+        };
+
+        for (let k: number = 0; k < stemCount; k++) {
+            const frac: number = (k + 0.5) / stemCount;
+            const rad: number = Math.sqrt(frac) * 1.42;
+            const ang: number = k * 2.39996323 + (nextRand() - 0.5) * 0.5;
+            const bx: number = Math.cos(ang) * rad;
+            const bz: number = Math.sin(ang) * rad;
+            const h: number = 0.68 + nextRand() * 0.56;
+            const leanAng: number = nextRand() * Math.PI * 2.0;
+            const lean: number = 0.14 + nextRand() * 0.16;
+            const tx: number = bx + Math.cos(leanAng) * lean;
+            const tz: number = bz + Math.sin(leanAng) * lean;
+            const phase: number = nextRand();
+            const px: number = -Math.sin(leanAng) * 0.028;
+            const pz: number = Math.cos(leanAng) * 0.028;
+
+            // Stem quad (4 verts, 2 tris)
+            const s0: number = pushV(bx - px, -0.04, bz - pz, 0, 1, 0, 0, 0, 0.0, phase, 0.0, 0.0);
+            const s1: number = pushV(bx + px, -0.04, bz + pz, 0, 1, 0, 1, 0, 0.0, phase, 0.0, 0.0);
+            const s2: number = pushV(tx - px * 0.6, h, tz - pz * 0.6, 0, 1, 0, 0, 1, 1.0, phase, 0.0, 0.0);
+            const s3: number = pushV(tx + px * 0.6, h, tz + pz * 0.6, 0, 1, 0, 1, 1, 1.0, phase, 0.0, 0.0);
+            indices[iOff++] = s0; indices[iOff++] = s1; indices[iOff++] = s3;
+            indices[iOff++] = s0; indices[iOff++] = s3; indices[iOff++] = s2;
+
+            // Sculpted 4-petal tilted wildflower blossom crown centered at (tx, h, tz)
+            const bloomR: number = 0.11 + nextRand() * 0.075;
+            const centerV: number = pushV(tx, h + 0.015, tz, 0, 1, 0, 0.5, 0.5, 1.0, phase, 0.05, 1.0);
+            const baseYaw: number = nextRand() * Math.PI * 2.0;
+            for (let p: number = 0; p < 4; p++) {
+                const pa: number = baseYaw + p * (Math.PI * 0.5);
+                const ca: number = Math.cos(pa);
+                const sa: number = Math.sin(pa);
+                const pLx: number = -sa * bloomR * 0.44;
+                const pLz: number = ca * bloomR * 0.44;
+                const vL: number = pushV(tx + ca * bloomR * 0.45 + pLx, h + 0.032, tz + sa * bloomR * 0.45 + pLz, 0, 1, 0, 0.2, 0.7, 1.0, phase, 0.62, 1.0);
+                const vR: number = pushV(tx + ca * bloomR * 0.45 - pLx, h + 0.032, tz + sa * bloomR * 0.45 - pLz, 0, 1, 0, 0.8, 0.7, 1.0, phase, 0.62, 1.0);
+                const vT: number = pushV(tx + ca * bloomR, h + 0.048, tz + sa * bloomR, 0, 1, 0, 0.5, 1.0, 1.0, phase, 1.0, 1.0);
+                indices[iOff++] = centerV; indices[iOff++] = vL; indices[iOff++] = vT;
+                indices[iOff++] = centerV; indices[iOff++] = vT; indices[iOff++] = vR;
+            }
+        }
+
+        mesh.setGeometry({
+            positions,
+            indices,
+            normals,
+            uvs,
+            colors,
+            bounds: {
+                min: new Vector3(-1.8, -0.1, -1.8),
+                max: new Vector3(1.8, 1.6, 1.8),
+            },
+        });
     }
 
     /**
@@ -593,6 +717,26 @@ export class RanchShellGrass extends BehaviourComponent {
         else this.boundMidMat = mat;
     }
 
+    private bindTrampleToFlowerMaterial(mat: WildflowerGrassMaterial, trampleActive: boolean): void {
+        if (this.trampleTex === null || this.ownedDevice === null) return;
+        if (!trampleActive) {
+            mat.trampleBounds.set(0.0, 0.0, 1.0 / TRAMPLE_WORLD_SIZE, 0.0);
+        }
+        if (this.boundFlowerMat === mat) return;
+        mat.bindings = {
+            uniforms: mat.bindings.uniforms,
+            textures: [{ name: 'trampleMap', texture: this.trampleTex }],
+            samplers: mat.bindings.samplers,
+        };
+        mat.setSampler('trampleMap', {
+            minFilter: 'linear',
+            magFilter: 'linear',
+            wrapU: 'clamp',
+            wrapV: 'clamp',
+        }, this.ownedDevice);
+        this.boundFlowerMat = mat;
+    }
+
     private bindMaterialTextures(trampleActive: boolean): void {
         if (this.trampleTex === null || this.ownedDevice === null) return;
         const near = this.resolveShellMesh();
@@ -602,6 +746,10 @@ export class RanchShellGrass extends BehaviourComponent {
         const mid = this.resolveMidMesh();
         if (mid !== null && mid.material instanceof ShellGrassMaterial) {
             this.bindTrampleToMaterial(mid.material, false, trampleActive);
+        }
+        const fl = this.resolveFlowerMesh();
+        if (fl !== null && fl.material instanceof WildflowerGrassMaterial) {
+            this.bindTrampleToFlowerMaterial(fl.material, trampleActive);
         }
     }
 
@@ -614,6 +762,7 @@ export class RanchShellGrass extends BehaviourComponent {
         }
         this.boundNearMat = null;
         this.boundMidMat = null;
+        this.boundFlowerMat = null;
         this.ownedDevice = null;
     }
 
@@ -630,32 +779,36 @@ export class RanchShellGrass extends BehaviourComponent {
         }
         const slopeFade: number = slope > 0.24 ? clamp(1.0 - (slope - 0.24) / 0.16, 0.0, 1.0) : 1.0;
 
-        // Strictly INTERIOR rotated footprint cutouts (shrunk inward so zero bald ring ever extends outside stone slabs!
-        // Tight perimeter trimming to the exact slab edge is handled at 0.625m precision by stampBuiltClearancesIntoRgba.)
-        // Safari Lodge (-26, -328, yaw +0.12, local X [-9..9], Z [-6..8.6])
-        {
-            const dx: number = wx - (-26.0);
-            const dz: number = wz - (-328.0);
-            const c: number = Math.cos(-0.12);
-            const s: number = Math.sin(-0.12);
-            const lx: number = dx * c + dz * s;
-            const lz: number = -dx * s + dz * c;
-            if (lx > -7.2 && lx < 7.2 && lz > -4.2 && lz < 6.8) return { mask: 0.0, dry: 0.0, heightMult: 0.0 };
+        if (this.worldId === 'ranch') {
+            // Safari Lodge (-26, -328, yaw +0.12)
+            {
+                const dx: number = wx - (-26.0);
+                const dz: number = wz - (-328.0);
+                const c: number = Math.cos(-0.12);
+                const s: number = Math.sin(-0.12);
+                const lx: number = dx * c + dz * s;
+                const lz: number = -dx * s + dz * c;
+                if (lx > -7.2 && lx < 7.2 && lz > -4.2 && lz < 6.8) return { mask: 0.0, dry: 0.0, heightMult: 0.0 };
+            }
+            // Safari Garage Bay (28, -326, yaw -0.14)
+            {
+                const dx: number = wx - 28.0;
+                const dz: number = wz - (-326.0);
+                const c: number = Math.cos(0.14);
+                const s: number = Math.sin(0.14);
+                const lx: number = dx * c + dz * s;
+                const lz: number = -dx * s + dz * c;
+                if (lx > -5.2 && lx < 5.2 && lz > -6.2 && lz < 6.2) return { mask: 0.0, dry: 0.0, heightMult: 0.0 };
+            }
+            // Holding Pad interior (54, -298)
+            const padTier: number = this.cachedRanchBuild !== null ? this.cachedRanchBuild.saveData.holdingPadTier : 1;
+            const padInnerR: number = (padTier >= 3 ? 16.0 : (padTier === 2 ? 10.2 : 6.2)) - 1.8;
+            if (Math.hypot(wx - 54.0, wz + 298.0) < padInnerR) return { mask: 0.0, dry: 0.0, heightMult: 0.0 };
+        } else {
+            // Expedition 1 Extraction Outpost pads
+            if (Math.hypot(wx, wz + 520.0) < 9.0) return { mask: 0.0, dry: 0.0, heightMult: 0.0 };
+            if (Math.hypot(wx + 55.0, wz - 315.0) < 8.5) return { mask: 0.0, dry: 0.0, heightMult: 0.0 };
         }
-        // Safari Garage Bay (28, -326, yaw -0.14, local 14x16)
-        {
-            const dx: number = wx - 28.0;
-            const dz: number = wz - (-326.0);
-            const c: number = Math.cos(0.14);
-            const s: number = Math.sin(0.14);
-            const lx: number = dx * c + dz * s;
-            const lz: number = -dx * s + dz * c;
-            if (lx > -5.2 && lx < 5.2 && lz > -6.2 && lz < 6.2) return { mask: 0.0, dry: 0.0, heightMult: 0.0 };
-        }
-        // Holding Pad interior (54, -298, dynamically sized to tier — shrunk inward by 1.8m!)
-        const padTier: number = this.cachedRanchBuild !== null ? this.cachedRanchBuild.saveData.holdingPadTier : 1;
-        const padInnerR: number = (padTier >= 3 ? 16.0 : (padTier === 2 ? 10.2 : 6.2)) - 1.8;
-        if (Math.hypot(wx - 54.0, wz + 298.0) < padInnerR) return { mask: 0.0, dry: 0.0, heightMult: 0.0 };
 
         // Sample 5-point surface footprint so grass feathers cleanly at dirt roads & never spills onto pavement!
         const sC: number = RanchTerrainPhysics.sampleSurfaceCode(wx, wz);
@@ -754,6 +907,120 @@ export class RanchShellGrass extends BehaviourComponent {
                 const midInnerR: number = isEditorPreview ? 0.0 : Math.max(0.0, this.nearFadeEnd - 22.0);
                 this.populateRingGrid(mid, snapMx, snapMz, MID_CELL_STEP, midInnerR, this.fadeEnd + 6.0, true);
             }
+        }
+
+        // 3. Sculpted Wildflower Carpet Ring (vibrant blooms ringing clearings, ponds & Secret Hidden Meadow!)
+        const fl = this.resolveFlowerMesh();
+        if (fl !== null) {
+            const flStep: number = 2.65;
+            const snapFx: number = Math.round(focusX / flStep) * flStep;
+            const snapFz: number = Math.round(focusZ / flStep) * flStep;
+            if (force || Math.abs(snapFx - this.flowerSnapX) >= flStep * 1.9 || Math.abs(snapFz - this.flowerSnapZ) >= flStep * 1.9) {
+                this.flowerSnapX = snapFx;
+                this.flowerSnapZ = snapFz;
+                this.populateWildflowerGrid(fl, snapFx, snapFz, flStep, 72.0);
+            }
+        }
+    }
+
+    private evaluateWildflowerDensity(wx: number, wz: number): number {
+        if (this.worldId === 'sunlit_meadow') {
+            // Dense lush wildflower carpets around all 3 sunlit pond clearings + FULL blanket in Secret Hidden Meadow!
+            const dSec: number = Math.hypot(wx - 385.0, wz - 225.0);
+            if (dSec < 88.0) return clamp(1.0 - dSec / 92.0, 0.45, 1.0);
+            const dSW: number = Math.hypot(wx + 95.0, wz + 215.0);
+            if (dSW < 96.0) return clamp(1.0 - dSW / 102.0, 0.25, 0.95);
+            const dEast: number = Math.hypot(wx - 165.0, wz + 25.0);
+            if (dEast < 98.0) return clamp(1.0 - dEast / 104.0, 0.22, 0.90);
+            const dNW: number = Math.hypot(wx + 145.0, wz - 255.0);
+            if (dNW < 94.0) return clamp(1.0 - dNW / 100.0, 0.22, 0.90);
+            // Light sunlit patches along South Outpost overlook & forest glades
+            const patch: number = Math.sin(wx * 0.045 + 0.5) * Math.cos(wz * 0.042 - 0.8);
+            return patch > 0.52 ? 0.45 : 0.0;
+        }
+        // Ranch Valley: cheerful wildflower drifts around Meadow Pond, Sunlit Creek & sunny meadow edges
+        const wing: number = RanchTerrainPhysics.sampleWingCode(wx, wz);
+        if (wing !== 0 && wing !== 1) return 0.0;
+        const dPond: number = Math.hypot(wx + 35.0, wz - 55.0);
+        if (dPond < 74.0) return 0.85;
+        const patch: number = Math.sin(wx * 0.038 + 1.1) * Math.cos(wz * 0.036 - 0.4);
+        return patch > 0.46 ? 0.55 : 0.0;
+    }
+
+    private populateWildflowerGrid(mesh: InstancedMesh3D, centerX: number, centerZ: number, step: number, outerR: number): void {
+        const minIx: number = Math.floor((centerX - outerR) / step);
+        const maxIx: number = Math.ceil((centerX + outerR) / step);
+        const minIz: number = Math.floor((centerZ - outerR) / step);
+        const maxIz: number = Math.ceil((centerZ + outerR) / step);
+        const outerR2: number = outerR * outerR;
+        const maxCap: number = 2200;
+        if (mesh.instanceCapacity < maxCap) mesh.setInstanceCapacity(maxCap);
+
+        let count: number = 0;
+        let minY: number = 1e9;
+        let maxY: number = -1e9;
+        const eps: number = 1.6;
+
+        for (let iz: number = minIz; iz <= maxIz; iz++) {
+            for (let ix: number = minIx; ix <= maxIx; ix++) {
+                if (count >= maxCap) break;
+                const jx: number = (hash2D(ix, iz, 9127) - 0.5) * step * 0.82;
+                const jz: number = (hash2D(ix, iz, 9241) - 0.5) * step * 0.82;
+                const wx: number = ix * step + jx;
+                const wz: number = iz * step + jz;
+                const dxC: number = wx - centerX;
+                const dzC: number = wz - centerZ;
+                if (dxC * dxC + dzC * dzC > outerR2) continue;
+
+                const flDensity: number = this.evaluateWildflowerDensity(wx, wz);
+                if (flDensity <= 0.05) continue;
+                if (hash2D(ix, iz, 9377) > flDensity) continue;
+
+                const wy: number = RanchTerrainPhysics.sampleHeight(wx, wz);
+                const hL: number = RanchTerrainPhysics.sampleHeight(wx - eps, wz);
+                const hR: number = RanchTerrainPhysics.sampleHeight(wx + eps, wz);
+                const hD: number = RanchTerrainPhysics.sampleHeight(wx, wz - eps);
+                const hU: number = RanchTerrainPhysics.sampleHeight(wx, wz + eps);
+                const slX: number = (hR - hL) / (2.0 * eps);
+                const slZ: number = (hU - hD) / (2.0 * eps);
+                const slope: number = Math.sqrt(slX * slX + slZ * slZ);
+                const evalG = this.evaluateGrassVertex(wx, wz, wy, slope);
+                if (evalG.mask < 0.25) continue;
+
+                // Align patch +Y to exact terrain normal + deterministic yaw around normal!
+                const invN: number = 1.0 / Math.sqrt(slX * slX + 1.0 + slZ * slZ);
+                const nx: number = -slX * invN;
+                const ny: number = invN;
+                const nz: number = -slZ * invN;
+                const tw0: number = 1.0 + ny;
+                const invQ: number = 1.0 / Math.sqrt(nz * nz + nx * nx + tw0 * tw0);
+                const tx: number = nz * invQ;
+                const tz: number = -nx * invQ;
+                const tw: number = tw0 * invQ;
+                const yaw: number = hash2D(ix, iz, 9491) * 6.2831853;
+                const sy: number = Math.sin(yaw * 0.5);
+                const cy: number = Math.cos(yaw * 0.5);
+                const qx: number = tx * cy - tz * sy;
+                const qy: number = tw * sy;
+                const qz: number = tz * cy + tx * sy;
+                const qw: number = tw * cy;
+                const sc: number = 0.85 + hash2D(ix, iz, 9601) * 0.55;
+
+                mesh.setInstanceTransformRaw(count, wx, wy - 0.03, wz, qx, qy, qz, qw, sc, 1.0, sc);
+                // Palette color bands clustered organically in broad painterly flower drifts!
+                const drift: number = clamp(Math.sin(wx * 0.065 + wz * 0.045) * 0.5 + 0.5 + (hash2D(ix, iz, 9719) - 0.5) * 0.35, 0.0, 1.0);
+                mesh.setInstanceColor(count, clamp(evalG.mask * flDensity * 1.15, 0.4, 1.0), drift, 0.85 + hash2D(ix, iz, 9833) * 0.45, hash2D(ix, iz, 9949));
+                if (wy < minY) minY = wy;
+                if (wy > maxY) maxY = wy;
+                count++;
+            }
+        }
+        mesh.setInstanceCount(count);
+        if (count > 0) {
+            mesh.setLocalBounds({
+                min: new Vector3(centerX - outerR - 4.0, minY - 1.5, centerZ - outerR - 4.0),
+                max: new Vector3(centerX + outerR + 4.0, maxY + 2.5, centerZ + outerR + 4.0),
+            });
         }
     }
 
@@ -969,6 +1236,10 @@ export class RanchShellGrass extends BehaviourComponent {
         if (midMesh !== null && midMesh.material instanceof ShellGrassMaterial && midMesh.material !== mat) {
             midMesh.material.trampleBounds.set(originX, originZ, 1.0 / TRAMPLE_WORLD_SIZE, 1.0);
         }
+        const flMesh = this.resolveFlowerMesh();
+        if (flMesh !== null && flMesh.material instanceof WildflowerGrassMaterial) {
+            flMesh.material.trampleBounds.set(originX, originZ, 1.0 / TRAMPLE_WORLD_SIZE, 1.0);
+        }
 
         for (let i: number = 0; i < totalCells; i++) {
             const o: number = i * 4;
@@ -1031,6 +1302,11 @@ export class RanchShellGrass extends BehaviourComponent {
     }
 
     private stampStaticLandmarksRgba(originX: number, originZ: number, worldSpan: number, padTier: number): void {
+        if (this.worldId !== 'ranch') {
+            this.stampClearCircleRgba(originX, originZ, 0.0, -520.0, 9.5, worldSpan);
+            this.stampClearCircleRgba(originX, originZ, -55.0, 315.0, 9.0, worldSpan);
+            return;
+        }
         // 1. Safari Lodge: exact rotated stone foundation (-26, -328, yaw +0.12, local X [-9..9], Z [-6..8.6] -> center offset +1.3Z)
         //    PLUS both South (-6.8Z) and North (+9.1Z) stone entry steps so zero grass pokes through the steps!
         const lSin: number = Math.sin(0.12);

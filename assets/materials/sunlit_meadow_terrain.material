@@ -1,0 +1,26 @@
+{
+  "type": "RanchTerrainMaterial",
+  "shader": "assets/shaders/ranch_terrain.shaderasset",
+  "textures": {
+    "macroAlbedo": "assets/models/sunlit_meadow/terrain/sunlit_meadow_macro_albedo.png",
+    "surfaceSplat": "assets/models/sunlit_meadow/terrain/sunlit_meadow_surface_splat.png",
+    "detailHeight": "assets/models/sunlit_meadow/terrain/terrain_detail_height.png"
+  },
+  "samplers": {
+    "macroAlbedo": { "minFilter": "linear", "magFilter": "linear", "mipmapFilter": "linear", "wrapU": "clamp", "wrapV": "clamp" },
+    "surfaceSplat": { "minFilter": "linear", "magFilter": "linear", "mipmapFilter": "linear", "wrapU": "clamp", "wrapV": "clamp" },
+    "detailHeight": { "minFilter": "linear", "magFilter": "linear", "mipmapFilter": "linear", "wrapU": "repeat", "wrapV": "repeat" }
+  },
+  "parameters": {
+    "worldBounds": { "x": -800.0, "y": -800.0, "z": 0.000625, "w": 0.000625 },
+    "detailScales": { "x": 0.24, "y": 0.12, "z": 0.26, "w": 0.26 },
+    "pomParams": { "x": 0.048, "y": 14.0, "z": 34.0, "w": 1.45 },
+    "surfaceParams": { "x": 0.22, "y": 0.30, "z": 0.16, "w": 0.24 }
+  },
+  "state": {
+    "blend": "opaque",
+    "cull": "front",
+    "depthTest": true,
+    "depthWrite": true
+  }
+}

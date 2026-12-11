@@ -12,28 +12,29 @@ export class RanchTerrainMaterial extends Material {
     public pomParams: Vector4 = new Vector4();
     public surfaceParams: Vector4 = new Vector4();
     private readonly _gateBytes0: ArrayBuffer = new ArrayBuffer(64);
-    private readonly _gateView0: DataView = new DataView(this._gateBytes0);
+    private readonly _gateF32_0: Float32Array = new Float32Array(this._gateBytes0);
+    private readonly _gateUniforms: readonly UniformBinding[] = [
+        { name: "material", data: new Uint8Array(this._gateBytes0) },
+    ];
 
     protected packUniforms(): readonly UniformBinding[] {
-        this._gateView0.setFloat32(0, this.worldBounds.x, true);
-        this._gateView0.setFloat32(4, this.worldBounds.y, true);
-        this._gateView0.setFloat32(8, this.worldBounds.z, true);
-        this._gateView0.setFloat32(12, this.worldBounds.w, true);
-        this._gateView0.setFloat32(16, this.detailScales.x, true);
-        this._gateView0.setFloat32(20, this.detailScales.y, true);
-        this._gateView0.setFloat32(24, this.detailScales.z, true);
-        this._gateView0.setFloat32(28, this.detailScales.w, true);
-        this._gateView0.setFloat32(32, this.pomParams.x, true);
-        this._gateView0.setFloat32(36, this.pomParams.y, true);
-        this._gateView0.setFloat32(40, this.pomParams.z, true);
-        this._gateView0.setFloat32(44, this.pomParams.w, true);
-        this._gateView0.setFloat32(48, this.surfaceParams.x, true);
-        this._gateView0.setFloat32(52, this.surfaceParams.y, true);
-        this._gateView0.setFloat32(56, this.surfaceParams.z, true);
-        this._gateView0.setFloat32(60, this.surfaceParams.w, true);
-        return [
-            { name: "material", data: new Uint8Array(this._gateBytes0) },
-        ];
+        this._gateF32_0[0] = this.worldBounds.x;
+        this._gateF32_0[1] = this.worldBounds.y;
+        this._gateF32_0[2] = this.worldBounds.z;
+        this._gateF32_0[3] = this.worldBounds.w;
+        this._gateF32_0[4] = this.detailScales.x;
+        this._gateF32_0[5] = this.detailScales.y;
+        this._gateF32_0[6] = this.detailScales.z;
+        this._gateF32_0[7] = this.detailScales.w;
+        this._gateF32_0[8] = this.pomParams.x;
+        this._gateF32_0[9] = this.pomParams.y;
+        this._gateF32_0[10] = this.pomParams.z;
+        this._gateF32_0[11] = this.pomParams.w;
+        this._gateF32_0[12] = this.surfaceParams.x;
+        this._gateF32_0[13] = this.surfaceParams.y;
+        this._gateF32_0[14] = this.surfaceParams.z;
+        this._gateF32_0[15] = this.surfaceParams.w;
+        return this._gateUniforms;
     }
 }
 

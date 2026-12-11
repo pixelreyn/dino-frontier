@@ -190,16 +190,28 @@ export function createWorldEvaluator(spec) {
     const biomeZones = spec.biomeZones ?? [];
     const rim = spec.rim ?? { startRadius: half * 0.78, maxHeight: 54, terraceStep: 7.5 };
 
-    // Pre-sample roads and waterways
+    // Pre-sample roads, waterways, polyline ridgeWalls & treeWalls
     const roads = (spec.roads ?? []).map((r) => {
-        const poly = buildPolylineSamples(r.points, 8);
+        const poly = buildPolylineSamples(r.points, r.stepMeters ?? 8);
         return { ...r, poly, width: r.width ?? 10, shoulder: r.shoulder ?? 5 };
     });
 
     const waterways = (spec.waterways ?? []).map((w) => {
-        const poly = w.points ? buildPolylineSamples(w.points, 8) : null;
+        const poly = w.points ? buildPolylineSamples(w.points, w.stepMeters ?? 8) : null;
         return { ...w, poly };
     });
+
+    const ridgeWalls = (spec.ridgeWalls ?? []).map((rw) => {
+        const poly = buildPolylineSamples(rw.points, 8);
+        return { ...rw, poly, halfWidth: (rw.width ?? 36) * 0.5, height: rw.height ?? 28, step: rw.step ?? 6.5, passes: rw.passes ?? [] };
+    });
+
+    const treeWalls = (spec.treeWalls ?? []).map((tw) => {
+        const poly = buildPolylineSamples(tw.points, 10);
+        return { ...tw, poly, halfWidth: (tw.width ?? 22) * 0.5, passes: tw.passes ?? [] };
+    });
+
+    const aprons = spec.aprons ?? [];
 
     // Helper: signed organic distance to a terrace (0 inside flat interior, >0 outside)
     function terraceFactor(t, x, z) {
@@ -288,6 +300,32 @@ export function createWorldEvaluator(spec) {
             }
         }
 
+        // Polyline Terraced Cliff Walls (e.g. East Red-Rock Mesa Frontier & Secret Meadow Cleft!)
+        for (const rw of ridgeWalls) {
+            const hit = closestPointOnPolyline(rw.poly, x, z, rw.halfWidth + 28);
+            if (!hit) continue;
+            // Carve clean canyon passes through the cliff wall where roads or pedestrian squeezes cross!
+            let passAtten = 1.0;
+            for (const ps of rw.passes) {
+                const pd = Math.hypot(x - ps.x, z - ps.z);
+                const rIn = ps.radius ?? 14;
+                const rOut = rIn + (ps.blend ?? 18);
+                passAtten = Math.min(passAtten, smoothstep(rIn, rOut, pd));
+            }
+            if (passAtten <= 1e-4) continue;
+            const warp = fbm2D(x * 0.014, z * 0.014, 3, seed + 733) * 8.5;
+            const dEff = Math.max(0, hit.dist + warp);
+            const w = (1.0 - smoothstep(rw.halfWidth * 0.28, rw.halfWidth + 14.0, dEff)) * passAtten;
+            if (w > 1e-4) {
+                const rawH = w * rw.height * (0.86 + 0.28 * (fbm2D(x * 0.008, z * 0.008, 2, seed + 757) * 0.5 + 0.5));
+                const step = rw.step;
+                const k = Math.floor(rawH / step);
+                const f = (rawH / step) - k;
+                const stepped = (k + smoothstep(0.14, 0.86, f)) * step;
+                h += stepped;
+            }
+        }
+
         return h;
     }
 
@@ -324,36 +362,45 @@ export function createWorldEvaluator(spec) {
         let roadDistNorm = 1;
         for (const r of roads) {
             const halfW = r.width * 0.5;
-            const totalPad = halfW + r.shoulder + 14;
+            const gradePad = r.gradePad ?? 12.0;
+            const totalPad = halfW + r.shoulder + gradePad + 2.0;
             const hit = closestPointOnPolyline(r.poly, x, z, totalPad);
             if (!hit) continue;
             const a = r.poly.pts[hit.seg], b = r.poly.pts[hit.seg + 1];
             const roadY = lerp(a.y, b.y, hit.u);
-            const gradeBlend = 1.0 - smoothstep(halfW + 1.5, halfW + r.shoulder + 12.0, hit.dist);
+            const gradeBlend = 1.0 - smoothstep(halfW + Math.min(1.5, gradePad * 0.4), halfW + r.shoulder + gradePad, hit.dist);
             if (gradeBlend > 1e-4) {
                 // Slight 0.08m crowned/recessed dirt road feel
                 const trackDist = Math.abs(hit.dist - halfW * 0.42);
                 const rut = (1.0 - smoothstep(0.0, 1.4, trackDist)) * 0.06;
                 h = lerp(h, roadY - rut, gradeBlend);
             }
-            const paintBlend = 1.0 - smoothstep(halfW * 0.88, halfW + r.shoulder * 0.72, hit.dist);
-            if (paintBlend > roadBlend) {
-                roadBlend = paintBlend;
-                roadSurface = r.surface ?? 'dirt';
-                roadDistNorm = hit.dist / Math.max(1, halfW);
+            if (r.paint !== false) {
+                const paintBlend = 1.0 - smoothstep(halfW * 0.88, halfW + r.shoulder * 0.72, hit.dist);
+                if (paintBlend > roadBlend) {
+                    roadBlend = paintBlend;
+                    roadSurface = r.surface ?? 'dirt';
+                    roadDistNorm = hit.dist / Math.max(1, halfW);
+                }
             }
         }
 
-        // 2. Waterway & Pond carving (clean sloped banks passing well below waterY so separate water planes clip razor-smoothly!)
+        // 2. Waterway, Deep River Moat & Pond carving (supports sloping cascading streams & shallow gravel fords!)
         let waterDepth = 0;
         let waterY = -999;
         let bankWetness = 0;
         for (const w of waterways) {
             let d = Infinity;
             let hw = (w.width ?? 14) * 0.5;
+            let localWaterY = w.waterY ?? -1.0;
             if (w.poly) {
-                const hit = closestPointOnPolyline(w.poly, x, z, hw + 22);
-                if (hit) d = hit.dist;
+                const hit = closestPointOnPolyline(w.poly, x, z, hw + 26);
+                if (hit) {
+                    d = hit.dist;
+                    if (w.waterYStart !== undefined && w.waterYEnd !== undefined) {
+                        localWaterY = lerp(w.waterYStart, w.waterYEnd, hit.t);
+                    }
+                }
             } else if (w.cx !== undefined) {
                 const nd = Math.hypot((x - w.cx) / w.rx, (z - w.cz) / w.rz);
                 const ang = Math.atan2(z - w.cz, x - w.cx);
@@ -361,23 +408,23 @@ export function createWorldEvaluator(spec) {
                 d = (nd + org) * Math.min(w.rx, w.rz);
                 hw = Math.min(w.rx, w.rz);
             }
-            const bankSpan = 15.0;
+            const bankSpan = w.bankSpan ?? 15.0;
             if (d < hw + bankSpan) {
-                // Smooth U-shaped carved channel + guaranteed bank berm (>= waterY + 0.75m) so water NEVER floats!
-                const bedT = 1.0 - smoothstep(hw * 0.50, hw + 2.5, d);
+                const bedT = 1.0 - smoothstep(hw * (w.bankSteepness ? 0.68 : 0.50), hw + 2.5, d);
                 const bankRimT = smoothstep(hw * 0.70, hw + 3.5, d) * (1.0 - smoothstep(hw + 5.5, hw + bankSpan, d));
-                const targetBed = roadBlend > 0.35
-                    ? (w.waterY - 0.45)
-                    : (w.waterY - (w.depth ?? 2.4));
+                const canFord = w.allowFord !== false;
+                const targetBed = (canFord && roadBlend > 0.35)
+                    ? (localWaterY - 0.38)
+                    : (localWaterY - (w.depth ?? 2.4));
                 if (bankRimT > 1e-4) {
-                    const minBankY = w.waterY + 0.85;
+                    const minBankY = localWaterY + (w.bankHeight ?? 0.85);
                     if (h < minBankY) h = lerp(h, minBankY, bankRimT);
                 }
                 if (bedT > 1e-4) {
                     h = lerp(h, Math.min(h, targetBed), bedT);
                 }
-                if (w.waterY > waterY && d < hw + 5.0) {
-                    waterY = w.waterY;
+                if (localWaterY > waterY && d < hw + 5.0) {
+                    waterY = localWaterY;
                 }
                 const wet = 1.0 - smoothstep(hw * 0.82, hw + 6.5, d);
                 if (wet > bankWetness) bankWetness = wet;
@@ -387,33 +434,86 @@ export function createWorldEvaluator(spec) {
             waterDepth = waterY - h;
         }
 
-        // 3. Biome & Wing determination
-        let biome = spec.defaultBiome ?? 'meadow';
-        let wing = 'homestead';
+        // 2b. Optional packed-gravel / cobblestone aprons (e.g. lived-in Homestead Yard plaza!)
+        let apronBlend = 0;
+        for (const ap of aprons) {
+            const dx = x - ap.cx, dz = z - ap.cz;
+            const rot = ap.rot ?? 0;
+            const ca = Math.cos(-rot), sa = Math.sin(-rot);
+            const lx = dx * ca - dz * sa, lz = dx * sa + dz * ca;
+            const nd = Math.hypot(lx / ap.rx, lz / ap.rz) + fbm2D(x * 0.045, z * 0.045, 2, seed + 821) * 0.09;
+            const ab = 1.0 - smoothstep(0.76, 1.04, nd);
+            if (ab > apronBlend) apronBlend = ab;
+        }
+        if (apronBlend > roadBlend) {
+            roadBlend = Math.max(roadBlend, apronBlend * 0.92);
+            if (apronBlend > 0.45) roadSurface = 'gravel';
+        }
+
+        // 3. Smooth Noise-Warped Multi-Biome Blending (ZERO harsh diagonal seams!)
+        const defaultBiome = spec.defaultBiome ?? 'meadow';
+        const warpX = fbm2D(x * 0.0042, z * 0.0042, 3, seed + 409) * 34.0;
+        const warpZ = fbm2D(x * 0.0042 + 19.3, z * 0.0042 - 11.7, 3, seed + 431) * 34.0;
+        const wxB = x + warpX, wzB = z + warpZ;
+
+        const biomeWeights = Object.create(null);
+        let totalBW = 0;
+        let biome = defaultBiome;
+        let wing = spec.defaultWing ?? 'homestead';
         let bestBiomeW = 0;
         for (const bz of biomeZones) {
-            const nd = Math.hypot((x - bz.cx) / bz.rx, (z - bz.cz) / bz.rz)
-                + fbm2D(x * 0.005, z * 0.005, 2, seed + 409) * 0.14;
-            const w = 1.0 - smoothstep(0.55, 1.15, nd);
-            if (w > bestBiomeW) {
-                bestBiomeW = w;
-                biome = bz.biome;
-                wing = bz.wing;
+            const nd = Math.hypot((wxB - bz.cx) / bz.rx, (wzB - bz.cz) / bz.rz);
+            const w = 1.0 - smoothstep(bz.innerRatio ?? 0.52, bz.outerRatio ?? 1.24, nd);
+            if (w > 1e-4) {
+                const pw = w * (bz.priority ?? 1.0);
+                biomeWeights[bz.biome] = (biomeWeights[bz.biome] ?? 0) + pw;
+                totalBW += pw;
+                if (pw > bestBiomeW) {
+                    bestBiomeW = pw;
+                    biome = bz.biome;
+                    wing = bz.wing;
+                }
             }
         }
         for (const t of terraces) {
             const w = terraceFactor(t, x, z);
-            if (w > 0.45) {
-                biome = t.biome ?? biome;
-                wing = t.wing ?? wing;
+            if (w > 0.35) {
+                const tb = t.biome ?? biome;
+                const pw = w * 0.95;
+                biomeWeights[tb] = (biomeWeights[tb] ?? 0) + pw;
+                totalBW += pw;
+                if (w > 0.55) {
+                    biome = tb;
+                    wing = t.wing ?? wing;
+                }
             }
+        }
+        if (totalBW < 1.0) {
+            const rem = 1.0 - totalBW;
+            biomeWeights[defaultBiome] = (biomeWeights[defaultBiome] ?? 0) + rem;
+            totalBW = 1.0;
+        }
+        for (const k of Object.keys(biomeWeights)) biomeWeights[k] /= totalBW;
+
+        // Check tree-wall belt membership (for dense frontier tree-wall scatter)
+        let treeWallId = null;
+        for (const tw of treeWalls) {
+            const hit = closestPointOnPolyline(tw.poly, x, z, tw.halfWidth);
+            if (!hit) continue;
+            let inPass = false;
+            for (const ps of tw.passes) {
+                if (Math.hypot(x - ps.x, z - ps.z) < (ps.radius ?? 14)) { inPass = true; break; }
+            }
+            if (!inPass) { treeWallId = tw.id; break; }
         }
 
         const surface = waterDepth > 0.12
             ? 'water'
-            : (roadBlend > 0.52 ? (roadSurface ?? 'dirt') : (bankWetness > 0.55 ? 'mud' : (biome === 'red_rock' ? 'sand' : 'grass')));
+            : (roadBlend > 0.52
+                ? (roadSurface === 'trail' ? 'dirt' : (roadSurface ?? 'dirt'))
+                : (bankWetness > 0.55 ? 'mud' : (biome === 'red_rock' ? 'sand' : 'grass')));
 
-        return { h, roadBlend, roadSurface, roadDistNorm, waterDepth, waterY, bankWetness, biome, wing, surface };
+        return { h, roadBlend, roadSurface, roadDistNorm, waterDepth, waterY, bankWetness, apronBlend, biome, biomeWeights, wing, surface, treeWallId };
     }
 
     function sampleHeight(x, z) { return sample(x, z).h; }
@@ -430,7 +530,7 @@ export function createWorldEvaluator(spec) {
         return [nx / l, ny / l, nz / l];
     }
 
-    return { spec, half, terraces, roads, waterways, sample, sampleHeight, sampleNormal };
+    return { spec, half, terraces, roads, waterways, ridgeWalls, treeWalls, sample, sampleHeight, sampleNormal };
 }
 
 // ============================================================================
@@ -438,12 +538,30 @@ export function createWorldEvaluator(spec) {
 // ============================================================================
 
 const BIOME_COLORS = {
-    homestead: { grassA: [110, 178, 86],  grassB: [138, 192, 94],  cliffA: [168, 142, 108], cliffB: [142, 114, 84],  dirt: [188, 152, 108] },
-    meadow:    { grassA: [96, 174, 82],   grassB: [128, 190, 92],  cliffA: [162, 138, 104], cliffB: [132, 110, 82],  dirt: [182, 146, 102] },
-    red_rock:  { grassA: [174, 144, 84],  grassB: [198, 132, 86],  cliffA: [196, 106, 68],  cliffB: [154, 78, 52],   dirt: [194, 118, 76] },
-    cypress:   { grassA: [72, 136, 78],   grassB: [98, 152, 86],   cliffA: [120, 126, 108], cliffB: [94, 100, 88],   dirt: [138, 118, 92] },
-    caldera:   { grassA: [116, 148, 84],  grassB: [142, 154, 90],  cliffA: [96, 92, 96],    cliffB: [66, 64, 70],    dirt: [126, 112, 98] },
+    homestead:      { grassA: [108, 174, 84],  grassB: [136, 188, 92],  cliffA: [168, 142, 108], cliffB: [142, 114, 84],  dirt: [184, 148, 106] },
+    meadow:         { grassA: [94, 170, 80],   grassB: [126, 188, 90],  cliffA: [162, 138, 104], cliffB: [132, 110, 82],  dirt: [178, 142, 100] },
+    red_rock:       { grassA: [176, 138, 82],  grassB: [198, 128, 82],  cliffA: [196, 104, 66],  cliffB: [152, 76, 50],   dirt: [192, 114, 72] },
+    cypress:        { grassA: [68, 132, 76],   grassB: [94, 148, 84],   cliffA: [116, 122, 104], cliffB: [90, 96, 84],    dirt: [134, 114, 88] },
+    pine_highland:  { grassA: [76, 134, 68],   grassB: [106, 148, 76],  cliffA: [124, 124, 118], cliffB: [88, 90, 88],    dirt: [138, 112, 84] },
+    caldera:        { grassA: [78, 134, 68],   grassB: [108, 148, 78],  cliffA: [118, 118, 114], cliffB: [84, 86, 86],    dirt: [136, 112, 86] },
+    redwood_forest: { grassA: [72, 126, 62],   grassB: [102, 148, 70],  cliffA: [142, 136, 120], cliffB: [104, 100, 90],  dirt: [146, 106, 74] },
 };
+
+function blendBiomePalette(weights) {
+    const grassA = [0, 0, 0], grassB = [0, 0, 0], cliffA = [0, 0, 0], cliffB = [0, 0, 0], dirt = [0, 0, 0];
+    for (const [key, w] of Object.entries(weights)) {
+        if (w <= 1e-4) continue;
+        const p = BIOME_COLORS[key] ?? BIOME_COLORS.meadow;
+        for (let c = 0; c < 3; c++) {
+            grassA[c] += p.grassA[c] * w;
+            grassB[c] += p.grassB[c] * w;
+            cliffA[c] += p.cliffA[c] * w;
+            cliffB[c] += p.cliffB[c] * w;
+            dirt[c]   += p.dirt[c]   * w;
+        }
+    }
+    return { grassA, grassB, cliffA, cliffB, dirt };
+}
 
 function mixRgb(a, b, t) {
     return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
@@ -469,7 +587,7 @@ function paintChunkAlbedo(world, x0, z0, chunkSize, texSize) {
         for (let i = 0; i < texSize; i++) {
             const x = x0 + i * step;
             const s = world.sample(x, z);
-            const pal = BIOME_COLORS[s.biome] ?? BIOME_COLORS.meadow;
+            const pal = blendBiomePalette(s.biomeWeights);
 
             // Compute local slope from cached height grid
             const hL = hGrid[(j + 1) * (texSize + 2) + i];
@@ -493,11 +611,22 @@ function paintChunkAlbedo(world, x0, z0, chunkSize, texSize) {
                 col = mixRgb(col, cliffCol, cliffT);
             }
 
-            // Softly blended dirt roads with dual tire tracks and sandy verges
+            // Softly blended dirt roads, packed gravel yard aprons, or overgrown narrow forest game trails!
             if (s.roadBlend > 1e-3) {
-                const rutDark = Math.abs(s.roadDistNorm - 0.42) < 0.22 ? 0.90 : 1.0;
-                const roadCol = [pal.dirt[0] * rutDark, pal.dirt[1] * rutDark, pal.dirt[2] * rutDark];
-                col = mixRgb(col, roadCol, s.roadBlend * (1.0 - cliffT * 0.6));
+                if (s.roadSurface === 'gravel') {
+                    const cobble = [166, 152, 128];
+                    col = mixRgb(col, cobble, s.roadBlend * (1.0 - cliffT * 0.6));
+                } else if (s.roadSurface === 'trail') {
+                    // Narrow overgrown forest game trail: mossy grass median in the middle, rich worn tire tracks on sides!
+                    const inTrack = 1.0 - smoothstep(0.18, 0.44, Math.abs(s.roadDistNorm - 0.44));
+                    const trailT = s.roadBlend * (0.48 + 0.52 * inTrack) * (1.0 - cliffT * 0.6);
+                    const trailCol = [pal.dirt[0] * 0.86, pal.dirt[1] * 0.84, pal.dirt[2] * 0.82];
+                    col = mixRgb(col, trailCol, trailT);
+                } else {
+                    const rutDark = Math.abs(s.roadDistNorm - 0.42) < 0.22 ? 0.90 : 1.0;
+                    const roadCol = [pal.dirt[0] * rutDark, pal.dirt[1] * rutDark, pal.dirt[2] * rutDark];
+                    col = mixRgb(col, roadCol, s.roadBlend * (1.0 - cliffT * 0.6));
+                }
             }
 
             // Wet shoreline gravel & riverbed mud
@@ -536,9 +665,11 @@ export function bakeWorldTerrainShaderTextures(world, outModelDir) {
     const worldSize = half * 2;
     const seed = world.spec.seed ?? 4207;
 
+    const prefix = world.spec.assetPrefix ?? 'ranch';
+
     // 1. Seamless world-wide macro albedo (1536x1536 -> ~1.04m/texel across 1600m world)
     const macroPng = paintChunkAlbedo(world, -half, -half, worldSize, 1536);
-    const macroPath = path.join(outModelDir, 'ranch_macro_albedo.png');
+    const macroPath = path.join(outModelDir, `${prefix}_macro_albedo.png`);
     fs.writeFileSync(macroPath, macroPng);
 
     // 2. Seamless world-wide surface splat (1024x1024 RGB: R=road, G=cliff/rock, B=roadRut/wetness)
@@ -578,7 +709,7 @@ export function bakeWorldTerrainShaderTextures(world, outModelDir) {
             splatRgb[o + 2] = clamp(Math.round(extraB * 255), 0, 255);
         }
     }
-    const splatPath = path.join(outModelDir, 'ranch_surface_splat.png');
+    const splatPath = path.join(outModelDir, `${prefix}_surface_splat.png`);
     fs.writeFileSync(splatPath, encodeRgbPng(splatSize, splatSize, splatRgb));
 
     // 3. Seamless tileable 512x512 detail heightmap (R=dirt road + pebbles, G=rock strata, B=meadow soil)
@@ -1109,11 +1240,14 @@ function bakeDedicatedWaterPlanes(world, outWaterDir) {
                 tx /= tl; tz /= tl;
                 // Perpendicular right vector in XZ plane: (tz, -tx)
                 const rx = tz, rz = -tx;
+                const segWaterY = (w.waterYStart !== undefined && w.waterYEnd !== undefined)
+                    ? lerp(w.waterYStart, w.waterYEnd, p.t)
+                    : w.waterY;
                 // Left edge, center, right edge (smooth UV.x = 0..1 across stream, UV.y = flow distance!)
                 for (let k = -1; k <= 1; k++) {
                     const wx = p.x + rx * halfW * k;
                     const wz = p.z + rz * halfW * k;
-                    pos.push(wx - centerX, w.waterY, wz - centerZ);
+                    pos.push(wx - centerX, segWaterY, wz - centerZ);
                     norm.push(0, 1, 0);
                     uv.push((k + 1) * 0.5, arc * 0.04);
                 }
@@ -1193,7 +1327,7 @@ function bakeHorizonSkirt(world, outPath) {
             } else if (r === 2) {
                 y = 14 + 26 * (fbm2D(x * 0.0028, z * 0.0028, 3, seed + 919) * 0.5 + 0.5);
             } else {
-                y = -18;
+                y = -32;
             }
             mPos.push(x, y, z);
             mNorm.push(0, 1, 0);
@@ -1232,9 +1366,9 @@ function bakeHorizonSkirt(world, outPath) {
         mNormArr[i] /= l; mNormArr[i + 1] /= l; mNormArr[i + 2] /= l;
     }
 
-    // Surrounding island ocean plane (outer ring from 1.25x half out to 3.2x half at y=-11m!)
+    // Surrounding island ocean plane (sunk well below any inland valley dip at y=-28m!)
     const oceanR = half * 3.2;
-    const oY = -11.0;
+    const oY = -28.0;
     const oPos = new Float32Array([-oceanR, oY, -oceanR, oceanR, oY, -oceanR, -oceanR, oY, oceanR, oceanR, oY, oceanR]);
     const oNorm = new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]);
     const oUv = new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]);
@@ -1373,7 +1507,9 @@ export function bakeChunkedWorld(spec, outModelDir, outDataTsPath) {
             binBuf.writeFloatLE(h, binHeaderBytes + (row * binGrid + col) * 4);
         }
     }
-    const heightfieldBinPath = path.join(outModelDir, 'ranch_heightfield.bin');
+    const prefix = spec.assetPrefix ?? 'ranch';
+    const tsPrefix = spec.tsPrefix ?? 'RANCH';
+    const heightfieldBinPath = path.join(outModelDir, `${prefix}_heightfield.bin`);
     fs.writeFileSync(heightfieldBinPath, binBuf);
 
     // 2. Also export lightweight 129x129 wing/surface lookup & fallback heights in TS
@@ -1382,7 +1518,7 @@ export function bakeChunkedWorld(spec, outModelDir, outDataTsPath) {
     const heights = [];
     const wingCodes = [];
     const surfCodes = [];
-    const wingNames = ['homestead', 'creek_meadow', 'red_rock_mesa', 'cypress_basin', 'caldera_paddock'];
+    const wingNames = spec.wingNames ?? ['homestead', 'creek_meadow', 'red_rock_mesa', 'cypress_basin', 'caldera_paddock'];
     const surfNames = ['grass', 'dirt', 'mud', 'water', 'sand', 'gravel'];
 
     for (let row = 0; row < hfGrid; row++) {
@@ -1396,37 +1532,74 @@ export function bakeChunkedWorld(spec, outModelDir, outDataTsPath) {
         }
     }
 
+    // 3. Build oriented collider segments along any impassable treeWalls (broken cleanly at passes!)
+    const treeWallColliders = [];
+    for (const tw of world.treeWalls) {
+        const pts = tw.poly.pts;
+        for (let i = 0; i < pts.length - 1; i++) {
+            const a = pts[i], b = pts[i + 1];
+            const mx = (a.x + b.x) * 0.5, mz = (a.z + b.z) * 0.5;
+            let inPass = false;
+            for (const ps of tw.passes) {
+                if (Math.hypot(mx - ps.x, mz - ps.z) < (ps.radius ?? 14)) { inPass = true; break; }
+            }
+            if (inPass) continue;
+            const segLen = Math.hypot(b.x - a.x, b.z - a.z);
+            if (segLen < 1.0) continue;
+            const yaw = Math.atan2(b.x - a.x, b.z - a.z);
+            const my = world.sampleHeight(mx, mz);
+            treeWallColliders.push({
+                id: `${tw.id}_seg_${i}`,
+                x: mx, y: my + 4.5, z: mz,
+                yaw,
+                sx: tw.colliderThickness ?? 9.5,
+                sy: 11.0,
+                sz: segLen + 2.5,
+            });
+        }
+    }
+
     if (outDataTsPath) {
         const tsOut = `/**
  * Auto-generated by tools/world-terrain-gen.mjs — DO NOT EDIT MANUALLY.
  * Lightweight ${hfGrid}x${hfGrid} wing/surface/fallback tables paired with exact ${binGrid}x${binGrid}
- * native binary heightfield (${binCellSize.toFixed(4)}m spacing) in assets/models/ranch/terrain/ranch_heightfield.bin.
+ * native binary heightfield (${binCellSize.toFixed(4)}m spacing) in ${prefix}_heightfield.bin.
  */
 
-export const RANCH_WORLD_SIZE: number = ${spec.worldSize.toFixed(1)};
-export const RANCH_WORLD_HALF: number = ${half.toFixed(1)};
-export const RANCH_HF_GRID: number = ${hfGrid};
-export const RANCH_HF_CELL_SIZE: number = ${hfCellSize.toFixed(4)};
-export const RANCH_WING_NAMES: readonly string[] = [${wingNames.map((n) => `'${n}'`).join(', ')}];
-export const RANCH_SURFACE_NAMES: readonly string[] = [${surfNames.map((n) => `'${n}'`).join(', ')}];
+export const ${tsPrefix}_WORLD_SIZE: number = ${spec.worldSize.toFixed(1)};
+export const ${tsPrefix}_WORLD_HALF: number = ${half.toFixed(1)};
+export const ${tsPrefix}_HF_GRID: number = ${hfGrid};
+export const ${tsPrefix}_HF_CELL_SIZE: number = ${hfCellSize.toFixed(4)};
+export const ${tsPrefix}_WING_NAMES: readonly string[] = [${wingNames.map((n) => `'${n}'`).join(', ')}];
+export const ${tsPrefix}_SURFACE_NAMES: readonly string[] = [${surfNames.map((n) => `'${n}'`).join(', ')}];
 
 // Row-major [row * cols + col] heights in meters (+X cols, +Z rows)
-export const RANCH_HEIGHTS: readonly number[] = [
+export const ${tsPrefix}_HEIGHTS: readonly number[] = [
     ${heights.join(',')}
 ];
-export const RANCH_WINGS: readonly number[] = [
+export const ${tsPrefix}_WINGS: readonly number[] = [
     ${wingCodes.join(',')}
 ];
-export const RANCH_SURFACES: readonly number[] = [
+export const ${tsPrefix}_SURFACES: readonly number[] = [
     ${surfCodes.join(',')}
 ];
 `;
         fs.mkdirSync(path.dirname(outDataTsPath), { recursive: true });
-        fs.writeFileSync(outDataTsPath, tsOut, 'utf8');
+        for (let attempt = 0; attempt < 6; attempt++) {
+            try {
+                const tmpPath = `${outDataTsPath}.tmp`;
+                fs.writeFileSync(tmpPath, tsOut, 'utf8');
+                fs.renameSync(tmpPath, outDataTsPath);
+                break;
+            } catch (err) {
+                if (attempt === 5) throw err;
+                Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 150 * (attempt + 1));
+            }
+        }
     }
 
     console.log(
-        `Baked ${spec.name}: ${chunkFiles.length} chunks (${spec.worldSize}m x ${spec.worldSize}m, ${totalTris} terrain tris, ${waterFiles.length} dedicated water planes, horizon skirt, ${binGrid}x${binGrid} GTHF binary heightfield @ ${binCellSize.toFixed(2)}m)`,
+        `Baked ${spec.name}: ${chunkFiles.length} chunks (${spec.worldSize}m x ${spec.worldSize}m, ${totalTris} terrain tris, ${waterFiles.length} dedicated water planes, ${treeWallColliders.length} tree-wall colliders, horizon skirt, ${binGrid}x${binGrid} GTHF binary heightfield @ ${binCellSize.toFixed(2)}m)`,
     );
-    return { world, chunkFiles, waterFiles, horizonPath, heightfieldBinPath, binGrid, binCellSize };
+    return { world, chunkFiles, waterFiles, horizonPath, heightfieldBinPath, binGrid, binCellSize, treeWallColliders, shaderTextures };
 }

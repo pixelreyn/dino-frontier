@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "entryNode": "assets/scenes/ranch.node",
+  "entryNode": "assets/scenes/main.node",
   "width": 1920,
   "height": 1080,
   "render": {

@@ -1,0 +1,22 @@
+{
+  "type": "WildflowerGrassMaterial",
+  "shader": "assets/shaders/wildflower_grass.shaderasset",
+  "textures": {},
+  "samplers": {},
+  "parameters": {
+    "flowerParams": { "x": 0.72, "y": 46.0, "z": 78.0, "w": 0.36 },
+    "windParams": { "x": 1.85, "y": 0.065, "z": 0.28, "w": 0.075 },
+    "stemColor": { "x": 0.14, "y": 0.42, "z": 0.10, "w": 1.0 },
+    "petalColorA": { "x": 0.98, "y": 0.78, "z": 0.10, "w": 1.0 },
+    "petalColorB": { "x": 0.96, "y": 0.94, "z": 0.82, "w": 1.0 },
+    "petalColorC": { "x": 0.36, "y": 0.62, "z": 0.98, "w": 1.0 },
+    "petalColorD": { "x": 0.94, "y": 0.36, "z": 0.48, "w": 1.0 },
+    "trampleBounds": { "x": 0.0, "y": 0.0, "z": 0.015625, "w": 0.0 }
+  },
+  "state": {
+    "blend": "opaque",
+    "cull": "none",
+    "depthTest": true,
+    "depthWrite": true
+  }
+}

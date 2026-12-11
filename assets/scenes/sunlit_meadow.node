@@ -1,0 +1,5746 @@
+{
+  "version": 1,
+  "roots": [
+    {
+      "id": "n_gm",
+      "name": "GameManager",
+      "active": true,
+      "visible": true,
+      "renderSpace": "world",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "components": [
+        {
+          "id": "c_gm",
+          "type": "GameManager",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "playerManager": "c_pm",
+            "vehicleManager": "c_vm",
+            "dinoManager": "c_dm",
+            "worldManager": "c_wm",
+            "hud": "c_hud",
+            "actionRecorder": "c_rec"
+          }
+        },
+        {
+          "id": "c_rec",
+          "type": "ActionRecorder",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "autoRecord": true,
+            "sampleHz": 10,
+            "maxFrames": 2400,
+            "maxEvents": 600
+          }
+        }
+      ],
+      "children": [
+        {
+          "id": "n_pm",
+          "name": "PlayerManager",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_pm",
+              "type": "PlayerManager",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "playerPrefab": "assets/prefabs/player/player.node",
+                "playerInstance": "n_player_inst",
+                "mainCamera": "c_cam",
+                "startInVehicle": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_vm",
+          "name": "VehicleManager",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_vm",
+              "type": "VehicleManager",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "safariRigPrefab": "assets/prefabs/vehicles/safari_rig.node",
+                "safariRigInstance": "n_rig_inst"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_dm",
+          "name": "DinoManager",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_dm",
+              "type": "DinoManager",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "velociraptorPrefab": "assets/prefabs/dinos/velociraptor.node",
+                "triceratopsPrefab": "assets/prefabs/dinos/triceratops.node",
+                "gallimimusPrefab": "assets/prefabs/dinos/gallimimus.node"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_wm",
+          "name": "WorldManager",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_wm",
+              "type": "WorldManager",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "dropoffPadNode": "n_dropoff_pad",
+                "dropoffRadius": 11.5,
+                "defaultHaulMode": "lively"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n12",
+          "name": "SceneSettings",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c13",
+              "type": "SceneSettings3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "lightingQuality": "inherit",
+                "ambientColor": {
+                  "x": 1,
+                  "y": 0.98,
+                  "z": 0.94,
+                  "w": 1
+                },
+                "ambientIntensity": 0.16,
+                "skyLightMode": "inherit",
+                "skyLightIntensity": 1,
+                "specularIblIntensity": 1,
+                "skyLightSource": "skybox",
+                "skyZenithColor": {
+                  "x": 0.24,
+                  "y": 0.48,
+                  "z": 0.88,
+                  "w": 1
+                },
+                "skyHorizonColor": {
+                  "x": 0.82,
+                  "y": 0.84,
+                  "z": 0.78,
+                  "w": 1
+                },
+                "skyGroundColor": {
+                  "x": 0.2,
+                  "y": 0.22,
+                  "z": 0.15,
+                  "w": 1
+                },
+                "multiBounceAo": 1,
+                "backgroundMode": "default",
+                "backgroundColor": {
+                  "x": 0,
+                  "y": 0,
+                  "z": 0,
+                  "w": 1
+                },
+                "fogMode": "height",
+                "fogColor": {
+                  "x": 0.76,
+                  "y": 0.82,
+                  "z": 0.8,
+                  "w": 1
+                },
+                "fogNear": 1,
+                "fogFar": 1000,
+                "fogDensity": 0.0022,
+                "fogHeight": 4,
+                "fogHeightFalloff": 0.075,
+                "fogMaxOpacity": 0.46,
+                "fogStartDistance": 65,
+                "fogInscatteringColor": {
+                  "x": 1,
+                  "y": 0.84,
+                  "z": 0.56,
+                  "w": 1
+                },
+                "fogInscatteringExponent": 7,
+                "fogInscatteringIntensity": 0.68,
+                "toneMapping": "aces",
+                "toneMappingExposure": 1.02,
+                "postProcessMode": "inherit",
+                "antiAliasing": "inherit",
+                "autoExposure": "inherit",
+                "autoExposureMinEv": -1.5,
+                "autoExposureMaxEv": 2,
+                "autoExposureSpeed": 2.5,
+                "saturation": 1.04,
+                "contrast": 1.02,
+                "vignetteIntensity": 0,
+                "ssrQuality": "inherit",
+                "ssrIntensity": 0.75,
+                "ssrMaxDistance": 40,
+                "ssgiQuality": "inherit",
+                "ssgiIntensity": 0.7,
+                "ssgiRadius": 8,
+                "bloomEnabled": "inherit",
+                "bloomThreshold": 0.8,
+                "bloomSoftKnee": 0.5,
+                "bloomIntensity": 0.28,
+                "bloomRadius": 1,
+                "aoQuality": "inherit",
+                "aoRadius": 1.6,
+                "aoIntensity": 1,
+                "aoBias": 0.03,
+                "shadowMapSize": null,
+                "shadowBias": null,
+                "shadowNormalBias": null,
+                "shadowIntensity": 1,
+                "shadowRadius": 1,
+                "shadowDistance": null,
+                "shadowFit": "inherit",
+                "shadowQuality": "inherit",
+                "shadowCascades": null,
+                "contactShadows": "inherit",
+                "contactShadowLength": 0.45,
+                "contactShadowIntensity": 0.65
+              }
+            }
+          ],
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "n_hud",
+      "name": "HudController",
+      "active": true,
+      "visible": true,
+      "renderSpace": "screen",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "components": [
+        {
+          "id": "c_hud",
+          "type": "GameHud",
+          "active": true,
+          "visible": true,
+          "fields": {}
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": "n_sky",
+      "name": "ExpeditionSkybox",
+      "active": true,
+      "visible": true,
+      "renderSpace": "world",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "components": [
+        {
+          "id": "c_sky",
+          "type": "Skybox3D",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "drawOrder": 0,
+            "mode": "procedural",
+            "exposure": 1.05,
+            "rotation": 0,
+            "positiveX": "",
+            "negativeX": "",
+            "positiveY": "",
+            "negativeY": "",
+            "positiveZ": "",
+            "negativeZ": "",
+            "sunSync": "auto",
+            "cloudCoverage": 0.9,
+            "sunDirection": {
+              "x": 0.44,
+              "y": 0.62,
+              "z": -0.65
+            },
+            "sunColor": {
+              "x": 1,
+              "y": 0.9,
+              "z": 0.7,
+              "w": 1
+            },
+            "sunIntensity": 1.35,
+            "skyTint": {
+              "x": 0.42,
+              "y": 0.72,
+              "z": 0.96,
+              "w": 1
+            },
+            "groundColor": {
+              "x": 0.32,
+              "y": 0.44,
+              "z": 0.28,
+              "w": 1
+            },
+            "horizonSharpness": 1.4,
+            "atmosphereThickness": 1.25,
+            "mieCoefficient": 0.006,
+            "mieDirectionalG": 0.82,
+            "rayleighCoefficient": 1.9,
+            "topColor": {
+              "x": 0.45,
+              "y": 0.68,
+              "z": 0.98,
+              "w": 1
+            },
+            "bottomColor": {
+              "x": 1,
+              "y": 0.94,
+              "z": 0.84,
+              "w": 1
+            },
+            "gradientExponent": 1,
+            "backgroundColor": {
+              "x": 0.5,
+              "y": 0.5,
+              "z": 0.5,
+              "w": 1
+            }
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": "n_cam",
+      "name": "MainCamera",
+      "active": true,
+      "visible": true,
+      "renderSpace": "world",
+      "position": {
+        "x": 0,
+        "y": 15.23246879594652,
+        "z": -515
+      },
+      "rotation": {
+        "x": 0.08,
+        "y": 0,
+        "z": 0,
+        "w": 0.9968
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "components": [
+        {
+          "id": "c_cam",
+          "type": "Camera",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "isMain": true,
+            "orthographic": false,
+            "verticalFov": 0.96,
+            "near": 0.15,
+            "far": 3400,
+            "resizeMode": "hor-plus"
+          }
+        },
+        {
+          "id": "c_chase",
+          "type": "VehicleChaseCamera",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "followDistance": 7.8,
+            "followHeight": 3,
+            "lookAheadDistance": 4.6,
+            "lookTargetHeight": 1.1
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": "n_player_inst",
+      "name": "Player",
+      "active": true,
+      "visible": true,
+      "renderSpace": "world",
+      "position": {
+        "x": -4.2,
+        "y": 11.43246879594652,
+        "z": -504
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "components": [
+        {
+          "id": "c_n_player_inst",
+          "type": "PrefabInstance",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "prefabPath": "assets/prefabs/player/player.node"
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": "n_rig_inst",
+      "name": "SafariRig",
+      "active": true,
+      "visible": true,
+      "renderSpace": "world",
+      "position": {
+        "x": 0,
+        "y": 11.48246879594652,
+        "z": -504
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "components": [
+        {
+          "id": "c_n_rig_inst",
+          "type": "PrefabInstance",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "prefabPath": "assets/prefabs/vehicles/safari_rig.node"
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": "n_sm_terrain",
+      "name": "SunlitMeadowTerrainRoot",
+      "active": true,
+      "visible": true,
+      "renderSpace": "world",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "components": [
+        {
+          "id": "c_sm_hf",
+          "type": "HeightfieldCollider3D",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "dataAsset": "assets/models/sunlit_meadow/terrain/sunlit_meadow_heightfield.bin",
+            "rows": 289,
+            "cols": 289,
+            "cellSizeX": 5.555555555555555,
+            "cellSizeZ": 5.555555555555555,
+            "centered": true,
+            "thickness": 4,
+            "friction": 0.76,
+            "surfaceTag": "grass"
+          }
+        },
+        {
+          "id": "c_sm_phys",
+          "type": "RanchTerrainPhysics",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "heightfield": "c_sm_hf",
+            "worldId": "sunlit_meadow"
+          }
+        }
+      ],
+      "children": [
+        {
+          "id": "n_sm_chunk_0_0",
+          "name": "TerrainChunk_0_0",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -666.67,
+            "y": 0,
+            "z": -666.67
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_chunk_0_0",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/chunk_0_0.glb",
+                "castShadows": false,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/sunlit_meadow_terrain.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_chunk_1_0",
+          "name": "TerrainChunk_1_0",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -400,
+            "y": 0,
+            "z": -666.67
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_chunk_1_0",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/chunk_1_0.glb",
+                "castShadows": false,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/sunlit_meadow_terrain.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_chunk_2_0",
+          "name": "TerrainChunk_2_0",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -133.33,
+            "y": 0,
+            "z": -666.67
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_chunk_2_0",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/chunk_2_0.glb",
+                "castShadows": false,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/sunlit_meadow_terrain.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_chunk_3_0",
+          "name": "TerrainChunk_3_0",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 133.33,
+            "y": 0,
+            "z": -666.67
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_chunk_3_0",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/chunk_3_0.glb",
+                "castShadows": false,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/sunlit_meadow_terrain.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_chunk_4_0",
+          "name": "TerrainChunk_4_0",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 400,
+            "y": 0,
+            "z": -666.67
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_chunk_4_0",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/chunk_4_0.glb",
+                "castShadows": false,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/sunlit_meadow_terrain.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_chunk_5_0",
+          "name": "TerrainChunk_5_0",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 666.67,
+            "y": 0,
+            "z": -666.67
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_chunk_5_0",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/chunk_5_0.glb",
+                "castShadows": false,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/sunlit_meadow_terrain.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_chunk_0_1",
+          "name": "TerrainChunk_0_1",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -666.67,
+            "y": 0,
+            "z": -400
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_chunk_0_1",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/chunk_0_1.glb",
+                "castShadows": false,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/sunlit_meadow_terrain.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_chunk_1_1",
+          "name": "TerrainChunk_1_1",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -400,
+            "y": 0,
+            "z": -400
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_chunk_1_1",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/chunk_1_1.glb",
+                "castShadows": false,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/sunlit_meadow_terrain.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_chunk_2_1",
+          "name": "TerrainChunk_2_1",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -133.33,
+            "y": 0,
+            "z": -400
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_chunk_2_1",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/chunk_2_1.glb",
+                "castShadows": false,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/sunlit_meadow_terrain.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_chunk_3_1",
+          "name": "TerrainChunk_3_1",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 133.33,
+            "y": 0,
+            "z": -400
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_chunk_3_1",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/chunk_3_1.glb",
+                "castShadows": false,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/sunlit_meadow_terrain.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_chunk_4_1",
+          "name": "TerrainChunk_4_1",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 400,
+            "y": 0,
+            "z": -400
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_chunk_4_1",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/chunk_4_1.glb",
+                "castShadows": false,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/sunlit_meadow_terrain.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_chunk_5_1",
+          "name": "TerrainChunk_5_1",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 666.67,
+            "y": 0,
+            "z": -400
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_chunk_5_1",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/chunk_5_1.glb",
+                "castShadows": false,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/sunlit_meadow_terrain.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_chunk_0_2",
+          "name": "TerrainChunk_0_2",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -666.67,
+            "y": 0,
+            "z": -133.33
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_chunk_0_2",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/chunk_0_2.glb",
+                "castShadows": false,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/sunlit_meadow_terrain.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_chunk_1_2",
+          "name": "TerrainChunk_1_2",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -400,
+            "y": 0,
+            "z": -133.33
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_chunk_1_2",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/chunk_1_2.glb",
+                "castShadows": false,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/sunlit_meadow_terrain.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_chunk_2_2",
+          "name": "TerrainChunk_2_2",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -133.33,
+            "y": 0,
+            "z": -133.33
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_chunk_2_2",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/chunk_2_2.glb",
+                "castShadows": false,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/sunlit_meadow_terrain.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_chunk_3_2",
+          "name": "TerrainChunk_3_2",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 133.33,
+            "y": 0,
+            "z": -133.33
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_chunk_3_2",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/chunk_3_2.glb",
+                "castShadows": false,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/sunlit_meadow_terrain.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_chunk_4_2",
+          "name": "TerrainChunk_4_2",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 400,
+            "y": 0,
+            "z": -133.33
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_chunk_4_2",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/chunk_4_2.glb",
+                "castShadows": false,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/sunlit_meadow_terrain.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_chunk_5_2",
+          "name": "TerrainChunk_5_2",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 666.67,
+            "y": 0,
+            "z": -133.33
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_chunk_5_2",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/chunk_5_2.glb",
+                "castShadows": false,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/sunlit_meadow_terrain.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_chunk_0_3",
+          "name": "TerrainChunk_0_3",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -666.67,
+            "y": 0,
+            "z": 133.33
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_chunk_0_3",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/chunk_0_3.glb",
+                "castShadows": false,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/sunlit_meadow_terrain.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_chunk_1_3",
+          "name": "TerrainChunk_1_3",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -400,
+            "y": 0,
+            "z": 133.33
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_chunk_1_3",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/chunk_1_3.glb",
+                "castShadows": false,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/sunlit_meadow_terrain.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_chunk_2_3",
+          "name": "TerrainChunk_2_3",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -133.33,
+            "y": 0,
+            "z": 133.33
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_chunk_2_3",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/chunk_2_3.glb",
+                "castShadows": false,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/sunlit_meadow_terrain.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_chunk_3_3",
+          "name": "TerrainChunk_3_3",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 133.33,
+            "y": 0,
+            "z": 133.33
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_chunk_3_3",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/chunk_3_3.glb",
+                "castShadows": false,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/sunlit_meadow_terrain.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_chunk_4_3",
+          "name": "TerrainChunk_4_3",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 400,
+            "y": 0,
+            "z": 133.33
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_chunk_4_3",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/chunk_4_3.glb",
+                "castShadows": false,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/sunlit_meadow_terrain.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_chunk_5_3",
+          "name": "TerrainChunk_5_3",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 666.67,
+            "y": 0,
+            "z": 133.33
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_chunk_5_3",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/chunk_5_3.glb",
+                "castShadows": false,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/sunlit_meadow_terrain.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_chunk_0_4",
+          "name": "TerrainChunk_0_4",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -666.67,
+            "y": 0,
+            "z": 400
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_chunk_0_4",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/chunk_0_4.glb",
+                "castShadows": false,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/sunlit_meadow_terrain.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_chunk_1_4",
+          "name": "TerrainChunk_1_4",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -400,
+            "y": 0,
+            "z": 400
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_chunk_1_4",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/chunk_1_4.glb",
+                "castShadows": false,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/sunlit_meadow_terrain.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_chunk_2_4",
+          "name": "TerrainChunk_2_4",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -133.33,
+            "y": 0,
+            "z": 400
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_chunk_2_4",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/chunk_2_4.glb",
+                "castShadows": false,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/sunlit_meadow_terrain.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_chunk_3_4",
+          "name": "TerrainChunk_3_4",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 133.33,
+            "y": 0,
+            "z": 400
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_chunk_3_4",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/chunk_3_4.glb",
+                "castShadows": false,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/sunlit_meadow_terrain.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_chunk_4_4",
+          "name": "TerrainChunk_4_4",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 400,
+            "y": 0,
+            "z": 400
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_chunk_4_4",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/chunk_4_4.glb",
+                "castShadows": false,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/sunlit_meadow_terrain.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_chunk_5_4",
+          "name": "TerrainChunk_5_4",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 666.67,
+            "y": 0,
+            "z": 400
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_chunk_5_4",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/chunk_5_4.glb",
+                "castShadows": false,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/sunlit_meadow_terrain.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_chunk_0_5",
+          "name": "TerrainChunk_0_5",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -666.67,
+            "y": 0,
+            "z": 666.67
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_chunk_0_5",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/chunk_0_5.glb",
+                "castShadows": false,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/sunlit_meadow_terrain.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_chunk_1_5",
+          "name": "TerrainChunk_1_5",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -400,
+            "y": 0,
+            "z": 666.67
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_chunk_1_5",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/chunk_1_5.glb",
+                "castShadows": false,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/sunlit_meadow_terrain.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_chunk_2_5",
+          "name": "TerrainChunk_2_5",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -133.33,
+            "y": 0,
+            "z": 666.67
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_chunk_2_5",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/chunk_2_5.glb",
+                "castShadows": false,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/sunlit_meadow_terrain.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_chunk_3_5",
+          "name": "TerrainChunk_3_5",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 133.33,
+            "y": 0,
+            "z": 666.67
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_chunk_3_5",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/chunk_3_5.glb",
+                "castShadows": false,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/sunlit_meadow_terrain.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_chunk_4_5",
+          "name": "TerrainChunk_4_5",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 400,
+            "y": 0,
+            "z": 666.67
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_chunk_4_5",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/chunk_4_5.glb",
+                "castShadows": false,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/sunlit_meadow_terrain.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_chunk_5_5",
+          "name": "TerrainChunk_5_5",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 666.67,
+            "y": 0,
+            "z": 666.67
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_chunk_5_5",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/chunk_5_5.glb",
+                "castShadows": false,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/sunlit_meadow_terrain.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "n_sm_horizon",
+      "name": "SunlitMeadowHorizonSkirt",
+      "active": true,
+      "visible": true,
+      "renderSpace": "world",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "components": [
+        {
+          "id": "c_sm_horizon",
+          "type": "Mesh3D",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "asset": "assets/models/sunlit_meadow/terrain/horizon_skirt.glb",
+            "castShadows": false,
+            "receiveShadows": false
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": "n_sm_water",
+      "name": "SunlitMeadowWaterPlanes",
+      "active": true,
+      "visible": true,
+      "renderSpace": "world",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "components": [],
+      "children": [
+        {
+          "id": "n_sm_water_riverbend_main",
+          "name": "Water_riverbend_main",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 4.38,
+            "y": 0,
+            "z": -26.11
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_water_riverbend_main",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/water/water_riverbend_main.glb",
+                "material": {
+                  "path": "assets/materials/stylized_water.material"
+                },
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_water_clearing_pond_sw",
+          "name": "Water_clearing_pond_sw",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -95,
+            "y": 0,
+            "z": -215
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_water_clearing_pond_sw",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/water/water_clearing_pond_sw.glb",
+                "material": {
+                  "path": "assets/materials/stylized_water.material"
+                },
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_water_clearing_pond_east",
+          "name": "Water_clearing_pond_east",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 175,
+            "y": 0,
+            "z": -20
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_water_clearing_pond_east",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/water/water_clearing_pond_east.glb",
+                "material": {
+                  "path": "assets/materials/stylized_water.material"
+                },
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_water_clearing_pond_nw",
+          "name": "Water_clearing_pond_nw",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -148,
+            "y": 0,
+            "z": 258
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_water_clearing_pond_nw",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/water/water_clearing_pond_nw.glb",
+                "material": {
+                  "path": "assets/materials/stylized_water.material"
+                },
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_water_secret_grotto_pool",
+          "name": "Water_secret_grotto_pool",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 418,
+            "y": 0,
+            "z": 230
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_water_secret_grotto_pool",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/water/water_secret_grotto_pool.glb",
+                "material": {
+                  "path": "assets/materials/stylized_water.material"
+                },
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_water_pond_corner_sw",
+          "name": "Water_pond_corner_sw",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -455,
+            "y": 0,
+            "z": -345
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_water_pond_corner_sw",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/water/water_pond_corner_sw.glb",
+                "material": {
+                  "path": "assets/materials/stylized_water.material"
+                },
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_water_pond_corner_nw",
+          "name": "Water_pond_corner_nw",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -445,
+            "y": 0,
+            "z": 385
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_water_pond_corner_nw",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/water/water_pond_corner_nw.glb",
+                "material": {
+                  "path": "assets/materials/stylized_water.material"
+                },
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_water_pond_corner_se",
+          "name": "Water_pond_corner_se",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 445,
+            "y": 0,
+            "z": -345
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_water_pond_corner_se",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/water/water_pond_corner_se.glb",
+                "material": {
+                  "path": "assets/materials/stylized_water.material"
+                },
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_water_pond_corner_n",
+          "name": "Water_pond_corner_n",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 35,
+            "y": 0,
+            "z": 515
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_water_pond_corner_n",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/sunlit_meadow/terrain/water/water_pond_corner_n.glb",
+                "material": {
+                  "path": "assets/materials/stylized_water.material"
+                },
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "n_sm_landmarks",
+      "name": "ExpeditionLandmarks",
+      "active": true,
+      "visible": true,
+      "renderSpace": "world",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "components": [],
+      "children": [
+        {
+          "id": "n_dropoff_pad",
+          "name": "SouthRidgeExtractionOutpost",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 0,
+            "y": 10.49915916,
+            "z": -520
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_outpost_m",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/landmarks/extraction_outpost.glb",
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c_outpost_deck",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 0.16,
+                  "z": 0
+                },
+                "size": {
+                  "x": 10.2,
+                  "y": 0.36,
+                  "z": 8.2
+                },
+                "surfaceTag": "tarmac"
+              }
+            },
+            {
+              "id": "c_outpost_tower",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 4.25,
+                  "y": 4.5,
+                  "z": -3.05
+                },
+                "size": {
+                  "x": 1.5,
+                  "y": 9,
+                  "z": 1.5
+                },
+                "surfaceTag": "default"
+              }
+            }
+          ],
+          "children": [
+            {
+              "id": "n_outpost_beacon",
+              "name": "OutpostBeaconLight",
+              "active": true,
+              "visible": true,
+              "renderSpace": "world",
+              "position": {
+                "x": 4.25,
+                "y": 10.2,
+                "z": -3.05
+              },
+              "rotation": {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1
+              },
+              "scale": {
+                "x": 1,
+                "y": 1,
+                "z": 1
+              },
+              "components": [
+                {
+                  "id": "c_outpost_beacon",
+                  "type": "Light3D",
+                  "active": true,
+                  "visible": true,
+                  "fields": {
+                    "lightType": "point",
+                    "color": {
+                      "x": 0.32,
+                      "y": 0.92,
+                      "z": 0.98,
+                      "w": 1
+                    },
+                    "intensity": 3.4,
+                    "range": 26,
+                    "castShadows": false
+                  }
+                }
+              ],
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "n_hollow_redwood",
+          "name": "HollowRedwoodTunnel",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -10,
+            "y": 3.484629737201097,
+            "z": -390
+          },
+          "rotation": {
+            "x": 0,
+            "y": -0.06994284733753277,
+            "z": 0,
+            "w": 0.9975510002532796
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_hollow_m",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/landmarks/hollow_redwood_tunnel.glb",
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c_hollow_wl",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": -3.35,
+                  "y": 2.2,
+                  "z": 0
+                },
+                "size": {
+                  "x": 1.5,
+                  "y": 4.4,
+                  "z": 14.2
+                },
+                "surfaceTag": "default"
+              }
+            },
+            {
+              "id": "c_hollow_wr",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 3.35,
+                  "y": 2.2,
+                  "z": 0
+                },
+                "size": {
+                  "x": 1.5,
+                  "y": 4.4,
+                  "z": 14.2
+                },
+                "surfaceTag": "default"
+              }
+            },
+            {
+              "id": "c_hollow_top",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 4.95,
+                  "z": 0
+                },
+                "size": {
+                  "x": 7.4,
+                  "y": 1.2,
+                  "z": 14.2
+                },
+                "surfaceTag": "default"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_limestone_arch",
+          "name": "LimestoneRiverArch",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -25,
+            "y": -2.8833700807346956,
+            "z": 95
+          },
+          "rotation": {
+            "x": 0,
+            "y": -0.3334870921408144,
+            "z": 0,
+            "w": 0.9427546655283462
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_arch_m",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/landmarks/limestone_river_arch.glb",
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c_arch_pl",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": -12.2,
+                  "y": 3,
+                  "z": 0
+                },
+                "size": {
+                  "x": 4.5,
+                  "y": 7,
+                  "z": 4.8
+                },
+                "surfaceTag": "default"
+              }
+            },
+            {
+              "id": "c_arch_pr",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 12.2,
+                  "y": 3,
+                  "z": 0
+                },
+                "size": {
+                  "x": 4.5,
+                  "y": 7,
+                  "z": 4.8
+                },
+                "surfaceTag": "default"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_safari_bridge",
+          "name": "RiverbendSafariBridge",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 25,
+            "y": 1.4,
+            "z": 55
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.35227423327508994,
+            "z": 0,
+            "w": 0.9358968236779348
+          },
+          "scale": {
+            "x": 1.05,
+            "y": 1,
+            "z": 1.48
+          },
+          "components": [
+            {
+              "id": "c_sbr_m",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/landmarks/timber_safari_bridge.glb",
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c_sbr_deck",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 0.08,
+                  "z": 0
+                },
+                "size": {
+                  "x": 7.1,
+                  "y": 0.32,
+                  "z": 20.6
+                },
+                "surfaceTag": "dirt"
+              }
+            },
+            {
+              "id": "c_sbr_rl",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": -3.5,
+                  "y": 1.25,
+                  "z": 0
+                },
+                "size": {
+                  "x": 0.4,
+                  "y": 2.2,
+                  "z": 19.6
+                },
+                "surfaceTag": "default"
+              }
+            },
+            {
+              "id": "c_sbr_rr",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 3.5,
+                  "y": 1.25,
+                  "z": 0
+                },
+                "size": {
+                  "x": 0.4,
+                  "y": 2.2,
+                  "z": 19.6
+                },
+                "surfaceTag": "default"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_watchtower",
+          "name": "RiverbendWatchtower",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 38,
+            "y": 2.962459196418319,
+            "z": -48
+          },
+          "rotation": {
+            "x": 0,
+            "y": -0.35227423327508994,
+            "z": 0,
+            "w": 0.9358968236779348
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_wt_m",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/landmarks/ranger_watchtower.glb",
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c_wt_col",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 4.5,
+                  "z": 0
+                },
+                "size": {
+                  "x": 5.2,
+                  "y": 9,
+                  "z": 5.2
+                },
+                "surfaceTag": "default"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_fossil_ribcage",
+          "name": "FossilRibcageOutcrop",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 135,
+            "y": 2.849745386277055,
+            "z": 115
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.20845989984609956,
+            "z": 0,
+            "w": 0.9780309147241483
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_fos_m",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/landmarks/fossil_ribcage_outcrop.glb",
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c_fos_c",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 1.2,
+                  "z": 0
+                },
+                "size": {
+                  "x": 7.5,
+                  "y": 2.4,
+                  "z": 3.8
+                },
+                "surfaceTag": "default"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_secret_squeeze",
+          "name": "SecretMeadowOnFootSqueeze",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 292,
+            "y": 5.609366979153355,
+            "z": 185
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.6131168519734338,
+            "z": 0,
+            "w": 0.7899922314973651
+          },
+          "scale": {
+            "x": 1.78,
+            "y": 1.78,
+            "z": 1.48
+          },
+          "components": [
+            {
+              "id": "c_sq_m",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/landmarks/secret_redwood_squeeze.glb",
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c_sq_l",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": -3.26,
+                  "y": 3,
+                  "z": 0
+                },
+                "size": {
+                  "x": 5.2,
+                  "y": 5.2,
+                  "z": 5.2
+                },
+                "surfaceTag": "default"
+              }
+            },
+            {
+              "id": "c_sq_r",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 3.26,
+                  "y": 3,
+                  "z": 0
+                },
+                "size": {
+                  "x": 5.2,
+                  "y": 5.2,
+                  "z": 5.2
+                },
+                "surfaceTag": "default"
+              }
+            },
+            {
+              "id": "c_sq_top",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 4.65,
+                  "z": 0
+                },
+                "size": {
+                  "x": 14,
+                  "y": 1.8,
+                  "z": 3.2
+                },
+                "surfaceTag": "default"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_secret_waterfall",
+          "name": "SecretMeadowWaterfall",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 446,
+            "y": 7.6,
+            "z": 232
+          },
+          "rotation": {
+            "x": 0,
+            "y": -0.7289686274214116,
+            "z": 0,
+            "w": 0.6845471059286887
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_wf_m",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/landmarks/waterfall_cascade.glb",
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c_wf_c",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 4.5,
+                  "z": -1.6
+                },
+                "size": {
+                  "x": 10,
+                  "y": 9.5,
+                  "z": 3.8
+                },
+                "surfaceTag": "default"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_north_field_pad",
+          "name": "NorthernFieldOutpost",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -55,
+            "y": -3.293770050533469,
+            "z": 315
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.9699438632926871,
+            "z": 0,
+            "w": 0.24332879414663827
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_npad_m",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/landmarks/extraction_outpost.glb",
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c_npad_deck",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 0.16,
+                  "z": 0
+                },
+                "size": {
+                  "x": 10.2,
+                  "y": 0.36,
+                  "z": 8.2
+                },
+                "surfaceTag": "tarmac"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_north_watchtower",
+          "name": "HighlandTarnWatchtower",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 78,
+            "y": 12.27248403815273,
+            "z": 525
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.9893905289502953,
+            "z": 0,
+            "w": 0.14528035387985133
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_nwt_m",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/landmarks/ranger_watchtower.glb",
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c_nwt_col",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 4.5,
+                  "z": 0
+                },
+                "size": {
+                  "x": 5.2,
+                  "y": 9,
+                  "z": 5.2
+                },
+                "surfaceTag": "default"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_se_fossil",
+          "name": "BasaltSpringFossilOutcrop",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 478,
+            "y": 3.1747467254157105,
+            "z": -372
+          },
+          "rotation": {
+            "x": 0,
+            "y": -0.41232078174342474,
+            "z": 0,
+            "w": 0.9110387329540337
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sefos_m",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/landmarks/fossil_ribcage_outcrop.glb",
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c_sefos_c",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 1.2,
+                  "z": 0
+                },
+                "size": {
+                  "x": 7.5,
+                  "y": 2.4,
+                  "z": 3.8
+                },
+                "surfaceTag": "default"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_nw_camp",
+          "name": "ElderPondRangerCamp",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -408,
+            "y": 6.220499687450344,
+            "z": 362
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.31930878585700095,
+            "z": 0,
+            "w": 0.9476507264148157
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_nwcmp_m",
+              "type": "Mesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/landmarks/homestead_supply_kit.glb",
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            },
+            {
+              "id": "c_nwcmp_c",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 0.7,
+                  "z": 0
+                },
+                "size": {
+                  "x": 2.8,
+                  "y": 1.4,
+                  "z": 2.2
+                },
+                "surfaceTag": "default"
+              }
+            }
+          ],
+          "children": [
+            {
+              "id": "n_nw_campfire",
+              "name": "ElderPondCampfire",
+              "active": true,
+              "visible": true,
+              "renderSpace": "world",
+              "position": {
+                "x": 3.4,
+                "y": 0,
+                "z": 1.8
+              },
+              "rotation": {
+                "x": 0,
+                "y": 0,
+                "z": 0,
+                "w": 1
+              },
+              "scale": {
+                "x": 1,
+                "y": 1,
+                "z": 1
+              },
+              "components": [
+                {
+                  "id": "c_nwcf_m",
+                  "type": "Mesh3D",
+                  "active": true,
+                  "visible": true,
+                  "fields": {
+                    "asset": "assets/models/world/landmarks/stone_campfire.glb",
+                    "castShadows": true,
+                    "receiveShadows": true
+                  }
+                }
+              ],
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "n_trike_bcol_0",
+          "name": "StaggerBoulder_0",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -178,
+            "y": 6.790659193521613,
+            "z": 240
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_tbcol_0",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 1.56,
+                  "z": 0
+                },
+                "size": {
+                  "x": 4.56,
+                  "y": 3.36,
+                  "z": 4.56
+                },
+                "surfaceTag": "default"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_trike_bcol_1",
+          "name": "StaggerBoulder_1",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -165,
+            "y": 6.800000000000001,
+            "z": 292
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_tbcol_1",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 1.4949999999999999,
+                  "z": 0
+                },
+                "size": {
+                  "x": 4.369999999999999,
+                  "y": 3.2199999999999998,
+                  "z": 4.369999999999999
+                },
+                "surfaceTag": "default"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_trike_bcol_2",
+          "name": "StaggerBoulder_2",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -112,
+            "y": 6.555212195518274,
+            "z": 288
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_tbcol_2",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 1.625,
+                  "z": 0
+                },
+                "size": {
+                  "x": 4.75,
+                  "y": 3.5,
+                  "z": 4.75
+                },
+                "surfaceTag": "default"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_trike_bcol_3",
+          "name": "StaggerBoulder_3",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -108,
+            "y": 6.799999999999999,
+            "z": 235
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_tbcol_3",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 1.4300000000000002,
+                  "z": 0
+                },
+                "size": {
+                  "x": 4.18,
+                  "y": 3.08,
+                  "z": 4.18
+                },
+                "surfaceTag": "default"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_trike_bcol_4",
+          "name": "StaggerBoulder_4",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -145,
+            "y": 6.800000000000001,
+            "z": 212
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_tbcol_4",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 1.56,
+                  "z": 0
+                },
+                "size": {
+                  "x": 4.56,
+                  "y": 3.36,
+                  "z": 4.56
+                },
+                "surfaceTag": "default"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_trike_bcol_5",
+          "name": "StaggerBoulder_5",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -182,
+            "y": 6.800000000000001,
+            "z": 274
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_tbcol_5",
+              "type": "BoxCollider3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "offset": {
+                  "x": 0,
+                  "y": 1.4949999999999999,
+                  "z": 0
+                },
+                "size": {
+                  "x": 4.369999999999999,
+                  "y": 3.2199999999999998,
+                  "z": 4.369999999999999
+                },
+                "surfaceTag": "default"
+              }
+            }
+          ],
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "n_sm_flora",
+      "name": "SunlitMeadowForestFlora",
+      "active": true,
+      "visible": true,
+      "renderSpace": "world",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "components": [],
+      "children": [
+        {
+          "id": "n_sm_flora_giant_redwood",
+          "name": "Flora_giant_redwood",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_flora_giant_redwood",
+              "type": "InstancedMesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/flora/giant_redwood.glb",
+                "dataAsset": "assets/models/sunlit_meadow/instanced/flora_giant_redwood.bin",
+                "castShadows": true,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/foliage_redwood.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_flora_alpine_pine",
+          "name": "Flora_alpine_pine",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_flora_alpine_pine",
+              "type": "InstancedMesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/flora/alpine_pine.glb",
+                "dataAsset": "assets/models/sunlit_meadow/instanced/flora_alpine_pine.bin",
+                "castShadows": true,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/foliage_redwood.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_flora_drooping_spruce",
+          "name": "Flora_drooping_spruce",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_flora_drooping_spruce",
+              "type": "InstancedMesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/flora/drooping_spruce.glb",
+                "dataAsset": "assets/models/sunlit_meadow/instanced/flora_drooping_spruce.bin",
+                "castShadows": true,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/foliage_cypress.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_flora_silver_snag_pine",
+          "name": "Flora_silver_snag_pine",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_flora_silver_snag_pine",
+              "type": "InstancedMesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/flora/silver_snag_pine.glb",
+                "dataAsset": "assets/models/sunlit_meadow/instanced/flora_silver_snag_pine.bin",
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_flora_weeping_willow",
+          "name": "Flora_weeping_willow",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_flora_weeping_willow",
+              "type": "InstancedMesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/flora/weeping_willow.glb",
+                "dataAsset": "assets/models/sunlit_meadow/instanced/flora_weeping_willow.bin",
+                "castShadows": true,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/foliage_cypress.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_flora_cycad_palm",
+          "name": "Flora_cycad_palm",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_flora_cycad_palm",
+              "type": "InstancedMesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/flora/cycad_palm.glb",
+                "dataAsset": "assets/models/sunlit_meadow/instanced/flora_cycad_palm.bin",
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_flora_sword_fern_bank",
+          "name": "Flora_sword_fern_bank",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_flora_sword_fern_bank",
+              "type": "InstancedMesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/flora/sword_fern_bank.glb",
+                "dataAsset": "assets/models/sunlit_meadow/instanced/flora_sword_fern_bank.bin",
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_flora_shrub_cluster",
+          "name": "Flora_shrub_cluster",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_flora_shrub_cluster",
+              "type": "InstancedMesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/flora/shrub_cluster.glb",
+                "dataAsset": "assets/models/sunlit_meadow/instanced/flora_shrub_cluster.bin",
+                "castShadows": false,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/foliage_shrub.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_flora_cattail_reed",
+          "name": "Flora_cattail_reed",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_flora_cattail_reed",
+              "type": "InstancedMesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/flora/cattail_reed.glb",
+                "dataAsset": "assets/models/sunlit_meadow/instanced/flora_cattail_reed.bin",
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_flora_water_lily_pad",
+          "name": "Flora_water_lily_pad",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_flora_water_lily_pad",
+              "type": "InstancedMesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/flora/water_lily_pad.glb",
+                "dataAsset": "assets/models/sunlit_meadow/instanced/flora_water_lily_pad.bin",
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_flora_mossy_boulder",
+          "name": "Flora_mossy_boulder",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_flora_mossy_boulder",
+              "type": "InstancedMesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/flora/mossy_boulder.glb",
+                "dataAsset": "assets/models/sunlit_meadow/instanced/flora_mossy_boulder.bin",
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_flora_fallen_mossy_log",
+          "name": "Flora_fallen_mossy_log",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_flora_fallen_mossy_log",
+              "type": "InstancedMesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/flora/fallen_mossy_log.glb",
+                "dataAsset": "assets/models/sunlit_meadow/instanced/flora_fallen_mossy_log.bin",
+                "castShadows": true,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_flora_river_cobbles",
+          "name": "Flora_river_cobbles",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_flora_river_cobbles",
+              "type": "InstancedMesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/flora/river_cobbles.glb",
+                "dataAsset": "assets/models/sunlit_meadow/instanced/flora_river_cobbles.bin",
+                "castShadows": false,
+                "receiveShadows": true
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_flora_basalt_column",
+          "name": "Flora_basalt_column",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_flora_basalt_column",
+              "type": "InstancedMesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "assets/models/world/flora/basalt_column.glb",
+                "dataAsset": "assets/models/sunlit_meadow/instanced/flora_basalt_column.bin",
+                "castShadows": true,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/rock_basalt.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "n_sm_grass",
+      "name": "SunlitMeadowGrassAndWildflowers",
+      "active": true,
+      "visible": true,
+      "renderSpace": "world",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "components": [
+        {
+          "id": "c_sm_grass_near",
+          "type": "InstancedMesh3D",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "asset": "",
+            "castShadows": false,
+            "receiveShadows": true,
+            "material": {
+              "path": "assets/materials/sunlit_meadow_grass.material"
+            }
+          }
+        },
+        {
+          "id": "c_sm_grass_ctrl",
+          "type": "RanchShellGrass",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "worldId": "sunlit_meadow",
+            "maxGrassHeight": 0.66,
+            "nearFadeEnd": 38,
+            "fadeStart": 74,
+            "fadeEnd": 94,
+            "trampleRecoverySeconds": 4.5,
+            "shellMesh": "c_sm_grass_near",
+            "midMesh": "c_sm_grass_mid",
+            "flowerMesh": "c_sm_wildflowers"
+          }
+        }
+      ],
+      "children": [
+        {
+          "id": "n_sm_grass_mid",
+          "name": "SunlitMeadowGrassMid",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_grass_mid",
+              "type": "InstancedMesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "",
+                "castShadows": false,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/sunlit_meadow_grass.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_wildflowers",
+          "name": "SunlitMeadowWildflowerCarpet",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_wildflowers",
+              "type": "InstancedMesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "",
+                "castShadows": false,
+                "receiveShadows": true,
+                "material": {
+                  "path": "assets/materials/wildflower_grass.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "n_sm_ambient_fx",
+      "name": "SunlitMeadowAmbientFX",
+      "active": true,
+      "visible": true,
+      "renderSpace": "world",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "components": [
+        {
+          "id": "c_sm_amb",
+          "type": "AmbientWildlifeFX",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "worldId": "sunlit_meadow",
+            "motesMesh": "c_sm_motes",
+            "sunbeamMesh": "c_sm_beams"
+          }
+        }
+      ],
+      "children": [
+        {
+          "id": "n_sm_motes",
+          "name": "SunlitMeadowButterfliesAndMotes",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_motes",
+              "type": "InstancedMesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "",
+                "castShadows": false,
+                "receiveShadows": false,
+                "material": {
+                  "path": "assets/materials/ambient_motes.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_sm_beams",
+          "name": "SunlitMeadowCathedralSunbeams",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_sm_beams",
+              "type": "InstancedMesh3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "asset": "",
+                "castShadows": false,
+                "receiveShadows": false,
+                "material": {
+                  "path": "assets/materials/sunbeam_shaft.material"
+                }
+              }
+            }
+          ],
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "n_sm_atmo_volumes",
+      "name": "ExpeditionAtmosphereVolumes",
+      "active": true,
+      "visible": true,
+      "renderSpace": "world",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "components": [],
+      "children": [
+        {
+          "id": "n_atmo_riverbend",
+          "name": "Atmo_RiverbendMist",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 45,
+            "y": 7.5,
+            "z": 35
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_atmo_rb",
+              "type": "AtmosphereVolume3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "shape": "ellipsoid",
+                "extents": {
+                  "x": 260,
+                  "y": 15,
+                  "z": 165
+                },
+                "edgeFalloff": 0.4,
+                "heightFalloff": 0.72,
+                "blendWeight": 1,
+                "priority": 1,
+                "startDistance": 10,
+                "fogColor": {
+                  "x": 0.74,
+                  "y": 0.85,
+                  "z": 0.84,
+                  "w": 1
+                },
+                "fogDensity": 0.0075,
+                "fogMaxOpacity": 0.56,
+                "sunScatter": 0.55,
+                "noiseScale": 0.042,
+                "noiseStrength": 0.5,
+                "driftVelocity": {
+                  "x": 0.42,
+                  "y": 0.05,
+                  "z": -0.26
+                }
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_atmo_secret_grotto",
+          "name": "Atmo_SecretGrottoMist",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 398,
+            "y": 18,
+            "z": 228
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_atmo_sg",
+              "type": "AtmosphereVolume3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "shape": "ellipsoid",
+                "extents": {
+                  "x": 96,
+                  "y": 18,
+                  "z": 86
+                },
+                "edgeFalloff": 0.36,
+                "heightFalloff": 0.62,
+                "blendWeight": 1,
+                "priority": 2,
+                "startDistance": 4,
+                "fogColor": {
+                  "x": 0.94,
+                  "y": 0.92,
+                  "z": 0.76,
+                  "w": 1
+                },
+                "fogDensity": 0.0115,
+                "fogMaxOpacity": 0.64,
+                "sunScatter": 0.72,
+                "emissiveColor": {
+                  "x": 1,
+                  "y": 0.86,
+                  "z": 0.48,
+                  "w": 1
+                },
+                "emissiveIntensity": 0.08,
+                "noiseScale": 0.065,
+                "noiseStrength": 0.58,
+                "driftVelocity": {
+                  "x": -0.32,
+                  "y": 0.14,
+                  "z": 0.18
+                }
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_atmo_redwood_haze",
+          "name": "Atmo_RedwoodCanopyHaze",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -45,
+            "y": 22,
+            "z": -120
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "w": 1
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_atmo_rw",
+              "type": "AtmosphereVolume3D",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "shape": "box",
+                "extents": {
+                  "x": 460,
+                  "y": 34,
+                  "z": 420
+                },
+                "edgeFalloff": 0.38,
+                "heightFalloff": 0.48,
+                "blendWeight": 1,
+                "priority": 0,
+                "startDistance": 24,
+                "fogColor": {
+                  "x": 0.88,
+                  "y": 0.82,
+                  "z": 0.66,
+                  "w": 1
+                },
+                "fogDensity": 0.0024,
+                "fogMaxOpacity": 0.34,
+                "sunScatter": 0.65,
+                "noiseScale": 0.025,
+                "noiseStrength": 0.35,
+                "driftVelocity": {
+                  "x": 0.28,
+                  "y": 0.03,
+                  "z": 0.16
+                }
+              }
+            }
+          ],
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "n_sm_dinos",
+      "name": "WildDinoHerds",
+      "active": true,
+      "visible": true,
+      "renderSpace": "world",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "components": [],
+      "children": [
+        {
+          "id": "n_dino_galli_sw_1",
+          "name": "Gallimimus_SW_1",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -72,
+            "y": 3.685168939415891,
+            "z": -232
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.24740395925452294,
+            "z": 0,
+            "w": 0.9689124217106447
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_n_dino_galli_sw_1",
+              "type": "PrefabInstance",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "prefabPath": "assets/prefabs/dinos/gallimimus.node"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_dino_galli_sw_2",
+          "name": "Gallimimus_SW_2",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -118,
+            "y": 4.19999789632665,
+            "z": -244
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.8134155047893737,
+            "z": 0,
+            "w": 0.5816830894638835
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_n_dino_galli_sw_2",
+              "type": "PrefabInstance",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "prefabPath": "assets/prefabs/dinos/gallimimus.node"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_dino_galli_sw_3",
+          "name": "Gallimimus_SW_3",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -132,
+            "y": 4.194721978906309,
+            "z": -206
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.9854497299884601,
+            "z": 0,
+            "w": 0.16996714290024104
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_n_dino_galli_sw_3",
+              "type": "PrefabInstance",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "prefabPath": "assets/prefabs/dinos/gallimimus.node"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_dino_galli_sw_4",
+          "name": "Gallimimus_SW_4",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -64,
+            "y": 4.2,
+            "z": -195
+          },
+          "rotation": {
+            "x": 0,
+            "y": -0.43496553411123023,
+            "z": 0,
+            "w": 0.9004471023526769
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_n_dino_galli_sw_4",
+              "type": "PrefabInstance",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "prefabPath": "assets/prefabs/dinos/gallimimus.node"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_dino_galli_sw_5",
+          "name": "Gallimimus_SW_5",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -94,
+            "y": 4.2,
+            "z": -176
+          },
+          "rotation": {
+            "x": 0,
+            "y": -0.867423225594017,
+            "z": 0,
+            "w": 0.49757104789172696
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_n_dino_galli_sw_5",
+              "type": "PrefabInstance",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "prefabPath": "assets/prefabs/dinos/gallimimus.node"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_dino_galli_sw_6",
+          "name": "Gallimimus_SW_6",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -112,
+            "y": 4.2,
+            "z": -182
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.09983341664682815,
+            "z": 0,
+            "w": 0.9950041652780257
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_n_dino_galli_sw_6",
+              "type": "PrefabInstance",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "prefabPath": "assets/prefabs/dinos/gallimimus.node"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_dino_trike_nw_1",
+          "name": "Triceratops_NW_1",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -124,
+            "y": 5.892332921926384,
+            "z": 248
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.5226872289306592,
+            "z": 0,
+            "w": 0.8525245220595057
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_n_dino_trike_nw_1",
+              "type": "PrefabInstance",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "prefabPath": "assets/prefabs/dinos/triceratops.node"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_dino_trike_nw_2",
+          "name": "Triceratops_NW_2",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -162,
+            "y": 6.795653417601119,
+            "z": 226
+          },
+          "rotation": {
+            "x": 0,
+            "y": -0.29552020666133955,
+            "z": 0,
+            "w": 0.955336489125606
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_n_dino_trike_nw_2",
+              "type": "PrefabInstance",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "prefabPath": "assets/prefabs/dinos/triceratops.node"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_dino_trike_nw_3",
+          "name": "Triceratops_NW_3",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -138,
+            "y": 6.800000000000001,
+            "z": 292
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.9320390859672263,
+            "z": 0,
+            "w": 0.3623577544766736
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_n_dino_trike_nw_3",
+              "type": "PrefabInstance",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "prefabPath": "assets/prefabs/dinos/triceratops.node"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_dino_raptor_rb_1",
+          "name": "Velociraptor_RB_1",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 118,
+            "y": 1.4009318909350716,
+            "z": -22
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.3894183423086505,
+            "z": 0,
+            "w": 0.9210609940028851
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_n_dino_raptor_rb_1",
+              "type": "PrefabInstance",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "prefabPath": "assets/prefabs/dinos/velociraptor.node"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_dino_raptor_rb_2",
+          "name": "Velociraptor_RB_2",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 146,
+            "y": 1.4041726250382494,
+            "z": 28
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.8912073600614354,
+            "z": 0,
+            "w": 0.4535961214255773
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_n_dino_raptor_rb_2",
+              "type": "PrefabInstance",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "prefabPath": "assets/prefabs/dinos/velociraptor.node"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_dino_raptor_rb_3",
+          "name": "Velociraptor_RB_3",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 122,
+            "y": 3.747008326891904,
+            "z": 92
+          },
+          "rotation": {
+            "x": 0,
+            "y": -0.644217687237691,
+            "z": 0,
+            "w": 0.7648421872844885
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_n_dino_raptor_rb_3",
+              "type": "PrefabInstance",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "prefabPath": "assets/prefabs/dinos/velociraptor.node"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_dino_raptor_rb_4",
+          "name": "Velociraptor_RB_4",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 168,
+            "y": 1.3918141733952847,
+            "z": -68
+          },
+          "rotation": {
+            "x": 0,
+            "y": -0.14943813247359922,
+            "z": 0,
+            "w": 0.9887710779360422
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_n_dino_raptor_rb_4",
+              "type": "PrefabInstance",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "prefabPath": "assets/prefabs/dinos/velociraptor.node"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_dino_galli_sec_1",
+          "name": "Gallimimus_Secret_1",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 356,
+            "y": 8.576390264819985,
+            "z": 215
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.29552020666133955,
+            "z": 0,
+            "w": 0.955336489125606
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_n_dino_galli_sec_1",
+              "type": "PrefabInstance",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "prefabPath": "assets/prefabs/dinos/gallimimus.node"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_dino_galli_sec_2",
+          "name": "Gallimimus_Secret_2",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 374,
+            "y": 8.8,
+            "z": 254
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.867423225594017,
+            "z": 0,
+            "w": 0.49757104789172696
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_n_dino_galli_sec_2",
+              "type": "PrefabInstance",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "prefabPath": "assets/prefabs/dinos/gallimimus.node"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_dino_galli_sec_3",
+          "name": "Gallimimus_Secret_3",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 392,
+            "y": 8.8,
+            "z": 192
+          },
+          "rotation": {
+            "x": 0,
+            "y": -0.5226872289306592,
+            "z": 0,
+            "w": 0.8525245220595057
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_n_dino_galli_sec_3",
+              "type": "PrefabInstance",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "prefabPath": "assets/prefabs/dinos/gallimimus.node"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_dino_galli_csw_1",
+          "name": "Gallimimus_FernSpring_1",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -432,
+            "y": 5.798872055080105,
+            "z": -328
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.43496553411123023,
+            "z": 0,
+            "w": 0.9004471023526769
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_n_dino_galli_csw_1",
+              "type": "PrefabInstance",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "prefabPath": "assets/prefabs/dinos/gallimimus.node"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_dino_galli_csw_2",
+          "name": "Gallimimus_FernSpring_2",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -478,
+            "y": 5.734005425523749,
+            "z": -362
+          },
+          "rotation": {
+            "x": 0,
+            "y": -0.644217687237691,
+            "z": 0,
+            "w": 0.7648421872844885
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_n_dino_galli_csw_2",
+              "type": "PrefabInstance",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "prefabPath": "assets/prefabs/dinos/gallimimus.node"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_dino_galli_csw_3",
+          "name": "Gallimimus_FernSpring_3",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -442,
+            "y": 5.8,
+            "z": -376
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.8912073600614354,
+            "z": 0,
+            "w": 0.4535961214255773
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_n_dino_galli_csw_3",
+              "type": "PrefabInstance",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "prefabPath": "assets/prefabs/dinos/gallimimus.node"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_dino_trike_csw_1",
+          "name": "Triceratops_FernSpring_1",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -484,
+            "y": 5.78455332859604,
+            "z": -332
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.14943813247359922,
+            "z": 0,
+            "w": 0.9887710779360422
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_n_dino_trike_csw_1",
+              "type": "PrefabInstance",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "prefabPath": "assets/prefabs/dinos/triceratops.node"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_dino_trike_cnw_1",
+          "name": "Triceratops_ElderPond_1",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -422,
+            "y": 6.4,
+            "z": 406
+          },
+          "rotation": {
+            "x": 0,
+            "y": -0.3894183423086505,
+            "z": 0,
+            "w": 0.9210609940028851
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_n_dino_trike_cnw_1",
+              "type": "PrefabInstance",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "prefabPath": "assets/prefabs/dinos/triceratops.node"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_dino_trike_cnw_2",
+          "name": "Triceratops_ElderPond_2",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": -472,
+            "y": 6.4,
+            "z": 368
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.7512804051402927,
+            "z": 0,
+            "w": 0.6599831458849822
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_n_dino_trike_cnw_2",
+              "type": "PrefabInstance",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "prefabPath": "assets/prefabs/dinos/triceratops.node"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_dino_raptor_cse_1",
+          "name": "Velociraptor_BasaltSpring_1",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 424,
+            "y": 3.0592474393893636,
+            "z": -322
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.9489846193555862,
+            "z": 0,
+            "w": 0.3153223623952687
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_n_dino_raptor_cse_1",
+              "type": "PrefabInstance",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "prefabPath": "assets/prefabs/dinos/velociraptor.node"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_dino_raptor_cse_2",
+          "name": "Velociraptor_BasaltSpring_2",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 468,
+            "y": 2.6143576915488422,
+            "z": -360
+          },
+          "rotation": {
+            "x": 0,
+            "y": -0.29552020666133955,
+            "z": 0,
+            "w": 0.955336489125606
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_n_dino_raptor_cse_2",
+              "type": "PrefabInstance",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "prefabPath": "assets/prefabs/dinos/velociraptor.node"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_dino_galli_cn_1",
+          "name": "Gallimimus_HighlandTarn_1",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 16,
+            "y": 13.018742144069943,
+            "z": 504
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0.5226872289306592,
+            "z": 0,
+            "w": 0.8525245220595057
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_n_dino_galli_cn_1",
+              "type": "PrefabInstance",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "prefabPath": "assets/prefabs/dinos/gallimimus.node"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "n_dino_galli_cn_2",
+          "name": "Gallimimus_HighlandTarn_2",
+          "active": true,
+          "visible": true,
+          "renderSpace": "world",
+          "position": {
+            "x": 54,
+            "y": 11.784911942715194,
+            "z": 508
+          },
+          "rotation": {
+            "x": 0,
+            "y": -0.8134155047893737,
+            "z": 0,
+            "w": 0.5816830894638835
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "components": [
+            {
+              "id": "c_n_dino_galli_cn_2",
+              "type": "PrefabInstance",
+              "active": true,
+              "visible": true,
+              "fields": {
+                "prefabPath": "assets/prefabs/dinos/gallimimus.node"
+              }
+            }
+          ],
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": "n_sun",
+      "name": "SunKeyLight",
+      "active": true,
+      "visible": true,
+      "renderSpace": "world",
+      "position": {
+        "x": -45,
+        "y": 72,
+        "z": -55
+      },
+      "rotation": {
+        "x": 0.34,
+        "y": -0.34,
+        "z": 0.13,
+        "w": 0.867
+      },
+      "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+      },
+      "components": [
+        {
+          "id": "c_sun",
+          "type": "Light3D",
+          "active": true,
+          "visible": true,
+          "fields": {
+            "lightType": "directional",
+            "color": {
+              "x": 1,
+              "y": 0.91,
+              "z": 0.76,
+              "w": 1
+            },
+            "intensity": 3.05,
+            "range": 10,
+            "angle": 45,
+            "affectsAllLayers": true,
+            "castShadows": true,
+            "shadowMapSize": null,
+            "shadowBias": -0.0005,
+            "shadowNormalBias": 0.025,
+            "shadowIntensity": 1,
+            "shadowRadius": null,
+            "shadowDistance": null,
+            "shadowFit": "camera",
+            "shadowQuality": "pcf-soft",
+            "shadowCascades": null
+          }
+        }
+      ],
+      "children": []
+    }
+  ]
+}

@@ -30,6 +30,14 @@ import {
     engineUpgradeCost,
     suspensionUpgradeCost,
 } from '../ranch/ranch_sanctuary_manager';
+import { GameSettingsStore } from '../settings/game_settings_store';
+import { buildGraphicsSettingsPanel, type GraphicsSettingsPanelHandle } from '../ui/graphics_settings_panel';
+import {
+    buildControlsReferenceGrid,
+    buildSoundSettingsPanel,
+    type SoundSettingsPanelHandle,
+} from '../ui/settings_sections';
+import { GameFlowController } from './game_flow_controller';
 import type { VehicleManager } from './vehicle_manager';
 import type { WorldManager } from './world_manager';
 
@@ -55,7 +63,9 @@ export class GameHud extends BehaviourComponent {
 
     // Pause menu state
     @skipSerialize() public isPauseMenuOpen: boolean = false;
-    @skipSerialize() private pauseTabKey: string = 'settings';
+    @skipSerialize() private pauseTabKey: string = 'graphics';
+    @skipSerialize() private pauseGfxPanel: GraphicsSettingsPanelHandle | null = null;
+    @skipSerialize() private pauseSoundPanel: SoundSettingsPanelHandle | null = null;
     @skipSerialize() private prevSubOverlayOpen: boolean = false;
     @skipSerialize() private wasPointerLocked: boolean = false;
 
@@ -91,9 +101,10 @@ export class GameHud extends BehaviourComponent {
     @skipSerialize() private tabCoopPillLabel: Label2D | null = null;
     @skipSerialize() private tabCoopPillDot: Shape2D | null = null;
 
-    // [Esc] Fixed-Size Scrollable Pause Menu Modal (Settings / Controls / LAN Co-Op)
+    // [Esc] Fixed-Size Scrollable Pause Menu Modal (Graphics / Sound / Input & Controls / LAN Co-Op)
     @skipSerialize() private pauseModal: Node | null = null;
-    @skipSerialize() private pauseSettingsPane: Node | null = null;
+    @skipSerialize() private pauseGraphicsPane: Node | null = null;
+    @skipSerialize() private pauseSoundPane: Node | null = null;
     @skipSerialize() private pauseControlsPane: Node | null = null;
     @skipSerialize() private pauseCoopPane: Node | null = null;
     @skipSerialize() private settingMouseSensLabel: Label2D | null = null;
@@ -105,7 +116,7 @@ export class GameHud extends BehaviourComponent {
     @skipSerialize() private pauseCoopDot: Shape2D | null = null;
     @skipSerialize() private readonly pauseTabButtons: (Button2D | null)[] = [];
     @skipSerialize() private readonly pauseTabShapes: (Shape2D | null)[] = [];
-    @skipSerialize() private readonly pauseTabKeys: string[] = ['settings', 'controls', 'coop'];
+    @skipSerialize() private readonly pauseTabKeys: string[] = ['graphics', 'sound', 'controls', 'coop'];
 
     // Mode strips (Build, Demolish, Garage, Photo Viewfinder, Photo Shutter Toast)
     @skipSerialize() private buildPanel: Node | null = null;
@@ -187,6 +198,8 @@ export class GameHud extends BehaviourComponent {
         this.isPauseMenuOpen = open;
         if (open) {
             this.syncPauseTabs();
+            this.pauseGfxPanel?.sync();
+            this.pauseSoundPanel?.sync();
             if (this.photoCamera !== null) {
                 if (this.photoCamera.isPhotoMode) this.photoCamera.setPhotoMode(false);
                 if (this.photoCamera.isBestiaryOpen) this.photoCamera.setBestiaryOpen(false);
@@ -208,7 +221,8 @@ export class GameHud extends BehaviourComponent {
     }
 
     private syncPauseTabs(): void {
-        if (this.pauseSettingsPane !== null) this.pauseSettingsPane.visible = this.pauseTabKey === 'settings';
+        if (this.pauseGraphicsPane !== null) this.pauseGraphicsPane.visible = this.pauseTabKey === 'graphics';
+        if (this.pauseSoundPane !== null) this.pauseSoundPane.visible = this.pauseTabKey === 'sound';
         if (this.pauseControlsPane !== null) this.pauseControlsPane.visible = this.pauseTabKey === 'controls';
         if (this.pauseCoopPane !== null) this.pauseCoopPane.visible = this.pauseTabKey === 'coop';
         for (let i: number = 0; i < this.pauseTabKeys.length; i++) {
@@ -506,16 +520,16 @@ export class GameHud extends BehaviourComponent {
             : (tabCoopPill.children.length === 1 ? tabCoopPill.children[0]!.getComponent(Label2D) : null);
 
         // =====================================================================
-        // 5. [ESC] FIXED-SIZE SCROLLABLE PAUSE MENU (Settings, Controls, LAN Co-Op!)
+        // 5. [ESC] FIXED-SIZE SCROLLABLE PAUSE MENU (Graphics, Sound, Input & Controls, LAN Co-Op)
         // =====================================================================
         this.pauseTabButtons.length = 0;
         this.pauseTabShapes.length = 0;
         const pauseTabNodes: Node[] = [];
-        const pauseTabTitles: string[] = ['Settings', 'Controls & Keybinds', 'LAN Co-Op Multiplayer'];
+        const pauseTabTitles: string[] = ['Graphics', 'Sound', 'Input & Controls', 'LAN Co-Op'];
         for (let i: number = 0; i < this.pauseTabKeys.length; i++) {
             const key: string = this.pauseTabKeys[i]!;
             const btnNode = ui.button(pauseTabTitles[i]!, {
-                width: 214,
+                width: 158,
                 height: 36,
                 fontSize: 13,
                 fontWeight: 600,
@@ -539,7 +553,7 @@ export class GameHud extends BehaviourComponent {
             this.pauseTabShapes.push(btnNode.getComponent(Shape2D));
             pauseTabNodes.push(btnNode);
         }
-        const pauseTabRow = ui.row({ gap: 10, justify: 'center', uiLayer: 'hud' }, pauseTabNodes);
+        const pauseTabRow = ui.row({ gap: 8, justify: 'center', uiLayer: 'hud' }, pauseTabNodes);
 
         // --- Pause Tab 1: Settings (Live Mouse Sensitivity, Invert Y, Wheel Sensitivity, Haul Mode!) ---
         const mkStepBtn = (caption: string, onStep: () => void): Node => ui.button(caption, {
@@ -680,11 +694,17 @@ export class GameHud extends BehaviourComponent {
             (): void => {
                 if (this.player !== null) {
                     this.player.mouseOrbitSensitivity = Math.max(0.0010, this.player.mouseOrbitSensitivity - 0.0004);
+                    GameSettingsStore.gameplay.mouseOrbitSensitivity = this.player.mouseOrbitSensitivity;
+                    const s = this.node?.scene?.services ?? null;
+                    if (s !== null) GameSettingsStore.saveGameplay(s);
                 }
             },
             (): void => {
                 if (this.player !== null) {
                     this.player.mouseOrbitSensitivity = Math.min(0.0080, this.player.mouseOrbitSensitivity + 0.0004);
+                    GameSettingsStore.gameplay.mouseOrbitSensitivity = this.player.mouseOrbitSensitivity;
+                    const s = this.node?.scene?.services ?? null;
+                    if (s !== null) GameSettingsStore.saveGameplay(s);
                 }
             },
         );
@@ -695,6 +715,9 @@ export class GameHud extends BehaviourComponent {
             (): void => {
                 if (this.player !== null) {
                     this.player.invertY = !this.player.invertY;
+                    GameSettingsStore.gameplay.invertY = this.player.invertY;
+                    const s = this.node?.scene?.services ?? null;
+                    if (s !== null) GameSettingsStore.saveGameplay(s);
                 }
             },
         );
@@ -705,11 +728,17 @@ export class GameHud extends BehaviourComponent {
             (): void => {
                 if (this.ranchBuild !== null) {
                     this.ranchBuild.wheelSensitivity = Math.max(0.20, this.ranchBuild.wheelSensitivity - 0.10);
+                    GameSettingsStore.gameplay.wheelSensitivity = this.ranchBuild.wheelSensitivity;
+                    const s = this.node?.scene?.services ?? null;
+                    if (s !== null) GameSettingsStore.saveGameplay(s);
                 }
             },
             (): void => {
                 if (this.ranchBuild !== null) {
                     this.ranchBuild.wheelSensitivity = Math.min(1.20, this.ranchBuild.wheelSensitivity + 0.10);
+                    GameSettingsStore.gameplay.wheelSensitivity = this.ranchBuild.wheelSensitivity;
+                    const s = this.node?.scene?.services ?? null;
+                    if (s !== null) GameSettingsStore.saveGameplay(s);
                 }
             },
         );
@@ -721,11 +750,21 @@ export class GameHud extends BehaviourComponent {
                 const fb = this.vehicleManager?.flatbed ?? null;
                 if (fb !== null) {
                     fb.haulMode = fb.haulMode === 'lively' ? 'cozy' : 'lively';
+                    GameSettingsStore.gameplay.defaultHaulMode = fb.haulMode;
+                    const s = this.node?.scene?.services ?? null;
+                    if (s !== null) GameSettingsStore.saveGameplay(s);
                 }
             },
         );
 
-        const pauseSettingsPane = ui.panel(
+        // --- Pause Tab 1: Graphics & Display ---
+        const pauseSceneServices = owner.scene?.services ?? null;
+        const pauseGraphicsChildren: Node[] = [];
+        if (pauseSceneServices !== null) {
+            this.pauseGfxPanel = buildGraphicsSettingsPanel(ui, pauseSceneServices, 644, 'hud');
+            pauseGraphicsChildren.push(this.pauseGfxPanel.root);
+        }
+        const pauseGraphicsPane = ui.panel(
             {
                 width: 644,
                 padding: 0,
@@ -735,73 +774,48 @@ export class GameHud extends BehaviourComponent {
                 color: new Vector4(0, 0, 0, 0),
                 uiLayer: 'hud',
             },
-            [mouseSensRow.row, invertYRow.row, wheelSensRow.row, haulModeRow.row],
+            pauseGraphicsChildren,
         );
 
-        // --- Pause Tab 2: Controls & Keybinds (Tactile Auto-Fit Keycaps!) ---
-        const mkControlCard = (heading: string, accent: Vector4, pairs: readonly (readonly [string, string])[]): Node => {
-            const rows: Node[] = [
-                ui.label(heading, { fontSize: 12, fontWeight: 700, color: accent, uiLayer: 'hud' }),
-            ];
-            for (let i: number = 0; i < pairs.length; i++) {
-                const pair = pairs[i]!;
-                rows.push(ui.keycap(pair[0], pair[1], {
-                    fontSize: 11,
-                    labelFontSize: 12,
-                    color: new Vector4(0.12, 0.16, 0.22, 0.96),
-                    borderColor: subtleBorder,
-                    textColor: textGold,
-                    labelColor: textCream,
-                    uiLayer: 'hud',
-                }));
-            }
-            return ui.panel(
-                {
-                    padding: new Vector4(10, 12, 10, 12),
-                    gap: 6,
-                    direction: 'column',
-                    color: subCardBg,
-                    borderColor: subtleBorder,
-                    borderWidth: 1,
-                    cornerRadius: 8,
-                    highlightColor: bevelHighlight,
-                    uiLayer: 'hud',
-                },
-                rows,
-            );
-        };
+        // --- Pause Tab 2: Sound ---
+        const pauseSoundChildren: Node[] = [];
+        if (pauseSceneServices !== null) {
+            this.pauseSoundPanel = buildSoundSettingsPanel(ui, pauseSceneServices, 644, 'hud');
+            pauseSoundChildren.push(this.pauseSoundPanel.root);
+        }
+        const pauseSoundPane = ui.panel(
+            {
+                width: 644,
+                padding: 0,
+                borderWidth: 0,
+                gap: 10,
+                direction: 'column',
+                color: new Vector4(0, 0, 0, 0),
+                uiLayer: 'hud',
+            },
+            pauseSoundChildren,
+        );
+        pauseSoundPane.visible = false;
 
-        const pauseControlsPane = ui.grid(
-            { columns: 2, gap: 10, width: 644, uiLayer: 'hud' },
+        // --- Pause Tab 3: Input & Controls (Sensitivity + Tactile Keycaps!) ---
+        const pauseControlsPane = ui.panel(
+            {
+                width: 644,
+                padding: 0,
+                borderWidth: 0,
+                gap: 10,
+                direction: 'column',
+                color: new Vector4(0, 0, 0, 0),
+                uiLayer: 'hud',
+            },
             [
-                mkControlCard('ON FOOT WRANGLER', textGold, [
-                    ['WASD', 'Move  •  [Shift] Sprint  •  [Space] Jump'],
-                    ['LMB / RMB', 'Stun Rod Combo  •  Heavy Slam'],
-                    ['Q / G / T', 'Bola Snare  •  Bait Lure  •  Shock Trap'],
-                    ['C / R', 'Dodge Roll  •  Lock-On Target'],
-                    ['E / Tab', 'Interact / Board Rig  •  Hold Stats'],
-                ]),
-                mkControlCard('SAFARI RIG', textTeal, [
-                    ['WASD', 'Drive  •  [Space] Handbrake Drift'],
-                    ['Shift / F', 'Turbo Boost'],
-                    ['H', 'Toggle Flatbed Haul Mode (Cozy / Lively)'],
-                    ['V', 'Switch Seat (Driver / Roof Turret)'],
-                    ['U / E', 'Unload Captured Dino  •  Dismount'],
-                ]),
-                mkControlCard('RANCH BUILD MODE  [B]', textGold, [
-                    ['Hold Q / R', 'Tools Rotary Wheel  •  Variants Wheel'],
-                    ['LMB / Scroll', 'Place Piece  •  Rotate ([F] also rotates)'],
-                    ['G', 'Toggle Snap Mode (45°/90° & Post) / Free'],
-                    ['X / Z', 'Demolish Tool  •  Undo Last Edit'],
-                    ['V', 'Toggle Elevated Drone Overview Cam'],
-                ]),
-                mkControlCard('FIELD PHOTOGRAPHY & MENUS', textTeal, [
-                    ['P', 'Enter / Exit First-Person Photo Mode'],
-                    ['LMB / Space', 'Snap Photo (Auto-Saves & Frames!)'],
-                    ['Scroll / Q E', 'Telephoto Optical Zoom'],
-                    ['J', 'Open Field Bestiary & Photo Album'],
-                    ['Esc', 'Close Mode or Open Pause Menu'],
-                ]),
+                ui.label('CAMERA & INPUT PREFERENCES', { fontSize: 12, fontWeight: 700, color: textTeal, uiLayer: 'hud' }),
+                mouseSensRow.row,
+                invertYRow.row,
+                wheelSensRow.row,
+                haulModeRow.row,
+                ui.label('KEYBINDINGS REFERENCE', { fontSize: 12, fontWeight: 700, color: textGold, uiLayer: 'hud' }),
+                buildControlsReferenceGrid(ui, 644, 'hud'),
             ],
         );
         pauseControlsPane.visible = false;
@@ -947,11 +961,11 @@ export class GameHud extends BehaviourComponent {
                 gap: 10,
                 uiLayer: 'hud',
             },
-            [pauseSettingsPane, pauseControlsPane, pauseCoopPane],
+            [pauseGraphicsPane, pauseSoundPane, pauseControlsPane, pauseCoopPane],
         );
 
-        const resumeFooterBtn = ui.button('Resume Game  [Esc]', {
-            width: 326,
+        const resumeFooterBtn = ui.button('Resume  [Esc]', {
+            width: 214,
             height: 40,
             fontSize: 14,
             fontWeight: 700,
@@ -970,8 +984,8 @@ export class GameHud extends BehaviourComponent {
                 this.setPauseMenuOpen(false);
             },
         });
-        const bestiaryFooterBtn = ui.button('Field Bestiary & Photo Album  [J]', {
-            width: 326,
+        const bestiaryFooterBtn = ui.button('Bestiary & Photos  [J]', {
+            width: 224,
             height: 40,
             fontSize: 13,
             fontWeight: 600,
@@ -990,7 +1004,27 @@ export class GameHud extends BehaviourComponent {
                 this.photoCamera?.setBestiaryOpen(true);
             },
         });
-        const pauseFooterRow = ui.row({ gap: 14, justify: 'center', uiLayer: 'hud' }, [resumeFooterBtn, bestiaryFooterBtn]);
+        const mainMenuFooterBtn = ui.button('Main Menu', {
+            width: 204,
+            height: 40,
+            fontSize: 13,
+            fontWeight: 700,
+            color: new Vector4(0.24, 0.13, 0.14, 0.94),
+            hoverColor: new Vector4(0.38, 0.18, 0.18, 1.0),
+            borderColor: textCoral,
+            hoverBorderColor: textCream,
+            borderWidth: 1.5,
+            cornerRadius: 8,
+            hoverScale: 1.02,
+            transitionDuration: 0.08,
+            highlightColor: bevelHighlight,
+            uiLayer: 'hud',
+            onClick: (): void => {
+                this.setPauseMenuOpen(false);
+                GameFlowController.requestMainMenu(this.node?.scene ?? null);
+            },
+        });
+        const pauseFooterRow = ui.row({ gap: 12, justify: 'center', uiLayer: 'hud' }, [resumeFooterBtn, bestiaryFooterBtn, mainMenuFooterBtn]);
 
         const pauseModal = ui.modal(
             {
@@ -1506,7 +1540,8 @@ export class GameHud extends BehaviourComponent {
         this.tabCargoValueLabel = cargoTile.valLabel;
 
         this.pauseModal = pauseModal;
-        this.pauseSettingsPane = pauseSettingsPane;
+        this.pauseGraphicsPane = pauseGraphicsPane;
+        this.pauseSoundPane = pauseSoundPane;
         this.pauseControlsPane = pauseControlsPane;
         this.pauseCoopPane = pauseCoopPane;
         this.settingMouseSensLabel = mouseSensRow.valLabel;

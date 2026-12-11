@@ -10,20 +10,21 @@ export class InstancedGrassMaterial extends Material {
     public windParams: Vector4 = new Vector4();
     public tipTint: Vector4 = new Vector4();
     private readonly _gateBytes0: ArrayBuffer = new ArrayBuffer(32);
-    private readonly _gateView0: DataView = new DataView(this._gateBytes0);
+    private readonly _gateF32_0: Float32Array = new Float32Array(this._gateBytes0);
+    private readonly _gateUniforms: readonly UniformBinding[] = [
+        { name: "material", data: new Uint8Array(this._gateBytes0) },
+    ];
 
     protected packUniforms(): readonly UniformBinding[] {
-        this._gateView0.setFloat32(0, this.windParams.x, true);
-        this._gateView0.setFloat32(4, this.windParams.y, true);
-        this._gateView0.setFloat32(8, this.windParams.z, true);
-        this._gateView0.setFloat32(12, this.windParams.w, true);
-        this._gateView0.setFloat32(16, this.tipTint.x, true);
-        this._gateView0.setFloat32(20, this.tipTint.y, true);
-        this._gateView0.setFloat32(24, this.tipTint.z, true);
-        this._gateView0.setFloat32(28, this.tipTint.w, true);
-        return [
-            { name: "material", data: new Uint8Array(this._gateBytes0) },
-        ];
+        this._gateF32_0[0] = this.windParams.x;
+        this._gateF32_0[1] = this.windParams.y;
+        this._gateF32_0[2] = this.windParams.z;
+        this._gateF32_0[3] = this.windParams.w;
+        this._gateF32_0[4] = this.tipTint.x;
+        this._gateF32_0[5] = this.tipTint.y;
+        this._gateF32_0[6] = this.tipTint.z;
+        this._gateF32_0[7] = this.tipTint.w;
+        return this._gateUniforms;
     }
 }
 

@@ -13,32 +13,33 @@ export class StylizedFoliageMaterial extends Material {
     public rimAndSss: Vector4 = new Vector4();
     public windParams: Vector4 = new Vector4();
     private readonly _gateBytes0: ArrayBuffer = new ArrayBuffer(80);
-    private readonly _gateView0: DataView = new DataView(this._gateBytes0);
+    private readonly _gateF32_0: Float32Array = new Float32Array(this._gateBytes0);
+    private readonly _gateUniforms: readonly UniformBinding[] = [
+        { name: "material", data: new Uint8Array(this._gateBytes0) },
+    ];
 
     protected packUniforms(): readonly UniformBinding[] {
-        this._gateView0.setFloat32(0, this.barkColor.x, true);
-        this._gateView0.setFloat32(4, this.barkColor.y, true);
-        this._gateView0.setFloat32(8, this.barkColor.z, true);
-        this._gateView0.setFloat32(12, this.barkColor.w, true);
-        this._gateView0.setFloat32(16, this.canopyDeepColor.x, true);
-        this._gateView0.setFloat32(20, this.canopyDeepColor.y, true);
-        this._gateView0.setFloat32(24, this.canopyDeepColor.z, true);
-        this._gateView0.setFloat32(28, this.canopyDeepColor.w, true);
-        this._gateView0.setFloat32(32, this.canopyLitColor.x, true);
-        this._gateView0.setFloat32(36, this.canopyLitColor.y, true);
-        this._gateView0.setFloat32(40, this.canopyLitColor.z, true);
-        this._gateView0.setFloat32(44, this.canopyLitColor.w, true);
-        this._gateView0.setFloat32(48, this.rimAndSss.x, true);
-        this._gateView0.setFloat32(52, this.rimAndSss.y, true);
-        this._gateView0.setFloat32(56, this.rimAndSss.z, true);
-        this._gateView0.setFloat32(60, this.rimAndSss.w, true);
-        this._gateView0.setFloat32(64, this.windParams.x, true);
-        this._gateView0.setFloat32(68, this.windParams.y, true);
-        this._gateView0.setFloat32(72, this.windParams.z, true);
-        this._gateView0.setFloat32(76, this.windParams.w, true);
-        return [
-            { name: "material", data: new Uint8Array(this._gateBytes0) },
-        ];
+        this._gateF32_0[0] = this.barkColor.x;
+        this._gateF32_0[1] = this.barkColor.y;
+        this._gateF32_0[2] = this.barkColor.z;
+        this._gateF32_0[3] = this.barkColor.w;
+        this._gateF32_0[4] = this.canopyDeepColor.x;
+        this._gateF32_0[5] = this.canopyDeepColor.y;
+        this._gateF32_0[6] = this.canopyDeepColor.z;
+        this._gateF32_0[7] = this.canopyDeepColor.w;
+        this._gateF32_0[8] = this.canopyLitColor.x;
+        this._gateF32_0[9] = this.canopyLitColor.y;
+        this._gateF32_0[10] = this.canopyLitColor.z;
+        this._gateF32_0[11] = this.canopyLitColor.w;
+        this._gateF32_0[12] = this.rimAndSss.x;
+        this._gateF32_0[13] = this.rimAndSss.y;
+        this._gateF32_0[14] = this.rimAndSss.z;
+        this._gateF32_0[15] = this.rimAndSss.w;
+        this._gateF32_0[16] = this.windParams.x;
+        this._gateF32_0[17] = this.windParams.y;
+        this._gateF32_0[18] = this.windParams.z;
+        this._gateF32_0[19] = this.windParams.w;
+        return this._gateUniforms;
     }
 }
 

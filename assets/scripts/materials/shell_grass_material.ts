@@ -16,44 +16,45 @@ export class ShellGrassMaterial extends Material {
     public trampleBounds: Vector4 = new Vector4();
     public worldBounds: Vector4 = new Vector4();
     private readonly _gateBytes0: ArrayBuffer = new ArrayBuffer(128);
-    private readonly _gateView0: DataView = new DataView(this._gateBytes0);
+    private readonly _gateF32_0: Float32Array = new Float32Array(this._gateBytes0);
+    private readonly _gateUniforms: readonly UniformBinding[] = [
+        { name: "material", data: new Uint8Array(this._gateBytes0) },
+    ];
 
     protected packUniforms(): readonly UniformBinding[] {
-        this._gateView0.setFloat32(0, this.grassParams.x, true);
-        this._gateView0.setFloat32(4, this.grassParams.y, true);
-        this._gateView0.setFloat32(8, this.grassParams.z, true);
-        this._gateView0.setFloat32(12, this.grassParams.w, true);
-        this._gateView0.setFloat32(16, this.windParams.x, true);
-        this._gateView0.setFloat32(20, this.windParams.y, true);
-        this._gateView0.setFloat32(24, this.windParams.z, true);
-        this._gateView0.setFloat32(28, this.windParams.w, true);
-        this._gateView0.setFloat32(32, this.rootColor.x, true);
-        this._gateView0.setFloat32(36, this.rootColor.y, true);
-        this._gateView0.setFloat32(40, this.rootColor.z, true);
-        this._gateView0.setFloat32(44, this.rootColor.w, true);
-        this._gateView0.setFloat32(48, this.tipColor.x, true);
-        this._gateView0.setFloat32(52, this.tipColor.y, true);
-        this._gateView0.setFloat32(56, this.tipColor.z, true);
-        this._gateView0.setFloat32(60, this.tipColor.w, true);
-        this._gateView0.setFloat32(64, this.dryTipColor.x, true);
-        this._gateView0.setFloat32(68, this.dryTipColor.y, true);
-        this._gateView0.setFloat32(72, this.dryTipColor.z, true);
-        this._gateView0.setFloat32(76, this.dryTipColor.w, true);
-        this._gateView0.setFloat32(80, this.rimColor.x, true);
-        this._gateView0.setFloat32(84, this.rimColor.y, true);
-        this._gateView0.setFloat32(88, this.rimColor.z, true);
-        this._gateView0.setFloat32(92, this.rimColor.w, true);
-        this._gateView0.setFloat32(96, this.trampleBounds.x, true);
-        this._gateView0.setFloat32(100, this.trampleBounds.y, true);
-        this._gateView0.setFloat32(104, this.trampleBounds.z, true);
-        this._gateView0.setFloat32(108, this.trampleBounds.w, true);
-        this._gateView0.setFloat32(112, this.worldBounds.x, true);
-        this._gateView0.setFloat32(116, this.worldBounds.y, true);
-        this._gateView0.setFloat32(120, this.worldBounds.z, true);
-        this._gateView0.setFloat32(124, this.worldBounds.w, true);
-        return [
-            { name: "material", data: new Uint8Array(this._gateBytes0) },
-        ];
+        this._gateF32_0[0] = this.grassParams.x;
+        this._gateF32_0[1] = this.grassParams.y;
+        this._gateF32_0[2] = this.grassParams.z;
+        this._gateF32_0[3] = this.grassParams.w;
+        this._gateF32_0[4] = this.windParams.x;
+        this._gateF32_0[5] = this.windParams.y;
+        this._gateF32_0[6] = this.windParams.z;
+        this._gateF32_0[7] = this.windParams.w;
+        this._gateF32_0[8] = this.rootColor.x;
+        this._gateF32_0[9] = this.rootColor.y;
+        this._gateF32_0[10] = this.rootColor.z;
+        this._gateF32_0[11] = this.rootColor.w;
+        this._gateF32_0[12] = this.tipColor.x;
+        this._gateF32_0[13] = this.tipColor.y;
+        this._gateF32_0[14] = this.tipColor.z;
+        this._gateF32_0[15] = this.tipColor.w;
+        this._gateF32_0[16] = this.dryTipColor.x;
+        this._gateF32_0[17] = this.dryTipColor.y;
+        this._gateF32_0[18] = this.dryTipColor.z;
+        this._gateF32_0[19] = this.dryTipColor.w;
+        this._gateF32_0[20] = this.rimColor.x;
+        this._gateF32_0[21] = this.rimColor.y;
+        this._gateF32_0[22] = this.rimColor.z;
+        this._gateF32_0[23] = this.rimColor.w;
+        this._gateF32_0[24] = this.trampleBounds.x;
+        this._gateF32_0[25] = this.trampleBounds.y;
+        this._gateF32_0[26] = this.trampleBounds.z;
+        this._gateF32_0[27] = this.trampleBounds.w;
+        this._gateF32_0[28] = this.worldBounds.x;
+        this._gateF32_0[29] = this.worldBounds.y;
+        this._gateF32_0[30] = this.worldBounds.z;
+        this._gateF32_0[31] = this.worldBounds.w;
+        return this._gateUniforms;
     }
 }
 

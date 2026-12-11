@@ -12,31 +12,56 @@ import {
     RANCH_WORLD_HALF,
     RANCH_WORLD_SIZE,
 } from './ranch_terrain_data';
+import {
+    SUNLIT_MEADOW_HEIGHTS,
+    SUNLIT_MEADOW_HF_CELL_SIZE,
+    SUNLIT_MEADOW_HF_GRID,
+    SUNLIT_MEADOW_SURFACE_NAMES,
+    SUNLIT_MEADOW_SURFACES,
+    SUNLIT_MEADOW_WING_NAMES,
+    SUNLIT_MEADOW_WINGS,
+    SUNLIT_MEADOW_WORLD_HALF,
+    SUNLIT_MEADOW_WORLD_SIZE,
+} from './sunlit_meadow_terrain_data';
 
 function clamp(v: number, lo: number, hi: number): number {
     return v < lo ? lo : (v > hi ? hi : v);
 }
 
 /**
- * Binds the exact 289x289 (5.56m spacing, 1:1 visual-mesh vertex match!) native binary
- * `HeightfieldCollider3D` (`ranch_heightfield.bin`) on `RanchTerrainRoot`, and provides O(1)
- * exact triangulated height, slope, biome wing, and surface queries for Build Mode,
- * GPU Foliage Scatter, and Dino AI — zero hill collision dips or buried foliage!
+ * Generalized world heightfield & terrain-metadata provider supporting BOTH
+ * Ranch Valley (`ranch.node`) and Expedition Destination 1 (`main.node` / `sunlit_meadow`).
+ * Binds each scene's 289x289 native GTHF binary heightfield and provides O(1)
+ * exact height, slope, wing/zone, and surface queries for Build Mode, Grass/Wildflowers, and AI!
  */
 @serializable()
 export class RanchTerrainPhysics extends BehaviourComponent {
-    @property({ group: 'Terrain', tooltip: 'Native HeightfieldCollider3D sibling backed by ranch_heightfield.bin.' })
+    @property({ group: 'Terrain', tooltip: 'Native HeightfieldCollider3D sibling backed by GTHF .bin.' })
     public heightfield: HeightfieldCollider3D | null = null;
 
+    @property({ group: 'Terrain', options: ['ranch', 'sunlit_meadow'], tooltip: 'Active world metadata dataset.' })
+    public worldId: string = 'ranch';
+
     @skipSerialize() public static activeHeightfield: HeightfieldCollider3D | null = null;
+    @skipSerialize() public static activeWorldId: string = 'ranch';
     @skipSerialize() public static binaryReady: boolean = false;
     @skipSerialize() private populated: boolean = false;
+
+    public static hasActiveTerrain(): boolean {
+        const liveHf = RanchTerrainPhysics.activeHeightfield;
+        return liveHf !== null && !liveHf.destroyed;
+    }
 
     public static isBinaryHeightfieldReady(): boolean {
         const liveHf = RanchTerrainPhysics.activeHeightfield;
         if (liveHf === null || liveHf.destroyed || !RanchTerrainPhysics.binaryReady) return false;
         const data = liveHf.heightfieldData;
         return data !== null && data.rows >= 64 && (data.maxHeight - data.minHeight) > 0.5;
+    }
+
+    public static sampleHeightOrZero(x: number, z: number): number {
+        if (!RanchTerrainPhysics.hasActiveTerrain()) return 0.0;
+        return RanchTerrainPhysics.sampleHeight(x, z);
     }
 
     public static sampleHeight(x: number, z: number): number {
@@ -47,19 +72,23 @@ export class RanchTerrainPhysics extends BehaviourComponent {
                 return data.sampleHeight(x, z);
             }
         }
-        const n: number = RANCH_HF_GRID;
-        const fx: number = clamp(((x + RANCH_WORLD_HALF) / RANCH_WORLD_SIZE) * (n - 1), 0.0, n - 1.0001);
-        const fz: number = clamp(((z + RANCH_WORLD_HALF) / RANCH_WORLD_SIZE) * (n - 1), 0.0, n - 1.0001);
+        const isExp: boolean = RanchTerrainPhysics.activeWorldId === 'sunlit_meadow';
+        const n: number = isExp ? SUNLIT_MEADOW_HF_GRID : RANCH_HF_GRID;
+        const half: number = isExp ? SUNLIT_MEADOW_WORLD_HALF : RANCH_WORLD_HALF;
+        const size: number = isExp ? SUNLIT_MEADOW_WORLD_SIZE : RANCH_WORLD_SIZE;
+        const heights: readonly number[] = isExp ? SUNLIT_MEADOW_HEIGHTS : RANCH_HEIGHTS;
+        const fx: number = clamp(((x + half) / size) * (n - 1), 0.0, n - 1.0001);
+        const fz: number = clamp(((z + half) / size) * (n - 1), 0.0, n - 1.0001);
         const ix: number = Math.floor(fx);
         const iz: number = Math.floor(fz);
         const u: number = fx - ix;
         const v: number = fz - iz;
         const row0: number = iz * n + ix;
         const row1: number = (iz + 1) * n + ix;
-        const h00: number = RANCH_HEIGHTS[row0] ?? 0.0;
-        const h10: number = RANCH_HEIGHTS[row0 + 1] ?? h00;
-        const h01: number = RANCH_HEIGHTS[row1] ?? h00;
-        const h11: number = RANCH_HEIGHTS[row1 + 1] ?? h00;
+        const h00: number = heights[row0] ?? 0.0;
+        const h10: number = heights[row0 + 1] ?? h00;
+        const h01: number = heights[row1] ?? h00;
+        const h11: number = heights[row1 + 1] ?? h00;
         if (u >= v) {
             return h00 + (h10 - h00) * u + (h11 - h10) * v;
         }
@@ -78,41 +107,80 @@ export class RanchTerrainPhysics extends BehaviourComponent {
     }
 
     public static sampleWingCode(x: number, z: number): number {
-        const n: number = RANCH_HF_GRID;
-        const ix: number = clamp(Math.round(((x + RANCH_WORLD_HALF) / RANCH_WORLD_SIZE) * (n - 1)), 0, n - 1);
-        const iz: number = clamp(Math.round(((z + RANCH_WORLD_HALF) / RANCH_WORLD_SIZE) * (n - 1)), 0, n - 1);
-        return RANCH_WINGS[iz * n + ix] ?? 0;
+        const isExp: boolean = RanchTerrainPhysics.activeWorldId === 'sunlit_meadow';
+        const n: number = isExp ? SUNLIT_MEADOW_HF_GRID : RANCH_HF_GRID;
+        const half: number = isExp ? SUNLIT_MEADOW_WORLD_HALF : RANCH_WORLD_HALF;
+        const size: number = isExp ? SUNLIT_MEADOW_WORLD_SIZE : RANCH_WORLD_SIZE;
+        const wings: readonly number[] = isExp ? SUNLIT_MEADOW_WINGS : RANCH_WINGS;
+        const ix: number = clamp(Math.round(((x + half) / size) * (n - 1)), 0, n - 1);
+        const iz: number = clamp(Math.round(((z + half) / size) * (n - 1)), 0, n - 1);
+        return wings[iz * n + ix] ?? 0;
     }
 
     public static sampleWing(x: number, z: number): string {
-        return RANCH_WING_NAMES[RanchTerrainPhysics.sampleWingCode(x, z)] ?? 'homestead';
+        const names: readonly string[] = RanchTerrainPhysics.activeWorldId === 'sunlit_meadow'
+            ? SUNLIT_MEADOW_WING_NAMES
+            : RANCH_WING_NAMES;
+        return names[RanchTerrainPhysics.sampleWingCode(x, z)] ?? 'homestead';
     }
 
     public static sampleSurfaceCode(x: number, z: number): number {
-        const n: number = RANCH_HF_GRID;
-        const ix: number = clamp(Math.round(((x + RANCH_WORLD_HALF) / RANCH_WORLD_SIZE) * (n - 1)), 0, n - 1);
-        const iz: number = clamp(Math.round(((z + RANCH_WORLD_HALF) / RANCH_WORLD_SIZE) * (n - 1)), 0, n - 1);
-        return RANCH_SURFACES[iz * n + ix] ?? 0;
+        const isExp: boolean = RanchTerrainPhysics.activeWorldId === 'sunlit_meadow';
+        const n: number = isExp ? SUNLIT_MEADOW_HF_GRID : RANCH_HF_GRID;
+        const half: number = isExp ? SUNLIT_MEADOW_WORLD_HALF : RANCH_WORLD_HALF;
+        const size: number = isExp ? SUNLIT_MEADOW_WORLD_SIZE : RANCH_WORLD_SIZE;
+        const surfs: readonly number[] = isExp ? SUNLIT_MEADOW_SURFACES : RANCH_SURFACES;
+        const ix: number = clamp(Math.round(((x + half) / size) * (n - 1)), 0, n - 1);
+        const iz: number = clamp(Math.round(((z + half) / size) * (n - 1)), 0, n - 1);
+        return surfs[iz * n + ix] ?? 0;
     }
 
     public static sampleSurface(x: number, z: number): string {
-        return RANCH_SURFACE_NAMES[RanchTerrainPhysics.sampleSurfaceCode(x, z)] ?? 'grass';
+        const names: readonly string[] = RanchTerrainPhysics.activeWorldId === 'sunlit_meadow'
+            ? SUNLIT_MEADOW_SURFACE_NAMES
+            : RANCH_SURFACE_NAMES;
+        return names[RanchTerrainPhysics.sampleSurfaceCode(x, z)] ?? 'grass';
+    }
+
+    public static isWaterSurface(x: number, z: number): boolean {
+        return RanchTerrainPhysics.sampleSurfaceCode(x, z) === 3;
+    }
+
+    /**
+     * Checks whether (x, z) is on water or within `padMeters` of a water cell on the 12.5m surface table,
+     * keeping AI herds cleanly on dry meadow banks instead of wading onto shallow pond surfaces.
+     */
+    public static isNearWater(x: number, z: number, padMeters: number = 6.5): boolean {
+        if (RanchTerrainPhysics.sampleSurfaceCode(x, z) === 3) return true;
+        if (padMeters <= 0.1) return false;
+        if (RanchTerrainPhysics.sampleSurfaceCode(x + padMeters, z) === 3) return true;
+        if (RanchTerrainPhysics.sampleSurfaceCode(x - padMeters, z) === 3) return true;
+        if (RanchTerrainPhysics.sampleSurfaceCode(x, z + padMeters) === 3) return true;
+        if (RanchTerrainPhysics.sampleSurfaceCode(x, z - padMeters) === 3) return true;
+        const d: number = padMeters * 0.72;
+        if (RanchTerrainPhysics.sampleSurfaceCode(x + d, z + d) === 3) return true;
+        if (RanchTerrainPhysics.sampleSurfaceCode(x - d, z + d) === 3) return true;
+        if (RanchTerrainPhysics.sampleSurfaceCode(x + d, z - d) === 3) return true;
+        if (RanchTerrainPhysics.sampleSurfaceCode(x - d, z - d) === 3) return true;
+        return false;
     }
 
     public override awake(): void {
+        RanchTerrainPhysics.activeWorldId = this.worldId;
         RanchTerrainPhysics.binaryReady = false;
         this.populated = false;
         this.populateHeightfield();
     }
 
     public override onEnable(): void {
+        RanchTerrainPhysics.activeWorldId = this.worldId;
         this.populateHeightfield();
     }
 
     public override onEditorPreview(): void {
+        RanchTerrainPhysics.activeWorldId = this.worldId;
         this.populated = false;
         this.populateHeightfield();
-        // Phase 1 prepareEditorPreview() already finished loading HeightfieldCollider3D.dataAsset!
         if (this.heightfield !== null && this.heightfield.dataAsset.length > 0) {
             RanchTerrainPhysics.binaryReady = true;
         }
@@ -140,8 +208,8 @@ export class RanchTerrainPhysics extends BehaviourComponent {
         }
         if (hf === null) return;
         RanchTerrainPhysics.activeHeightfield = hf;
+        RanchTerrainPhysics.activeWorldId = this.worldId;
 
-        // If backed by native 289x289 `ranch_heightfield.bin` dataAsset, await dataReady() cleanly!
         if (hf.dataAsset.length > 0) {
             if (!this.populated) {
                 this.populated = true;
@@ -150,12 +218,16 @@ export class RanchTerrainPhysics extends BehaviourComponent {
             return;
         }
         if (this.populated) return;
-        const count: number = RANCH_HF_GRID * RANCH_HF_GRID;
+        const isExp: boolean = this.worldId === 'sunlit_meadow';
+        const grid: number = isExp ? SUNLIT_MEADOW_HF_GRID : RANCH_HF_GRID;
+        const cell: number = isExp ? SUNLIT_MEADOW_HF_CELL_SIZE : RANCH_HF_CELL_SIZE;
+        const heights: readonly number[] = isExp ? SUNLIT_MEADOW_HEIGHTS : RANCH_HEIGHTS;
+        const count: number = grid * grid;
         const buf = new Float32Array(count);
         for (let i: number = 0; i < count; i++) {
-            buf[i] = RANCH_HEIGHTS[i] ?? 0.0;
+            buf[i] = heights[i] ?? 0.0;
         }
-        hf.setHeights(RANCH_HF_GRID, RANCH_HF_GRID, RANCH_HF_CELL_SIZE, RANCH_HF_CELL_SIZE, buf, true);
+        hf.setHeights(grid, grid, cell, cell, buf, true);
         RanchTerrainPhysics.binaryReady = true;
         this.populated = true;
     }

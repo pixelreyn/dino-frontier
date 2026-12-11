@@ -1,14 +1,19 @@
 import { BehaviourComponent } from '@engine/component/behaviour_component';
+import { Vector3 } from '@engine/math/Vector3';
 import { property, serializable, skipSerialize } from '@engine/metadata/fields';
 import type { Node } from '@engine/node/node';
+import { getWorldPos } from '../dino_snapshot';
 import { CoopNetworkManager } from '../net/coop_network_manager';
 import { FieldPhotoCamera } from '../photo/field_photo_camera';
+import { ProceduralDinoMesh } from '../procedural_dino_mesh';
 import { RanchBuildSystem } from '../ranch/ranch_build_system';
 import { RanchSanctuaryManager } from '../ranch/ranch_sanctuary_manager';
+import { GameSettingsStore } from '../settings/game_settings_store';
 import { ActionRecorder } from './action_recorder';
 import { DinoManager } from './dino_manager';
 import { GameHud } from './game_hud';
 import { PlayerManager } from './player_manager';
+import { SCENE_EXPEDITION_MEADOW, SCENE_RANCH } from './scene_paths';
 import { VehicleManager } from './vehicle_manager';
 import { WorldManager } from './world_manager';
 
@@ -39,6 +44,7 @@ export class GameManager extends BehaviourComponent {
 
     @skipSerialize() private initialized: boolean = false;
     @skipSerialize() private isRanchScene: boolean = false;
+    @skipSerialize() private readonly viewerPosScratch: Vector3 = new Vector3();
 
     public override start(): void {
         if (this.initialized) return;
@@ -110,7 +116,24 @@ export class GameManager extends BehaviourComponent {
             sanctuary.photoCamera = photoCamera;
         }
 
-        // Milestone 4 Direct-Host LAN Co-Op Manager (persists seamlessly across ranch.node <-> main.node!)
+        // Hydrate saved Graphics & Gameplay settings even when launched standalone (without main.node)!
+        void GameSettingsStore.hydrateAll(scene.services).then(() => {
+            if (this.node === null || this.node.destroyed) return;
+            const gp = GameSettingsStore.gameplay;
+            if (player !== null) {
+                player.mouseOrbitSensitivity = gp.mouseOrbitSensitivity;
+                player.invertY = gp.invertY;
+            }
+            if (ranchBuild !== null) {
+                ranchBuild.wheelSensitivity = gp.wheelSensitivity;
+            }
+            const fb = this.vehicleManager?.flatbed ?? null;
+            if (fb !== null) {
+                fb.haulMode = gp.defaultHaulMode;
+            }
+        });
+
+        // Milestone 4 Direct-Host LAN Co-Op Manager (persists seamlessly across ranch.node <-> sunlit_meadow.node!)
         let coopNet = root.getComponent(CoopNetworkManager);
         if (coopNet === null) {
             coopNet = root.addComponent(new CoopNetworkManager());
@@ -123,7 +146,7 @@ export class GameManager extends BehaviourComponent {
         coopNet.ranchBuild = ranchBuild;
         coopNet.sanctuary = sanctuary;
         coopNet.photoCamera = photoCamera;
-        coopNet.currentScenePath = this.isRanchScene ? 'assets/scenes/ranch.node' : 'assets/scenes/main.node';
+        coopNet.currentScenePath = this.isRanchScene ? SCENE_RANCH : SCENE_EXPEDITION_MEADOW;
         coopNet.bindPlayerCallbacks();
         if (sanctuary !== null) {
             sanctuary.coopNet = coopNet;
@@ -152,6 +175,18 @@ export class GameManager extends BehaviourComponent {
     }
 
     public override update(_dt: number): void {
+        // Publish active camera position & horizontal forward once per frame for ProceduralDinoMesh & AI distance LOD!
+        ProceduralDinoMesh.tickFrame();
+        const camNode = this.playerManager?.mainCamera?.node ?? null;
+        if (camNode !== null && !camNode.destroyed) {
+            const cp = getWorldPos(camNode, this.viewerPosScratch);
+            const rot = camNode.rotation;
+            // Gate LH +Z forward rotated by root MainCamera quaternion: (2*(xz + wy), 1 - 2*(xx + yy))
+            const fx: number = 2.0 * (rot.x * rot.z + rot.w * rot.y);
+            const fz: number = 1.0 - 2.0 * (rot.x * rot.x + rot.y * rot.y);
+            const fl: number = Math.sqrt(fx * fx + fz * fz);
+            ProceduralDinoMesh.setViewer(cp.x, cp.z, fl > 1e-4 ? fx / fl : 0.0, fl > 1e-4 ? fz / fl : 1.0);
+        }
         this.actionRecorder?.sampleHotkeys();
         if (!this.isRanchScene && this.worldManager !== null) {
             this.worldManager.stepExpeditionReturnPad(

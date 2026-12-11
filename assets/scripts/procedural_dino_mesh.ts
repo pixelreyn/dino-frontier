@@ -4,9 +4,18 @@ import { Vector3 } from '@engine/math/Vector3';
 import { property, serializable, skipSerialize } from '@engine/metadata/fields';
 import { CreatureSnapshot } from './dino_snapshot';
 
-const AXIS_X: Vector3 = new Vector3(1.0, 0.0, 0.0);
-const AXIS_Y: Vector3 = new Vector3(0.0, 1.0, 0.0);
-const AXIS_Z: Vector3 = new Vector3(0.0, 0.0, 1.0);
+const HIND_L_UPPER: string = 'hind.L.upper';
+const HIND_L_LOWER: string = 'hind.L.lower';
+const HIND_L_FOOT: string  = 'hind.L.foot';
+const HIND_R_UPPER: string = 'hind.R.upper';
+const HIND_R_LOWER: string = 'hind.R.lower';
+const HIND_R_FOOT: string  = 'hind.R.foot';
+const FORE_L_UPPER: string = 'fore.L.upper';
+const FORE_L_LOWER: string = 'fore.L.lower';
+const FORE_L_FOOT: string  = 'fore.L.foot';
+const FORE_R_UPPER: string = 'fore.R.upper';
+const FORE_R_LOWER: string = 'fore.R.lower';
+const FORE_R_FOOT: string  = 'fore.R.foot';
 
 function clamp(v: number, lo: number, hi: number): number {
     return v < lo ? lo : (v > hi ? hi : v);
@@ -39,7 +48,29 @@ export class ProceduralDinoMesh extends AnimatedMesh3D {
 
     @skipSerialize() public readonly snapshot: CreatureSnapshot = new CreatureSnapshot();
 
+    // Shared active-camera viewer state updated once per frame by GameManager for distance/frustum animation LOD!
+    @skipSerialize() public static viewerX: number = 0.0;
+    @skipSerialize() public static viewerZ: number = 0.0;
+    @skipSerialize() public static viewerFwdX: number = 0.0;
+    @skipSerialize() public static viewerFwdZ: number = 1.0;
+    @skipSerialize() public static hasViewer: boolean = false;
+    @skipSerialize() public static frameIndex: number = 0;
+
+    public static setViewer(x: number, z: number, fwdX: number, fwdZ: number): void {
+        ProceduralDinoMesh.viewerX = x;
+        ProceduralDinoMesh.viewerZ = z;
+        ProceduralDinoMesh.viewerFwdX = fwdX;
+        ProceduralDinoMesh.viewerFwdZ = fwdZ;
+        ProceduralDinoMesh.hasViewer = true;
+    }
+
+    public static tickFrame(): void {
+        ProceduralDinoMesh.frameIndex = (ProceduralDinoMesh.frameIndex + 1) & 0x7fffffff;
+    }
+
     private bonesDiscovered: boolean = false;
+    private hasInitialPose: boolean = false;
+    private skippedDt: number = 0.0;
     private spineBones: string[] = [];
     private neckBones: string[] = [];
     private tailBones: string[] = [];
@@ -64,8 +95,52 @@ export class ProceduralDinoMesh extends AnimatedMesh3D {
     private readonly qC: Quaternion = new Quaternion();
     private readonly vPos: Vector3 = new Vector3();
 
-    public override onPostAnimate(deltaTime: number): void {
+    public override update(deltaTime: number): void {
         const dt: number = Number.isFinite(deltaTime) && deltaTime > 0.0 ? (deltaTime < 0.1 ? deltaTime : 0.1) : 1.0 / 60.0;
+        if (!this.bonesDiscovered) {
+            this.discoverBones();
+            if (!this.bonesDiscovered) return;
+        }
+        // Always synthesize at least one posed frame on startup so distant silhouettes never freeze in bind pose.
+        if (this.hasInitialPose && ProceduralDinoMesh.hasViewer) {
+            const snap = this.snapshot;
+            const dx: number = snap.posX - ProceduralDinoMesh.viewerX;
+            const dz: number = snap.posZ - ProceduralDinoMesh.viewerZ;
+            const dSq: number = dx * dx + dz * dz;
+            // Dot with camera forward to detect dinos cleanly behind the camera (> 28m away)
+            const behindCam: boolean = dSq > 784.0
+                && (dx * ProceduralDinoMesh.viewerFwdX + dz * ProceduralDinoMesh.viewerFwdZ) < -0.25 * Math.sqrt(dSq);
+
+            // Very far (>280m) or far behind camera (>110m): skip bone updates completely (0 sin/cos, 0 GPU skin upload!)
+            if (dSq >= 78400.0 || (behindCam && dSq >= 12100.0)) {
+                this.skippedDt = Math.min(0.25, this.skippedDt + dt);
+                return;
+            }
+            const slot: number = snap.netId & 0xFF;
+            const frame: number = ProceduralDinoMesh.frameIndex;
+            // Far (165m..280m) or mid behind camera (55m..110m): throttle to ~5 Hz (every 12th frame staggered by netId)
+            if (dSq >= 27225.0 || (behindCam && dSq >= 3025.0)) {
+                if (((frame + slot) % 12) !== 0 && this.skippedDt < 0.20) {
+                    this.skippedDt += dt;
+                    return;
+                }
+            } else if (dSq >= 7225.0) {
+                // Mid-range (85m..165m): throttle to ~15 Hz (every 4th frame staggered by netId)
+                if (((frame + slot) & 3) !== 0 && this.skippedDt < 0.068) {
+                    this.skippedDt += dt;
+                    return;
+                }
+            }
+        }
+        const effDt: number = Math.min(0.25, dt + this.skippedDt);
+        this.skippedDt = 0.0;
+        this.hasInitialPose = true;
+        // ProceduralDinoMesh drives all bones via procedural overrides; skip redundant clip-player advance & pose directly!
+        this.onPostAnimate(effDt);
+    }
+
+    public override onPostAnimate(deltaTime: number): void {
+        const dt: number = Number.isFinite(deltaTime) && deltaTime > 0.0 ? (deltaTime < 0.25 ? deltaTime : 0.25) : 1.0 / 60.0;
         if (!this.bonesDiscovered) {
             this.discoverBones();
             if (!this.bonesDiscovered) return;
@@ -132,11 +207,20 @@ export class ProceduralDinoMesh extends AnimatedMesh3D {
         }
         this.smoothedLookYaw += (targetLookYaw - this.smoothedLookYaw) * (1.0 - Math.exp(-7.0 * dt));
 
+        // Hoist shared gait & breath trig once per tick (eliminates ~15 redundant sin/cos FFI calls per active dino!)
+        const sinGait: number = Math.sin(this.gaitPhase);
+        const cosGait: number = Math.cos(this.gaitPhase);
+        const sinGait2: number = 2.0 * sinGait * cosGait;
+        const cosGait2: number = cosGait * cosGait - sinGait * sinGait;
+        const sinBreath: number = Math.sin(this.breathPhase);
+        const cosBreath: number = Math.cos(this.breathPhase);
+        const sinAttackPi: number = (isBite || isJump) ? Math.sin(ap * Math.PI) : 0.0;
+
         // 1. Hips vertical bounce, stride pitch/roll/counter-yaw, and faint collapse
         if (this.hasHips) {
             // Double-frequency vertical bounce: drops slightly at mid-stance (cos(2*phase) > 0), springs up at push-off!
-            const bounce: number = -Math.cos(this.gaitPhase * 2.0) * this.bobAmplitude * moveFrac * (1.0 + sprintFrac * 0.45);
-            const breathBob: number = Math.sin(this.breathPhase) * 0.014;
+            const bounce: number = -cosGait2 * this.bobAmplitude * moveFrac * (1.0 + sprintFrac * 0.45);
+            const breathBob: number = sinBreath * 0.014;
             const collapseY: number = -this.hipsRestPos.y * (0.62 - wakeP * 0.14) * this.faintBlend;
             let crouchY: number = 0.0;
             if (st === 'charge_windup' || st === 'pounce_windup') crouchY = -0.18 * (this.chargeBlend + this.warnBlend);
@@ -155,56 +239,57 @@ export class ProceduralDinoMesh extends AnimatedMesh3D {
             else if (isClaw) { atkHipPitch = -0.18 + 0.42 * ap; atkHipYaw = 0.35 - 0.95 * ap; }
             else if (isJumpWind) { atkHipPitch = 0.26 * ap; }
             else if (isJump) { atkHipPitch = -0.25 + 0.45 * ap; }
-            else if (isBite) { atkHipPitch = 0.24 * Math.sin(ap * Math.PI); }
+            else if (isBite) { atkHipPitch = 0.24 * sinAttackPi; }
 
-            const hipPitch: number = Math.sin(this.gaitPhase * 2.0) * (this.isQuadruped ? 0.05 : 0.075) * moveFrac
+            const hipPitch: number = sinGait2 * (this.isQuadruped ? 0.05 : 0.075) * moveFrac
                 + sprintLean + this.grazeBlend * (this.isQuadruped ? 0.16 : 0.48) + this.chargeBlend * 0.10 + atkHipPitch - recoil * 0.28 + stirWave * 0.14;
-            const hipRoll: number = Math.sin(this.gaitPhase) * (this.isQuadruped ? 0.085 : 0.070) * moveFrac
+            const hipRoll: number = sinGait * (this.isQuadruped ? 0.085 : 0.070) * moveFrac
                 + snareShake * 0.65 + (1.25 - wakeP * 0.26 + stirWave * 0.16) * this.faintBlend;
-            const hipYaw: number = Math.sin(this.gaitPhase) * (this.isQuadruped ? 0.065 : 0.085) * moveFrac + snareShake + stirWave * 0.18 + atkHipYaw;
+            const hipYaw: number = sinGait * (this.isQuadruped ? 0.065 : 0.085) * moveFrac + snareShake + stirWave * 0.18 + atkHipYaw;
             this.composeEuler(hipPitch, hipYaw, hipRoll, this.qA);
             this.setBoneRotation('hips', this.qA);
         }
 
         // 2. Spine breathing, counter-twist & forward lunge / grazing flex / hit flinch
-        for (let i: number = 0; i < this.spineBones.length; i++) {
+        const spineCount: number = this.spineBones.length;
+        const spineBreathAmp: number = 0.02 + fatigue * 0.025;
+        const spineStrideAmp: number = (this.isQuadruped ? 0.04 : 0.055) * moveFrac;
+        const spineBasePitch: number = this.grazeBlend * (this.isQuadruped ? 0.18 : 0.28)
+            + this.chargeBlend * 0.08 + recoverDroop * 0.25 - this.warnBlend * 0.08 - recoil * 0.24;
+        const spineYaw: number = this.smoothedTurnSway * 0.22 - sinGait * (this.isQuadruped ? 0.08 : 0.06) * moveFrac - snareShake * 0.5;
+        for (let i: number = 0; i < spineCount; i++) {
             const bName = this.spineBones[i]!;
-            const pitch: number = Math.sin(this.breathPhase + i * 0.5) * (0.02 + fatigue * 0.025)
-                + Math.cos(this.gaitPhase * 2.0 - i * 0.5) * (this.isQuadruped ? 0.04 : 0.055) * moveFrac
-                + this.grazeBlend * (this.isQuadruped ? 0.18 : 0.28)
-                + this.chargeBlend * 0.08
-                + recoverDroop * 0.25
-                - this.warnBlend * 0.08
-                - recoil * 0.24;
-            // Counter-rotate spine against hip yaw for fluid natural stride!
-            const yaw: number = this.smoothedTurnSway * 0.22 - Math.sin(this.gaitPhase) * (this.isQuadruped ? 0.08 : 0.06) * moveFrac - snareShake * 0.5;
-            this.composeEuler(pitch, yaw, 0.0, this.qA);
+            const pitch: number = (i === 0 ? sinBreath : (sinBreath * 0.8776 + cosBreath * 0.4794)) * spineBreathAmp
+                + (i === 0 ? cosGait2 : (cosGait2 * 0.8776 + sinGait2 * 0.4794)) * spineStrideAmp
+                + spineBasePitch;
+            this.composeEuler(pitch, spineYaw, 0.0, this.qA);
             this.setBoneRotation(bName, this.qA);
         }
 
         // 3. Neck chain: deep drinking/grazing dip, stabilized stride bob, look-at tracking, fatigue droop, and warning rear-up
         const neckCount: number = this.neckBones.length;
+        const neckFrac: number = 1.0 / (neckCount > 0 ? neckCount : 1);
+        const neckNibbleBase: number = this.grazeBlend > 0.02 ? (this.grazeBlend * Math.sin(this.breathPhase * 2.4) * 0.09) : 0.0;
+        const neckStrideBob: number = (sinGait2 * 0.8253 - cosGait2 * 0.5646) * (this.isQuadruped ? 0.06 : 0.09) * moveFrac * neckFrac;
+        const neckCommonPitch: number = this.grazeBlend * (this.isQuadruped ? 0.72 : 1.18) * neckFrac
+            + neckStrideBob
+            + moveFrac * (this.isQuadruped ? 0.10 : 0.18) * neckFrac
+            - this.warnBlend * 0.22 * neckFrac
+            + this.chargeBlend * 0.34 * neckFrac
+            + (fatigue * 0.22 + recoverDroop * 0.45) * neckFrac
+            + (isBiteWind ? (-0.52 * ap * neckFrac) : (isBite ? (0.68 * sinAttackPi * neckFrac) : 0.0))
+            - recoil * 0.42 * neckFrac - wakeP * 0.35 * neckFrac + stirWave * 0.28 * neckFrac;
+        const neckYaw: number = this.smoothedLookYaw * 0.55 * neckFrac + this.smoothedTurnSway * 0.25 * neckFrac + snareShake * 0.8 * neckFrac + stirWave * 0.45 * neckFrac;
         for (let i: number = 0; i < neckCount; i++) {
             const bName = this.neckBones[i]!;
-            const frac: number = 1.0 / (neckCount > 0 ? neckCount : 1);
-            const grazeDip: number = this.grazeBlend * (this.isQuadruped ? 0.72 : 1.18) * frac;
-            const grazeNibble: number = this.grazeBlend * Math.sin(this.breathPhase * 2.4 + i * 0.4) * 0.09;
-            const strideBob: number = Math.sin(this.gaitPhase * 2.0 - 0.6) * (this.isQuadruped ? 0.06 : 0.09) * moveFrac * frac;
-            const runLean: number = moveFrac * (this.isQuadruped ? 0.10 : 0.18) * frac;
-            const warnLift: number = -this.warnBlend * 0.22 * frac;
-            const chargeLower: number = this.chargeBlend * 0.34 * frac;
-            const fatigueDroop: number = (fatigue * 0.22 + recoverDroop * 0.45) * frac;
-            const biteNeck: number = isBiteWind ? (-0.52 * ap * frac) : (isBite ? (0.68 * Math.sin(ap * Math.PI) * frac) : 0.0);
-            const pitch: number = grazeDip + grazeNibble + strideBob + runLean + warnLift + chargeLower + fatigueDroop + biteNeck - recoil * 0.42 * frac - wakeP * 0.35 * frac + stirWave * 0.28 * frac;
-            const yaw: number = this.smoothedLookYaw * 0.55 * frac + this.smoothedTurnSway * 0.25 * frac + snareShake * 0.8 * frac + stirWave * 0.45 * frac;
-            this.composeEuler(pitch, yaw, 0.0, this.qA);
+            this.composeEuler(neckCommonPitch + neckNibbleBase * (1.0 - i * 0.15), neckYaw, 0.0, this.qA);
             this.setBoneRotation(bName, this.qA);
         }
 
         // 4. Head look-at + jaw roar/bark/nibble/hit flinch
         if (this.hasHead) {
-            const headPitch: number = Math.sin(this.breathPhase) * 0.025
-                - Math.sin(this.gaitPhase * 2.0 - 0.4) * 0.05 * moveFrac
+            const headPitch: number = sinBreath * 0.025
+                - (sinGait2 * 0.9211 - cosGait2 * 0.3894) * 0.05 * moveFrac
                 + this.grazeBlend * (this.isQuadruped ? 0.26 : 0.32)
                 - this.warnBlend * 0.12
                 + this.chargeBlend * 0.18
@@ -216,37 +301,59 @@ export class ProceduralDinoMesh extends AnimatedMesh3D {
             this.setBoneRotation('head', this.qA);
         }
         if (this.hasJaw) {
-            let jawOpen: number = 0.04 + Math.max(0.0, Math.sin(this.breathPhase)) * 0.04 * (0.3 + fatigue + recoverDroop);
+            let jawOpen: number = 0.04 + Math.max(0.0, sinBreath) * 0.04 * (0.3 + fatigue + recoverDroop);
             if (this.warnBlend > 0.1) jawOpen += this.warnBlend * (0.30 + 0.10 * Math.sin(this.breathPhase * 3.0));
             if (this.grazeBlend > 0.1) jawOpen += this.grazeBlend * Math.abs(Math.sin(this.breathPhase * 3.2)) * 0.16;
             if (st === 'flank' || st === 'pounce' || isJump || isClaw) jawOpen += 0.24;
             if (isBiteWind) jawOpen = 0.62 * ap;
-            else if (isBite) jawOpen = Math.max(0.02, 0.62 * (1.0 - Math.sin(ap * Math.PI))); // crisp snapping chomp!
+            else if (isBite) jawOpen = Math.max(0.02, 0.62 * (1.0 - sinAttackPi));
             if (recoil > 0.05) jawOpen += recoil * 0.45;
             if (snap.snared) jawOpen += 0.24;
-            this.qA.setFromAxisAngle(AXIS_X, jawOpen);
+            this.setAxisX(jawOpen, this.qA);
             this.setBoneRotation('jaw', this.qA);
         }
 
         // 5. Crest secondary motion (feather plume / frill flutter)
-        for (let i: number = 0; i < this.crestBones.length; i++) {
-            const bName = this.crestBones[i]!;
-            const pitch: number = -0.06 * moveFrac - this.warnBlend * 0.18 + Math.sin(this.gaitPhase * 2.0) * 0.06 * moveFrac;
-            this.composeEuler(pitch, -this.smoothedTurnSway * 0.35, 0.0, this.qA);
-            this.setBoneRotation(bName, this.qA);
+        if (this.crestBones.length > 0) {
+            const crestPitch: number = -0.06 * moveFrac - this.warnBlend * 0.18 + sinGait2 * 0.06 * moveFrac;
+            const crestYaw: number = -this.smoothedTurnSway * 0.35;
+            this.composeEuler(crestPitch, crestYaw, 0.0, this.qA);
+            for (let i: number = 0; i < this.crestBones.length; i++) {
+                this.setBoneRotation(this.crestBones[i]!, this.qA);
+            }
         }
 
-        // 6. Phase-delayed counterbalancing tail wave + turn inertia
-        for (let i: number = 0; i < this.tailBones.length; i++) {
-            const bName = this.tailBones[i]!;
-            const phaseOffset: number = i * 0.65;
-            const idleWave: number = Math.sin(this.breathPhase * 0.85 - phaseOffset) * (0.06 + i * 0.02);
-            const runWave: number = Math.sin(this.gaitPhase - phaseOffset) * (0.12 + i * 0.035) * moveFrac;
-            const yaw: number = idleWave + runWave + this.smoothedTurnSway * (0.30 + i * 0.12);
-            const tailGrazeLift: number = i === 0 ? (-this.grazeBlend * (this.isQuadruped ? 0.08 : 0.26)) : 0.0;
-            const pitch: number = Math.cos(this.gaitPhase * 2.0 - phaseOffset) * 0.06 * moveFrac - sprintFrac * 0.06 - fatigue * 0.06 + tailGrazeLift;
-            this.composeEuler(pitch, yaw, 0.0, this.qA);
-            this.setBoneRotation(bName, this.qA);
+        // 6. Phase-delayed counterbalancing tail wave + turn inertia (angle-addition step avoids per-bone sin/cos!)
+        const tailCount: number = this.tailBones.length;
+        if (tailCount > 0) {
+            // cos(0.65) = 0.7960838, sin(0.65) = 0.6051864
+            let ibS: number = Math.sin(this.breathPhase * 0.85);
+            let ibC: number = Math.cos(this.breathPhase * 0.85);
+            let rgS: number = sinGait;
+            let rgC: number = cosGait;
+            let cgS: number = sinGait2;
+            let cgC: number = cosGait2;
+            const tailBasePitch: number = -sprintFrac * 0.06 - fatigue * 0.06;
+            for (let i: number = 0; i < tailCount; i++) {
+                const bName = this.tailBones[i]!;
+                const idleWave: number = ibS * (0.06 + i * 0.02);
+                const runWave: number = rgS * (0.12 + i * 0.035) * moveFrac;
+                const yaw: number = idleWave + runWave + this.smoothedTurnSway * (0.30 + i * 0.12);
+                const tailGrazeLift: number = i === 0 ? (-this.grazeBlend * (this.isQuadruped ? 0.08 : 0.26)) : 0.0;
+                const pitch: number = cgC * 0.06 * moveFrac + tailBasePitch + tailGrazeLift;
+                this.composeEuler(pitch, yaw, 0.0, this.qA);
+                this.setBoneRotation(bName, this.qA);
+                // Step phase by -0.65 rad algebraically (0 sin/cos calls!)
+                const nIbS: number = ibS * 0.7960838 - ibC * 0.6051864;
+                ibC = ibC * 0.7960838 + ibS * 0.6051864;
+                ibS = nIbS;
+                const nRgS: number = rgS * 0.7960838 - rgC * 0.6051864;
+                rgC = rgC * 0.7960838 + rgS * 0.6051864;
+                rgS = nRgS;
+                const nCgS: number = cgS * 0.7960838 - cgC * 0.6051864;
+                cgC = cgC * 0.7960838 + cgS * 0.6051864;
+                cgS = nCgS;
+            }
         }
 
         // 7. Hind & Fore limb gait animation (plus Raptor airborne jump talons, sickle claw slash & stirring kicks!)
@@ -256,86 +363,115 @@ export class ProceduralDinoMesh extends AnimatedMesh3D {
         const faintLegTwitchR: number = -stirKick * 0.38;
 
         if (!this.isQuadruped && isJump) {
-            // Airborne predator leap: BOTH sickle-clawed legs thrust dramatically forward!
-            const thrust: number = Math.sin(ap * Math.PI);
-            this.qA.setFromAxisAngle(AXIS_X, -0.95 * thrust); this.setBoneRotation('hind.L.upper', this.qA);
-            this.qB.setFromAxisAngle(AXIS_X, 0.55 * thrust);  this.setBoneRotation('hind.L.lower', this.qB);
-            this.qA.setFromAxisAngle(AXIS_X, -0.85 * thrust); this.setBoneRotation('hind.R.upper', this.qA);
-            this.qB.setFromAxisAngle(AXIS_X, 0.50 * thrust);  this.setBoneRotation('hind.R.lower', this.qB);
-            // Fore-arms splayed forward ready to grab
-            this.qA.setFromAxisAngle(AXIS_X, -1.15 * thrust); this.setBoneRotation('fore.L.upper', this.qA);
-            this.qB.setFromAxisAngle(AXIS_X, -1.15 * thrust); this.setBoneRotation('fore.R.upper', this.qB);
+            const thrust: number = sinAttackPi;
+            this.setAxisX(-0.95 * thrust, this.qA); this.setBoneRotation(HIND_L_UPPER, this.qA);
+            this.setAxisX( 0.55 * thrust, this.qB); this.setBoneRotation(HIND_L_LOWER, this.qB);
+            this.setAxisX(-0.85 * thrust, this.qA); this.setBoneRotation(HIND_R_UPPER, this.qA);
+            this.setAxisX( 0.50 * thrust, this.qB); this.setBoneRotation(HIND_R_LOWER, this.qB);
+            this.setAxisX(-1.15 * thrust, this.qA); this.setBoneRotation(FORE_L_UPPER, this.qA);
+            this.setAxisX(-1.15 * thrust, this.qB); this.setBoneRotation(FORE_R_UPPER, this.qB);
         } else if (!this.isQuadruped && (isClawWind || isClaw)) {
-            // Sickle Claw Swipe: raise right talon high during wind-up, slash downward-forward during swipe!
-            this.animateLeg('hind.L', this.gaitPhase, swingAmp * 0.5, moveFrac, 0.0);
+            this.animateLegTrig(HIND_L_UPPER, HIND_L_LOWER, HIND_L_FOOT, true, sinGait, cosGait, swingAmp * 0.5, moveFrac, 0.0);
             const slashHip: number = isClawWind ? (-1.15 * ap) : (-1.15 + 1.55 * ap);
             const slashKnee: number = isClawWind ? (0.95 * ap) : (0.95 * (1.0 - ap));
-            this.qA.setFromAxisAngle(AXIS_X, slashHip);  this.setBoneRotation('hind.R.upper', this.qA);
-            this.qB.setFromAxisAngle(AXIS_X, slashKnee); this.setBoneRotation('hind.R.lower', this.qB);
+            this.setAxisX(slashHip, this.qA);  this.setBoneRotation(HIND_R_UPPER, this.qA);
+            this.setAxisX(slashKnee, this.qB); this.setBoneRotation(HIND_R_LOWER, this.qB);
             const armSlash: number = isClawWind ? (-1.25 * ap) : (-1.25 + 1.75 * ap);
-            this.qA.setFromAxisAngle(AXIS_X, armSlash);       this.setBoneRotation('fore.L.upper', this.qA);
-            this.qB.setFromAxisAngle(AXIS_X, armSlash * 0.8); this.setBoneRotation('fore.R.upper', this.qB);
+            this.setAxisX(armSlash, this.qA);       this.setBoneRotation(FORE_L_UPPER, this.qA);
+            this.setAxisX(armSlash * 0.8, this.qB); this.setBoneRotation(FORE_R_UPPER, this.qB);
         } else {
-            this.animateLeg('hind.L', this.gaitPhase, swingAmp, moveFrac, faintLegTwitchL);
-            this.animateLeg('hind.R', this.gaitPhase + Math.PI, swingAmp, moveFrac, faintLegTwitchR);
+            this.animateLegTrig(HIND_L_UPPER, HIND_L_LOWER, HIND_L_FOOT, true, sinGait, cosGait, swingAmp, moveFrac, faintLegTwitchL);
+            this.animateLegTrig(HIND_R_UPPER, HIND_R_LOWER, HIND_R_FOOT, true, -sinGait, -cosGait, swingAmp, moveFrac, faintLegTwitchR);
 
             if (this.isQuadruped) {
-                const foreOffset: number = st === 'charge' ? 2.45 : Math.PI;
-                this.animateLeg('fore.L', this.gaitPhase + foreOffset, swingAmp * 0.96, moveFrac, faintLegTwitchR * 0.85);
-                this.animateLeg('fore.R', this.gaitPhase + foreOffset + Math.PI, swingAmp * 0.96, moveFrac, pawScrape + faintLegTwitchL * 0.85);
+                let fSin: number = -sinGait;
+                let fCos: number = -cosGait;
+                if (st === 'charge') {
+                    // cos(2.45) = -0.7702313, sin(2.45) = 0.6377647
+                    fSin = sinGait * -0.7702313 + cosGait * 0.6377647;
+                    fCos = cosGait * -0.7702313 - sinGait * 0.6377647;
+                }
+                this.animateLegTrig(FORE_L_UPPER, FORE_L_LOWER, FORE_L_FOOT, this.hasForeFoot, fSin, fCos, swingAmp * 0.96, moveFrac, faintLegTwitchR * 0.85);
+                this.animateLegTrig(FORE_R_UPPER, FORE_R_LOWER, FORE_R_FOOT, this.hasForeFoot, -fSin, -fCos, swingAmp * 0.96, moveFrac, pawScrape + faintLegTwitchL * 0.85);
             } else {
-                const armIdle: number = Math.sin(this.breathPhase) * 0.04;
-                const armRun: number = Math.sin(this.gaitPhase + Math.PI) * 0.24 * moveFrac;
-                this.qA.setFromAxisAngle(AXIS_X, armIdle + armRun);
-                this.setBoneRotation('fore.L.upper', this.qA);
-                this.qB.setFromAxisAngle(AXIS_X, armIdle - armRun);
-                this.setBoneRotation('fore.R.upper', this.qB);
+                const armIdle: number = sinBreath * 0.04;
+                const armRun: number = -sinGait * 0.24 * moveFrac;
+                this.setAxisX(armIdle + armRun, this.qA);
+                this.setBoneRotation(FORE_L_UPPER, this.qA);
+                this.setAxisX(armIdle - armRun, this.qB);
+                this.setBoneRotation(FORE_R_UPPER, this.qB);
             }
         }
     }
 
-    private animateLeg(prefix: string, phase: number, amp: number, moveFrac: number, extraScrape: number): void {
-        // Right-handed +X axis: negative pitchX swings downward limb FORWARD (+Z); positive pitchX pushes BACKWARD (-Z).
-        // Therefore:
-        //   d(sin)/dt = +cos(phase) > 0 => leg sweeping BACKWARD = STANCE / PUSH-OFF phase.
-        //   d(sin)/dt = +cos(phase) < 0 => leg sweeping FORWARD  = SWING / RECOVERY phase!
-        const s: number = Math.sin(phase);
-        const c: number = Math.cos(phase);
-        const swingLift: number = Math.max(0.0, -c);   // peaks at 1.0 mid-swing forward
-        const stanceMid: number = Math.max(0.0, c);    // peaks at 1.0 mid-stance pushing off
+    private animateLegTrig(
+        upperBone: string,
+        lowerBone: string,
+        footBone: string,
+        withFoot: boolean,
+        s: number,
+        c: number,
+        amp: number,
+        moveFrac: number,
+        extraScrape: number,
+    ): void {
+        const swingLift: number = c < 0.0 ? -c : 0.0;
+        const stanceMid: number = c > 0.0 ? c : 0.0;
+        const aliveScale: number = moveFrac * (1.0 - this.faintBlend);
 
-        // Hip swings smoothly + lifts higher during forward recovery swing (breaks stiff pendulum look!)
         const hipPitch: number = s * amp - swingLift * amp * 0.24 + extraScrape;
-
-        // Knee folds cleanly BACKWARD (+pitchX) during SWING to lift foot off the ground,
-        // and adds a subtle weight-absorbing cushion during mid-stance!
         const kneeFoldMax: number = this.isQuadruped ? 0.82 : 1.08;
         const kneeCushion: number = this.isQuadruped ? 0.16 : 0.22;
-        const kneeBend: number = (swingLift * kneeFoldMax + stanceMid * kneeCushion) * moveFrac * (1.0 - this.faintBlend)
-            + Math.max(0.0, -extraScrape) * 0.85;
+        const kneeBend: number = (swingLift * kneeFoldMax + stanceMid * kneeCushion) * aliveScale
+            + (extraScrape < 0.0 ? -extraScrape * 0.85 : 0.0);
+        const footPitch: number = (swingLift * 0.42 - s * amp * 0.35) * aliveScale;
 
-        // Foot flexes gently downward during swing recovery & levels out flat during stance push-off
-        const footPitch: number = (swingLift * 0.42 - s * amp * 0.35) * moveFrac * (1.0 - this.faintBlend);
-
-        this.qA.setFromAxisAngle(AXIS_X, hipPitch);
-        this.setBoneRotation(`${prefix}.upper`, this.qA);
-        this.qB.setFromAxisAngle(AXIS_X, kneeBend);
-        this.setBoneRotation(`${prefix}.lower`, this.qB);
-        if (this.hasForeFoot || prefix.startsWith('hind')) {
-            this.qC.setFromAxisAngle(AXIS_X, footPitch);
-            this.setBoneRotation(`${prefix}.foot`, this.qC);
+        this.setAxisX(hipPitch, this.qA);
+        this.setBoneRotation(upperBone, this.qA);
+        this.setAxisX(kneeBend, this.qB);
+        this.setBoneRotation(lowerBone, this.qB);
+        if (withFoot) {
+            this.setAxisX(footPitch, this.qC);
+            this.setBoneRotation(footBone, this.qC);
         }
     }
 
+    private setAxisX(angle: number, out: Quaternion): void {
+        const half: number = angle * 0.5;
+        out.set(Math.sin(half), 0.0, 0.0, Math.cos(half));
+    }
+
+    /** Closed-form unit Y*X*Z quaternion composition (zero Quaternion.multiply / normalize overhead!). */
     private composeEuler(pitchX: number, yawY: number, rollZ: number, out: Quaternion): void {
-        this.qB.setFromAxisAngle(AXIS_Y, yawY);
-        this.qC.setFromAxisAngle(AXIS_X, pitchX);
-        out.copy(this.qB).multiply(this.qC);
-        if (Math.abs(rollZ) > 1e-5) {
-            this.qB.setFromAxisAngle(AXIS_Z, rollZ);
-            out.multiply(this.qB);
+        const hx: number = pitchX * 0.5;
+        const sx: number = Math.sin(hx);
+        const cx: number = Math.cos(hx);
+        if (Math.abs(yawY) <= 1e-5 && Math.abs(rollZ) <= 1e-5) {
+            out.set(sx, 0.0, 0.0, cx);
+            return;
         }
-        out.normalize();
+        const hy: number = yawY * 0.5;
+        const sy: number = Math.sin(hy);
+        const cy: number = Math.cos(hy);
+        if (Math.abs(rollZ) <= 1e-5) {
+            // qY * qX
+            out.set(cy * sx, sy * cx, -sy * sx, cy * cx);
+            return;
+        }
+        const hz: number = rollZ * 0.5;
+        const sz: number = Math.sin(hz);
+        const cz: number = Math.cos(hz);
+        // (qY * qX) * qZ
+        const yxX: number = cy * sx;
+        const yxY: number = sy * cx;
+        const yxZ: number = -sy * sx;
+        const yxW: number = cy * cx;
+        out.set(
+            yxX * cz + yxY * sz,
+            yxY * cz - yxX * sz,
+            yxZ * cz + yxW * sz,
+            yxW * cz - yxZ * sz,
+        );
     }
 
     private discoverBones(): void {

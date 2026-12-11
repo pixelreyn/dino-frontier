@@ -7,6 +7,8 @@ import type { SceneContext } from '@engine/scene/scene_context';
 import { SceneManager } from '@engine/scene/scene_manager';
 import { StorageService } from '@engine/storage/storage_service';
 import { getWorldPos } from '../dino_snapshot';
+import { GameFlowController } from './game_flow_controller';
+import { SCENE_RANCH } from './scene_paths';
 import type { CoopNetworkManager } from '../net/coop_network_manager';
 import type { PlayerController } from '../player/player_controller';
 import { dinoCreditsPerMin } from '../ranch/ranch_build_types';
@@ -57,31 +59,60 @@ export class WorldManager extends Component {
         });
     }
 
-    public checkSanctuaryDropoff(rigNode: Node | null, flatbed: RigFlatbedController | null): string {
-        if (rigNode === null || flatbed === null || !flatbed.hasCargo) return '';
+    private findClosestExtractionPad(scene: SceneContext, x: number, z: number): { x: number; z: number; d2: number } {
         const pad = this.dropoffPadNode;
         const padPos = pad !== null ? getWorldPos(pad) : null;
-        const padX: number = padPos !== null ? padPos.x : 0.0;
-        const padZ: number = padPos !== null ? padPos.z : -30.0;
+        let bestX: number = padPos !== null ? padPos.x : 0.0;
+        let bestZ: number = padPos !== null ? padPos.z : -30.0;
+        let bestD2: number = (x - bestX) * (x - bestX) + (z - bestZ) * (z - bestZ);
+        // Also check optional Northern Field Extraction Pad inside Expedition 1 (`NorthernFieldOutpost`)!
+        for (let i: number = 0; i < scene.roots.length; i++) {
+            const found = this.findNodeByName(scene.roots[i]!, 'NorthernFieldOutpost');
+            if (found !== null) {
+                const np = getWorldPos(found);
+                const d2: number = (x - np.x) * (x - np.x) + (z - np.z) * (z - np.z);
+                if (d2 < bestD2) {
+                    bestX = np.x;
+                    bestZ = np.z;
+                    bestD2 = d2;
+                }
+                break;
+            }
+        }
+        return { x: bestX, z: bestZ, d2: bestD2 };
+    }
 
+    private findNodeByName(n: Node, targetName: string): Node | null {
+        if (n.name === targetName) return n;
+        for (let i: number = 0; i < n.children.length; i++) {
+            const sub = this.findNodeByName(n.children[i]!, targetName);
+            if (sub !== null) return sub;
+        }
+        return null;
+    }
+
+    public checkSanctuaryDropoff(rigNode: Node | null, flatbed: RigFlatbedController | null): string {
+        if (rigNode === null || flatbed === null || !flatbed.hasCargo) return '';
+        const scene = this.node?.scene ?? null;
         const rwp = getWorldPos(rigNode);
-        const dx: number = rwp.x - padX;
-        const dz: number = rwp.z - padZ;
-        if (dx * dx + dz * dz <= this.dropoffRadius * this.dropoffRadius) {
+        const nearest = scene !== null
+            ? this.findClosestExtractionPad(scene, rwp.x, rwp.z)
+            : { x: 0.0, z: -30.0, d2: rwp.x * rwp.x + (rwp.z + 30.0) * (rwp.z + 30.0) };
+        if (nearest.d2 <= this.dropoffRadius * this.dropoffRadius) {
             const res = flatbed.deliverAtSanctuary();
             if (res !== null) {
                 this.credits += res.reward;
                 this.deliveredCount++;
                 this.pendingReturnSpecies = res.species;
                 this.persistExpeditionCapture(res.species, res.reward);
-                this.lastDeliveryMessage = `Secured ${res.name}! (+${res.reward} Cr) — Press [U] at Pad to return to Ranch Valley!`;
+                this.lastDeliveryMessage = `Secured ${res.name}! (+${res.reward} Cr) — Press [U] at Outpost Pad to return to Ranch Valley!`;
                 return this.lastDeliveryMessage;
             }
         }
         return '';
     }
 
-    /** Handles `[U]` Return-to-Ranch prompt when near the Drop-off Pad in `main.node`. */
+    /** Handles `[U]` Return-to-Ranch prompt when near any Extraction Outpost Pad in `main.node`. */
     public stepExpeditionReturnPad(
         rigNode: Node | null,
         player: PlayerController | null,
@@ -90,11 +121,6 @@ export class WorldManager extends Component {
         if (this.returningToRanch) return;
         const scene = this.node?.scene ?? null;
         if (scene === null) return;
-
-        const pad = this.dropoffPadNode;
-        const padPos = pad !== null ? getWorldPos(pad) : null;
-        const padX: number = padPos !== null ? padPos.x : 0.0;
-        const padZ: number = padPos !== null ? padPos.z : -30.0;
 
         let ax: number = 0.0;
         let az: number = 0.0;
@@ -111,10 +137,9 @@ export class WorldManager extends Component {
             return;
         }
 
-        const dx: number = ax - padX;
-        const dz: number = az - padZ;
+        const nearest = this.findClosestExtractionPad(scene, ax, az);
         const triggerR: number = this.dropoffRadius + 5.0;
-        if (dx * dx + dz * dz <= triggerR * triggerR) {
+        if (nearest.d2 <= triggerR * triggerR) {
             const carrySpecies: string = flatbed !== null && flatbed.hasCargo
                 ? flatbed.loadedSpecies
                 : this.pendingReturnSpecies;
@@ -155,16 +180,11 @@ export class WorldManager extends Component {
         const sceneMgr = scene.services.find(SceneManager);
         if (sceneMgr === null) return;
         this.returningToRanch = true;
-        this.coopNet?.notifySceneTransition('assets/scenes/ranch.node');
+        this.coopNet?.notifySceneTransition(SCENE_RANCH);
         this.returnPrompt = 'Returning to Ranch Valley...';
 
         const launchReturn = (): void => {
-            void sceneMgr.transitionTo('assets/scenes/ranch.node', {
-                from: scene,
-                type: 'fade',
-                duration: 0.45,
-                unloadFrom: true,
-            });
+            GameFlowController.requestWorldTransition(scene, SCENE_RANCH, 0.45);
         };
         const storage = scene.services.find(StorageService);
         if (storage !== null) {

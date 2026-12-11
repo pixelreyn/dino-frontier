@@ -9,6 +9,8 @@ import { Node } from '@engine/node/node';
 import { SceneManager } from '@engine/scene/scene_manager';
 import { StorageService } from '@engine/storage/storage_service';
 import { getWorldPos } from '../dino_snapshot';
+import { GameFlowController } from '../managers/game_flow_controller';
+import { SCENE_EXPEDITION_MEADOW } from '../managers/scene_paths';
 import type { CoopNetworkManager } from '../net/coop_network_manager';
 import type { FieldPhotoCamera } from '../photo/field_photo_camera';
 import type { PlayerController } from '../player/player_controller';
@@ -461,19 +463,14 @@ export class RanchSanctuaryManager extends BehaviourComponent {
             return;
         }
         this.transitioning = true;
-        this.coopNet?.notifySceneTransition('assets/scenes/main.node');
-        this.pushEvent('Departing through Frontier Road-Gate to Wild Meadow Reserve...', 2.5);
+        this.coopNet?.notifySceneTransition(SCENE_EXPEDITION_MEADOW);
+        this.pushEvent('Departing through Frontier Road-Gate to Sunlit Meadow Reserve...', 2.5);
 
         // Save latest ranch state (dinos, rig config, credits) before transitioning!
         const storage = scene.services.find(StorageService);
         const build = this.ranchBuild;
         const launchTransition = (): void => {
-            void sceneMgr.transitionTo('assets/scenes/main.node', {
-                from: scene,
-                type: 'fade',
-                duration: 0.45,
-                unloadFrom: true,
-            });
+            GameFlowController.requestWorldTransition(scene, SCENE_EXPEDITION_MEADOW, 0.45);
         };
         if (storage !== null && build !== null) {
             const snap = cloneRanchSave(build.saveData);
